@@ -129,6 +129,110 @@ The extraction paths above are **non-blocking and non-interactive**: they never 
 
 **Input contract**: distill operates on "a segment of interaction to distill." It MUST NOT assume it is live in the conversation, so the same routine works whether embedded (fed live context) or invoked manually on a supplied segment.
 
+## Version management by invocation origin
+
+Automatic callers pass both lines as invocation context, with the already
+selected absolute workspace substituted:
+
+CODEXSPEC_DISTILL_ORIGIN: automatic
+CODEXSPEC_DISTILL_WORKSPACE: <OUTPUT_ROOT>
+
+Without automatic origin, the invocation is manual. Manual invocations MUST NOT
+automatically stage or commit, including extraction, review, revision and
+consolidation. The user decides when to submit those changes. Mentioning distill
+in a user's request does not itself make the invocation automatic.
+Origin applies only to the current invocation. A later direct user request is
+manual and must not inherit automatic origin from an earlier call.
+
+For automatic origin, create one separate local commit of each invocation's
+actual profile delta, including additions, replacements and removals. No actual
+delta means no empty commit. Never amend the caller's completed business commit.
+Never push, create or merge a remote PR/MR as part of distill.
+
+### Prepare only this invocation's knowledge changes
+
+Use the same standard-library-only commit runtime as commit-staged: the bundled
+${CLAUDE_PLUGIN_ROOT}/.claude/commands/codexspec/commit-staged-helper.py when
+loaded from a Claude plugin; otherwise the selected workspace's
+.codexspec/scripts/commit-staged-helper.py; otherwise an available installed
+codexspec _commit-staged-helper. Keep one runtime throughout the invocation.
+Run a bundled file with Python 3.11+ using isolated mode (-I -S). Do not
+automatically install prerequisites or substitute another workspace.
+
+1. If there is reusable knowledge, run distill-start before the first profile write
+   in CODEXSPEC_DISTILL_WORKSPACE, with the original index selected and no
+   inherited GIT_INDEX_FILE. Retain its transaction path. A failed checkpoint
+   does not stop extraction: retain knowledge under existing file-safety rules,
+   report that its local commit could not be prepared, and continue the caller.
+2. Track exactly the files this invocation intentionally writes or removes and
+   their expected final SHA-256 digests (null for a deletion), derived from the
+   bytes intentionally written. Do not discover ownership from every dirty file
+   under .codexspec/profile. Preserve pre-existing manual knowledge changes,
+   unrelated staged/unstaged work, symlink/hardlink protections and workspace
+   boundaries. If separation is unsafe, retain content and report incomplete
+   submission rather than including caller-owned edits.
+3. Send distill-prepare exactly
+   {"transaction":"<transaction>","files":{"<project-relative record path>":"<expected SHA-256 or null>"}}.
+   Use actual JSON null for deletion. An unchanged response ends submission.
+   A prepared response supplies analysis (workspace, index_file, head, tree),
+   paths and required_scope. It describes HEAD plus only the current owned delta,
+   without changing the user's original staging area.
+4. Invoke $codexspec:commit-staged -p with that exact workspace/index/head/tree
+   and required_scope. Set GIT_INDEX_FILE only for the prepared-index preview's
+   Git reads. Retain its full generated message. The knowledge caller owns
+   preparation; commit-staged does not choose or stage additional files.
+5. Ordinary execution sends distill-commit exactly
+   {"transaction":"<transaction>","analysis":<exact analysis>,"message":"<complete generated message>"}.
+   Run finalization in the original selected workspace without an inherited
+   GIT_INDEX_FILE. Report a completed knowledge commit only from its verified
+   committed response. Its local finalizer must not trigger another distill.
+6. After a settled attempt, send distill-close exactly
+   {"transaction":"<transaction>"} to remove only this operation's temporary
+   preparation files. Closing never deletes the knowledge records. A cleanup
+   failure is a concise diagnostic, not a caller failure.
+
+Use structured tool input or a UTF-8 temporary JSON file for requests/messages;
+never interpolate user text or commit messages into shell code. A checkpoint
+or runtime error is a knowledge-submission diagnostic, never a product question.
+Temporary preparation metadata is not persistent debounce state or a profile index.
+
+### Preserve delegated auto-dev ownership
+
+When CODEXSPEC_AUTO_DEV_DELEGATION or inherited auto-dev ownership applies,
+keep its explicit workspace, owner token and existing ownership/renewal rules.
+Use the checkpoint and distill-prepare to validate this invocation's owned delta,
+then the owner's `_auto-dev-helper prepare-feature` with exactly those paths and
+`distill: {"transaction":"<transaction>","analysis":<exact distill analysis>}`
+in its JSON request alongside token and feature_id. The helper binds this original
+capture to its prepared record and rechecks it under ownership and native index
+locks at commit-feature; passing only paths loses the ownership boundary.
+Preview the owner's returned prepared input through commit-staged -p using its
+required_scope, and submit its complete message/tree through commit-feature.
+Do not use distill-commit in a helper-owned run or bypass its Git lock/finalizer.
+The knowledge commit is still separate from business-code commits. Close the
+capture checkpoint after the owning helper has settled its submission.
+
+### Recover distill-content commit failures without blocking
+
+Automatically handle recoverable failures while committing distill content and
+retry, with at most three total submission attempts. This obligation does not
+extend to unrelated business-code commits or main-workflow failures.
+
+If a hook formats the owned records, inspect its changes, accept only corrections
+belonging to this knowledge operation, update their expected digests, reprepare
+the input and reanalyze it through commit-staged -p before retrying. Preserve
+the same pre-capture checkpoint across retries. Retry transient errors only when
+workspace, ownership, content and staging remain safe. A completed commit that
+is verified on recovery is reused; do not create a duplicate.
+
+Never reuse stale analysis, bypass hooks/signing or helper ownership, delete
+another process's lock, invent Git identity, install missing prerequisites, or
+repair unrelated code just to complete knowledge submission. If recovery cannot
+finish safely within the bound, retain the knowledge, briefly report its local
+commit as incomplete, and continue the main workflow. Automatic submission
+never changes the caller's result, generated description, review verdict or
+subsequent automatic advancement. Do not prompt or wait for user action.
+
 ## What distill captures — and what it must NOT
 
 Capture **only** knowledge that is reusable **across features** and that the per-feature SDD artifacts structurally cannot accumulate.

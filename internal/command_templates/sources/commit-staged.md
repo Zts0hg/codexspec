@@ -169,10 +169,20 @@ creation. Report success only after its `committed` response.
 
 ## Automatic Distillation
 
+Pass CODEXSPEC_DISTILL_ORIGIN: automatic and
+CODEXSPEC_DISTILL_WORKSPACE: <the original selected absolute workspace>
+when invoking distill under the success condition below. The distill caller
+arranges a separate local knowledge commit for its actual profile delta;
+its failure never changes the original commit result.
+
 Read `workflow.auto_distill` from `.codexspec/config.yml` (**default `true`** — enabled unless explicitly set to the literal `false`; absent or any non-`false` value means enabled).
 
 When `workflow.auto_distill` is enabled (not the literal `false`) AND a commit was created successfully, invoke `/codexspec:distill` exactly once on this session's interaction, then end.
 
 - distill is non-blocking and non-interactive: it never prompts and never alters the commit or its message; it early-exits when there is nothing reusable to capture.
-- distill only writes records to `.codexspec/profile/`; it never touches tracked project files or the git state.
+- distill only writes records to `.codexspec/profile/` and may submit its own delta
+  through its separate local knowledge-commit protocol. This post-commit exception
+  does not authorize this command to choose/restage files or change its original
+  index input, completed commit, message or caller-owned changes. The internal
+  knowledge finalizer and preview must not recursively trigger distill. No push.
 - Do not invoke distill when `auto_distill` is disabled or when no commit was created (for example, an ABORT above).

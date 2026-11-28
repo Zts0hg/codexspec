@@ -412,11 +412,16 @@ def _analysis_request(body: dict[str, Any], *, token: bool = False) -> None:
 
 @app.command("_commit-staged-helper", hidden=True)
 def commit_staged_helper(action: str = typer.Argument(...)) -> None:
-    """Snapshot or commit the original index without staging files."""
+    """Guard original-index commits and explicitly owned automatic profile deltas."""
     from .commit_runtime import dispatch
 
     try:
-        _machine_json(dispatch(action, _stdin_json() if action == "commit" else None))
+        _machine_json(
+            dispatch(
+                action,
+                _stdin_json() if action in {"commit", "distill-prepare", "distill-commit", "distill-close"} else None,
+            )
+        )
     except (AutomationError, OSError, ValueError) as exc:
         _automation_failure(exc)
 
@@ -514,7 +519,16 @@ def _validate_auto_dev_request(action: str, body: dict[str, Any]) -> None:
             raise AutomationError("invalid_continue_sync_request")
     elif action == "prepare-feature":
         if (
-            set(body) != {"token", "feature_id", "paths"}
+            set(body) not in ({"token", "feature_id", "paths"}, {"token", "feature_id", "paths", "distill"})
+            or (
+                "distill" in body
+                and (
+                    not isinstance(body["distill"], dict)
+                    or set(body["distill"]) != {"transaction", "analysis"}
+                    or not isinstance(body["distill"]["transaction"], str)
+                    or not isinstance(body["distill"]["analysis"], dict)
+                )
+            )
             or not isinstance(body["feature_id"], str)
             or not isinstance(body["paths"], list)
             or not all(isinstance(path, str) for path in body["paths"])
@@ -588,7 +602,7 @@ def auto_dev_helper(action: str = typer.Argument(..., help="Internal helper acti
                 token, checks_passed=body["checks_passed"], analysis=body.get("analysis"), message=body.get("message")
             )
         elif action == "prepare-feature":
-            result = service.prepare_feature(token, body["feature_id"], body["paths"])
+            result = service.prepare_feature(token, body["feature_id"], body["paths"], distill=body.get("distill"))
         elif action == "commit-feature":
             result = service.commit_feature(token, body["preparation_id"], body["analyzed_tree"], body["message"])
         elif action == "discard-feature":

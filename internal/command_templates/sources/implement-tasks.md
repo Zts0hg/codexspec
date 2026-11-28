@@ -507,6 +507,15 @@ Apply its root-cause discipline to the failing test (trip a), the defect under r
 
 ## Automatic Distillation
 
+Pass CODEXSPEC_DISTILL_ORIGIN: automatic and
+CODEXSPEC_DISTILL_WORKSPACE: <the selected absolute workspace>
+when invoking distill under the success condition below.
+Distill arranges a separate local commit for this invocation's actual profile
+delta, without including business code or caller-owned changes. Under auto-dev,
+retain the owner's token and prepared-feature finalization protocol. Recovery
+concerns only distill-content commit failures and never blocks this command's
+result or subsequent automatic advancement. No push is added.
+
 Read `workflow.auto_distill` from `.codexspec/config.yml` (**default `true`** — enabled unless explicitly set to the literal `false`; absent or any non-`false` value means enabled).
 
 When `workflow.auto_distill` is enabled (not the literal `false`) AND this command reported success (§7.6), invoke `/codexspec:distill` exactly once on this session's interaction, then end.
