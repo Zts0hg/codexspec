@@ -723,6 +723,15 @@ When saving to a file, output the raw markdown content directly (without code bl
 
 ## Automatic Distillation
 
+Pass CODEXSPEC_DISTILL_ORIGIN: automatic and
+CODEXSPEC_DISTILL_WORKSPACE: <the selected absolute workspace>
+when invoking distill under the success condition below.
+Distill arranges a separate local knowledge commit only for its actual profile
+delta, preserving caller-owned staging. Recoverable distill-content commit
+failures are retried under distill's bounded, non-blocking recovery rules.
+No push, PR/MR creation or remote publication is added; this command still only
+generates its description and never changes its result for a knowledge-commit failure.
+
 Read `workflow.auto_distill` from `.codexspec/config.yml` (**default `true`** — enabled unless explicitly set to the literal `false`; absent or any non-`false` value means enabled).
 
 When `workflow.auto_distill` is enabled (not the literal `false`) AND a PR/MR description was generated successfully, invoke `$codexspec:distill` exactly once on this session's interaction, then end.

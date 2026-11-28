@@ -1,6 +1,6 @@
 ---
 description: 根据分支差异生成 GitHub PR 或 GitLab MR 的标题、说明与验证指引。
-allowed-tools: Bash(git branch:*), Bash(git diff:*), Bash(git log:*), Bash(git remote:*), Bash(git rev-parse:*), Bash(ls:*), Bash(cat:*)
+allowed-tools: Bash(git branch:*), Bash(git diff:*), Bash(git log:*), Bash(git remote:*), Bash(git rev-parse:*), Bash(ls:*), Bash(cat:*), Bash(codexspec _commit-staged-helper:*), Bash(python3:*), Bash(python:*), Bash(py:*)
 ---
 
 ## Constitution Compliance (MANDATORY)
@@ -722,6 +722,15 @@ When saving to a file, output the raw markdown content directly (without code bl
 - Focus on clarity and usefulness for code reviewers
 
 ## Automatic Distillation
+
+Pass CODEXSPEC_DISTILL_ORIGIN: automatic and
+CODEXSPEC_DISTILL_WORKSPACE: <the selected absolute workspace>
+when invoking distill under the success condition below.
+Distill arranges a separate local knowledge commit only for its actual profile
+delta, preserving caller-owned staging. Recoverable distill-content commit
+failures are retried under distill's bounded, non-blocking recovery rules.
+No push, PR/MR creation or remote publication is added; this command still only
+generates its description and never changes its result for a knowledge-commit failure.
 
 Read `workflow.auto_distill` from `.codexspec/config.yml` (**default `true`** — enabled unless explicitly set to the literal `false`; absent or any non-`false` value means enabled).
 

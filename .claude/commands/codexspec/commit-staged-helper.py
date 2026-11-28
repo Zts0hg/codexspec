@@ -1,19 +1,24 @@
 """Shared, standalone staged-commit guard; requires only Python 3.11+ and Git.
 
-The agent supplies the message. This module never selects or stages files.
-CLI imports and installed byte-identical copies execute this same implementation.
+The agent supplies the message. Original-index snapshot/commit never stage files.
+Automatic distill callers can prepare and finalize their explicitly owned profile
+delta through the separate distill actions. CLI and installed byte-identical
+copies execute this same implementation.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -458,6 +463,427 @@ def _hook_main(manifest_path: str, name: str, arguments: list[str]) -> int:
     return 0
 
 
+_PROFILE_CATEGORIES = {"constraints", "conventions", "pitfalls", "decisions", "strategies", "runbooks"}
+
+
+def _distill_safe(path: Path) -> None:
+    # Windows junctions are not symlinks on supported Python 3.11.
+    if path.resolve() != path.absolute():
+        raise AutomationError("linked_distill_path", str(path))
+    for part in (path, *path.parents):
+        if part.is_symlink():
+            raise AutomationError("linked_distill_path", str(part))
+    if path.exists() and (not path.is_file() or path.stat().st_nlink != 1):
+        raise AutomationError("shared_distill_file", str(path))
+
+
+def _distill_path(repository: Path, name: str) -> Path:
+    if not isinstance(name, str):
+        raise AutomationError("invalid_distill_path")
+    parts = name.split("/")
+    if (
+        len(parts) != 4
+        or parts[:2] != [".codexspec", "profile"]
+        or parts[2] not in _PROFILE_CATEGORIES
+        or parts[3] in {"", ".", ".."}
+        or not parts[3].endswith(".md")
+        or any(c in name for c in "\\\0\r\n")
+    ):
+        raise AutomationError("invalid_distill_path", name)
+    path = repository.joinpath(*parts)
+    _distill_safe(path)
+    if not path.resolve().is_relative_to(repository):
+        raise AutomationError("invalid_distill_path", "resolved path escapes the workspace")
+    return path
+
+
+def _distill_hash(path: Path) -> str | None:
+    _distill_safe(path)
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+
+
+def _distill_entries(repository: Path, git: GitRunner, index: Path | None = None) -> dict[str, str]:
+    entries: dict[str, str] = {}
+    for entry in git.run(repository, "ls-files", "--stage", "-z", index_file=index).stdout.split("\0"):
+        if entry:
+            header, name = entry.split("\t", 1)
+            entries[name] = entries.get(name, "") + header + "\n"
+    for entry in git.run(repository, "ls-files", "-v", "-z", index_file=index).stdout.split("\0"):
+        if entry:
+            entries[entry[2:]] = entries.get(entry[2:], "") + entry[0]
+    return entries
+
+
+def _distill_identity(repository: Path, git: GitRunner) -> tuple[str, str]:
+    if Path(git.run(repository, "rev-parse", "--show-toplevel").stdout.strip()).resolve() != repository:
+        raise AutomationError("invalid_distill_workspace")
+    for name in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer"):
+        path = Path(git.run(repository, "rev-parse", "--path-format=absolute", "--git-path", name).stdout.strip())
+        if path.exists():
+            raise AutomationError("integration_in_progress", name)
+    head = _head(repository, git)
+    branch = git.run(repository, "symbolic-ref", "--quiet", "HEAD", check=False)
+    if head is None or branch.returncode:
+        raise AutomationError("distill_requires_existing_branch")
+    return head, branch.stdout.strip()
+
+
+def _distill_save(transaction: Path, record: dict[str, Any]) -> None:
+    _distill_safe(transaction)
+    temporary = transaction.with_suffix(".next")
+    _distill_safe(temporary)
+    temporary.write_text(json.dumps(record, ensure_ascii=True), encoding="utf-8", newline="\n")
+    temporary.chmod(0o600)
+    os.replace(temporary, transaction)
+
+
+def _distill_start(repository: Path, git: GitRunner) -> dict[str, Any]:
+    head, branch = _distill_identity(repository, git)
+    if os.environ.get("GIT_INDEX_FILE"):
+        raise AutomationError("distill_requires_original_index")
+    index = Path(git.run(repository, "rev-parse", "--path-format=absolute", "--git-path", "index").stdout.strip())
+    _distill_safe(index)
+    entries = _distill_entries(repository, git)
+    head_entries: dict[str, tuple[str, str]] = {}
+    for item in git.run(repository, "ls-tree", "-r", "-z", head, "--", ".codexspec/profile").stdout.split("\0"):
+        if item:
+            header, name = item.split("\t", 1)
+            mode, kind, blob = header.split()
+            if kind == "blob" and name.endswith(".md"):
+                head_entries[name] = (mode, blob)
+    profile = repository / ".codexspec/profile"
+    for parent in (profile, profile.parent):
+        if parent.is_symlink():
+            raise AutomationError("linked_distill_path", str(parent))
+    names = set(head_entries)
+    names.update(
+        name
+        for name in entries
+        if len(name.split("/")) == 4
+        and name.split("/")[:2] == [".codexspec", "profile"]
+        and name.split("/")[2] in _PROFILE_CATEGORIES
+        and name.endswith(".md")
+    )
+    if profile.exists():
+        for category in _PROFILE_CATEGORIES:
+            directory = profile / category
+            if directory.is_symlink():
+                raise AutomationError("linked_distill_path", str(directory))
+            if directory.exists():
+                names.update(p.relative_to(repository).as_posix() for p in directory.glob("*.md"))
+    before, dirty = {}, []
+    tracks_mode = (
+        git.run(repository, "config", "--bool", "--get", "core.filemode", check=False).stdout.strip() != "false"
+    )
+    for name in sorted(names):
+        path = _distill_path(repository, name)
+        before[name] = _distill_hash(path)
+        mode, blob = head_entries.get(name, ("", ""))
+        entry = entries.get(name, "")
+        clean_index = entry == f"{mode} {blob} 0\nH"
+        actual_blob = git.run(repository, "hash-object", f"--path={name}", name).stdout.strip() if path.exists() else ""
+        actual_mode = "100755" if path.exists() and path.stat().st_mode & 0o111 else "100644"
+        if not clean_index or actual_blob != blob or (tracks_mode and actual_mode != mode):
+            dirty.append(name)
+    directory = Path(tempfile.mkdtemp(prefix="codexspec-distill-")).resolve()
+    try:
+        shutil.copyfile(index, directory / "before.index")
+        if entries != _distill_entries(repository, git, directory / "before.index"):
+            raise AutomationError("stale_distill_index")
+        transaction = directory / "state.json"
+        _distill_save(
+            transaction,
+            {
+                "workspace": str(repository),
+                "head": head,
+                "branch": branch,
+                "before": before,
+                "dirty": dirty,
+                "prepared": None,
+                "attempts": 0,
+                "committed": None,
+            },
+        )
+        return {"state": "started", "workspace": str(repository), "transaction": str(transaction), "dirty": dirty}
+    except BaseException:
+        shutil.rmtree(directory)
+        raise
+
+
+def _distill_load(repository: Path, body: Any, keys: set[str]) -> tuple[Path, dict[str, Any]]:
+    if not isinstance(body, dict) or set(body) != keys or not isinstance(body.get("transaction"), str):
+        raise AutomationError("invalid_distill_request")
+    transaction = Path(body["transaction"])
+    if (
+        not transaction.is_absolute()
+        or transaction.name != "state.json"
+        or not transaction.parent.name.startswith("codexspec-distill-")
+        or transaction.parent.parent != Path(tempfile.gettempdir()).resolve()
+    ):
+        raise AutomationError("invalid_distill_transaction")
+    _distill_safe(transaction)
+    record = json.loads(transaction.read_text(encoding="utf-8"))
+    if (
+        not isinstance(record, dict)
+        or set(record) != {"workspace", "head", "branch", "before", "dirty", "prepared", "attempts", "committed"}
+        or record["workspace"] != str(repository)
+        or not isinstance(record["before"], dict)
+        or not isinstance(record["dirty"], list)
+        or type(record["attempts"]) is not int
+    ):
+        raise AutomationError("invalid_distill_transaction")
+    return transaction, record
+
+
+def _distill_check_state(
+    repository: Path,
+    git: GitRunner,
+    transaction: Path,
+    record: dict[str, Any],
+    paths: set[str],
+    *,
+    completed: str | None = None,
+) -> None:
+    if _distill_identity(repository, git) != (completed or record["head"], record["branch"]):
+        raise AutomationError("stale_distill_identity")
+    baseline = transaction.parent / "before.index"
+    _distill_safe(baseline)
+    original = _distill_entries(repository, git, baseline)
+    current = _distill_entries(repository, git)
+    if {p: e for p, e in original.items() if p not in paths} != {p: e for p, e in current.items() if p not in paths}:
+        raise AutomationError("stale_distill_staging", "unrelated staging changed")
+    for path in paths:
+        if current.get(path) != original.get(path):
+            raise AutomationError("stale_distill_staging", path)
+
+
+def _distill_prepare(repository: Path, git: GitRunner, body: Any) -> dict[str, Any]:
+    transaction, record = _distill_load(repository, body, {"transaction", "files"})
+    if record["committed"]:
+        raise AutomationError("distill_already_committed")
+    files = body["files"]
+    if not isinstance(files, dict):
+        raise AutomationError("invalid_distill_request")
+    changed: dict[str, str | None] = {}
+    for name, expected in files.items():
+        path = _distill_path(repository, name)
+        for original_name in record["before"]:
+            original_path = repository / original_name
+            if original_name != name and path.exists() and original_path.exists() and path.samefile(original_path):
+                raise AutomationError("invalid_distill_path", "aliases a pre-existing profile file")
+        if expected is not None and (not isinstance(expected, str) or not re.fullmatch("[0-9a-f]{64}", expected)):
+            raise AutomationError("invalid_distill_request")
+        if _distill_hash(path) != expected:
+            raise AutomationError("stale_distill_content", name)
+        if record["before"].get(name) != expected:
+            if name in record["dirty"]:
+                raise AutomationError("preexisting_profile_changes", name)
+            changed[name] = expected
+    _distill_check_state(repository, git, transaction, record, set(changed))
+    if not changed:
+        return {"state": "unchanged", "paths": []}
+    index = transaction.parent / "analysis.index"
+    _distill_safe(index)
+    git.run(repository, "read-tree", record["head"], index_file=index)
+    git.run(repository, "--literal-pathspecs", "add", "-A", "--", *sorted(changed), index_file=index)
+    tree = git.run(repository, "write-tree", index_file=index).stdout.strip()
+    actual_paths = set(
+        git.run(repository, "diff", "--no-renames", "--name-only", "-z", record["head"], tree).stdout.split("\0")
+    ) - {""}
+    if actual_paths - set(changed):
+        raise AutomationError("invalid_distill_path", "prepared tree changes unowned paths")
+    if tree == git.run(repository, "rev-parse", f"{record['head']}^{{tree}}").stdout.strip():
+        return {"state": "unchanged", "paths": []}
+    analysis = {"workspace": str(repository), "index_file": str(index), "head": record["head"], "tree": tree}
+    record["prepared"] = {
+        "analysis": analysis,
+        "files": changed,
+    }
+    _distill_save(transaction, record)
+    return {"state": "prepared", "analysis": analysis, "paths": sorted(changed), "required_scope": "profile"}
+
+
+def _distill_completed(repository: Path, git: GitRunner, record: dict[str, Any], message: str) -> str | None:
+    head, branch = _distill_identity(repository, git)
+    if branch != record["branch"] or head == record["head"]:
+        return None
+    analysis = record["prepared"]["analysis"]
+    submitted = record["prepared"].get("submitted_message")
+    if not isinstance(submitted, str) or submitted.rstrip("\n") != message.rstrip("\n"):
+        return None
+    if (
+        git.run(repository, "show", "-s", "--format=%P", head).stdout.strip() == record["head"]
+        and git.run(repository, "rev-parse", f"{head}^{{tree}}").stdout.strip() == analysis["tree"]
+    ):
+        return head
+    return None
+
+
+def validate_distill_binding(repository: Path, git: GitRunner, binding: Any) -> dict[str, Any]:
+    """Validate the original capture, including across a helper-owned handoff."""
+    transaction, record = _distill_load(repository, binding, {"transaction", "analysis"})
+    prepared = record["prepared"]
+    if not isinstance(prepared, dict) or binding["analysis"] != prepared["analysis"]:
+        raise AutomationError("stale_analysis")
+    _distill_check_state(repository, git, transaction, record, set(prepared["files"]))
+    for name, expected in prepared["files"].items():
+        if _distill_hash(_distill_path(repository, name)) != expected:
+            raise AutomationError("stale_distill_content", name)
+    index = transaction.parent / "analysis.index"
+    _distill_safe(index)
+    if (
+        prepared["analysis"]["index_file"] != str(index)
+        or git.run(repository, "write-tree", index_file=index).stdout.strip() != prepared["analysis"]["tree"]
+    ):
+        raise AutomationError("stale_analysis")
+    return prepared
+
+
+def _distill_index_signature(path: Path) -> dict[str, Any]:
+    """Identify the exact original index file, not only its logical Git entries."""
+    _distill_safe(path)
+    info = path.stat()
+    return {
+        "device": info.st_dev,
+        "inode": info.st_ino,
+        "mtime_ns": info.st_mtime_ns,
+        "ctime_ns": info.st_ctime_ns,
+        "size": info.st_size,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+    }
+
+
+@contextmanager
+def _distill_locked_index(repository: Path, git: GitRunner, paths: set[str]) -> Iterator[dict[str, Any]]:
+    """Hold Git's native writer lock; publish only explicitly completed work."""
+    original = Path(git.run(repository, "rev-parse", "--path-format=absolute", "--git-path", "index").stdout.strip())
+    lock = original.with_name(original.name + ".lock")
+    _distill_safe(original)
+    _distill_safe(lock)
+    try:
+        descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError as exc:
+        raise AutomationError("distill_index_busy", "another Git writer owns index.lock") from exc
+    identity = os.fstat(descriptor)
+    try:
+        with (
+            os.fdopen(descriptor, "wb") as output,
+            tempfile.TemporaryDirectory(prefix="codexspec-distill-index-") as temporary,
+        ):
+            index = Path(temporary) / "index"
+            source = _distill_index_signature(original)
+            shutil.copyfile(original, index)
+            before = _distill_entries(repository, git, original)
+            prepared = {"index": index, "source": source, "publish": False}
+            yield prepared
+            if not prepared["publish"]:
+                return
+            after = _distill_entries(repository, git, index)
+            if {p: e for p, e in before.items() if p not in paths} != {
+                p: e for p, e in after.items() if p not in paths
+            }:
+                raise AutomationError("stale_distill_staging", "finalization changed unrelated entries")
+            output.write(index.read_bytes())
+            output.flush()
+            os.fsync(output.fileno())
+            # Close before replace: Windows does not allow replacing an open file.
+        _distill_safe(lock)
+        try:
+            current = lock.lstat()
+        except FileNotFoundError as exc:
+            raise AutomationError("lost_distill_index_lock") from exc
+        if (current.st_dev, current.st_ino) != (identity.st_dev, identity.st_ino):
+            raise AutomationError("lost_distill_index_lock")
+        _distill_safe(original)
+        os.replace(lock, original)
+    finally:
+        if lock.exists():
+            current = lock.lstat()
+            if (current.st_dev, current.st_ino) == (identity.st_dev, identity.st_ino):
+                lock.unlink()
+
+
+def _distill_commit(
+    repository: Path,
+    git: GitRunner,
+    body: Any,
+    *,
+    required_scope: str = "profile",
+    preserve_configuration: bool = True,
+) -> dict[str, Any]:
+    transaction, record = _distill_load(repository, body, {"transaction", "analysis", "message"})
+    prepared = record["prepared"]
+    if not isinstance(prepared, dict) or body["analysis"] != prepared["analysis"]:
+        raise AutomationError("stale_analysis")
+    validate_message(body["message"], required_scope)
+    completed = _distill_completed(repository, git, record, body["message"])
+    if completed is not None and record["committed"] == completed:
+        # The index was already published. Later caller staging belongs to the caller.
+        return {"state": "committed", "commit": completed}
+    paths = sorted(prepared["files"])
+    with _distill_locked_index(repository, git, set(paths)) as current:
+        index = current["index"]
+        if completed is not None:
+            # Repair only the exact file held before the interrupted commit. A later
+            # Git write, even one restoring identical entries, is caller-owned.
+            if current["source"] == prepared.get("finalizing_index"):
+                _distill_check_state(repository, git, transaction, record, set(paths), completed=completed)
+                git.run(
+                    repository, "--literal-pathspecs", "reset", "--quiet", completed, "--", *paths, index_file=index
+                )
+                current["publish"] = True
+            commit = completed
+        else:
+            validate_distill_binding(repository, git, {"transaction": str(transaction), "analysis": body["analysis"]})
+            if record["attempts"] >= 3:
+                raise AutomationError("distill_retry_limit")
+            record["attempts"] += 1
+            prepared["finalizing_index"] = current["source"]
+            prepared["submitted_message"] = body["message"]
+            _distill_save(transaction, record)
+            git.run(repository, "--literal-pathspecs", "add", "-A", "--", *paths, index_file=index)
+            try:
+                commit = guarded_commit(
+                    repository,
+                    record["head"],
+                    prepared["analysis"]["tree"],
+                    body["message"],
+                    paths=paths,
+                    index_file=index,
+                    preserve_configuration=preserve_configuration,
+                )
+            except AutomationError:
+                commit = _distill_completed(repository, git, record, body["message"])
+                if commit is None:
+                    raise
+            current["publish"] = True
+    # This marker means publication settled, not merely that HEAD advanced.
+    record["committed"] = commit
+    _distill_save(transaction, record)
+    return {"state": "committed", "commit": commit}
+
+
+def _distill_dispatch(repository: Path, action: str, body: Any) -> dict[str, Any]:
+    git = GitRunner(preserve_configuration=True)
+    if action == "distill-start":
+        if body is not None:
+            raise AutomationError("invalid_distill_request")
+        return _distill_start(repository, git)
+    if action == "distill-prepare":
+        return _distill_prepare(repository, git, body)
+    if action == "distill-commit":
+        return _distill_commit(repository, git, body)
+    if action == "distill-close":
+        transaction, _ = _distill_load(repository, body, {"transaction"})
+        for path in transaction.parent.iterdir():
+            _distill_safe(path)
+            if path.name not in {"state.json", "before.index", "analysis.index"}:
+                raise AutomationError("distill_preparation_busy", path.name)
+        shutil.rmtree(transaction.parent)
+        return {"state": "closed"}
+    raise AutomationError("unsupported_commit_staged_action", action)
+
+
 def dispatch(action: str, body: Any = None) -> dict[str, Any]:
     """Serve the same strict machine protocol through CLI and standalone entry."""
     if action == "snapshot":
@@ -466,6 +892,8 @@ def dispatch(action: str, body: Any = None) -> dict[str, Any]:
         if not isinstance(body, dict) or set(body) != {"analysis", "message"} or not isinstance(body["analysis"], dict):
             raise AutomationError("analysis_required")
         return commit_snapshot(Path.cwd(), body["analysis"], body["message"])
+    if action.startswith("distill-"):
+        return _distill_dispatch(Path.cwd().resolve(), action, body)
     raise AutomationError("unsupported_commit_staged_action", action)
 
 
@@ -489,7 +917,11 @@ def main(arguments: list[str]) -> int:
             return _hook_main(arguments[1], arguments[2], arguments[3:])
         if len(arguments) != 1:
             raise AutomationError("invalid_arguments", "expected snapshot or commit")
-        body = json.loads(sys.stdin.buffer.read().decode("utf-8")) if arguments[0] == "commit" else None
+        body = (
+            json.loads(sys.stdin.buffer.read().decode("utf-8"))
+            if arguments[0] in {"commit", "distill-prepare", "distill-commit", "distill-close"}
+            else None
+        )
         print(json.dumps(dispatch(arguments[0], body)))
         return 0
     except (AutomationError, OSError, ValueError) as exc:

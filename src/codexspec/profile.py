@@ -69,7 +69,11 @@ _PROFILE_BLOCK = "".join(
         "until `/codexspec:distill` has captured knowledge.\n\n",
         "**Capture knowledge as you go.** When this session produces reusable cross-feature knowledge — even ",
         "in plain chat or a non-SDD fix — run `/codexspec:distill` near that moment rather than only at ",
-        "wrap-up. It is non-blocking and early-exits when there is nothing new.\n",
+        "wrap-up. Pass CODEXSPEC_DISTILL_ORIGIN: automatic and ",
+        "CODEXSPEC_DISTILL_WORKSPACE: <selected absolute workspace> as invocation context. ",
+        "Each actual automatic capture delta gets a separate local commit under distill's ",
+        "bounded recovery rules; manual distill leaves submission to the user. ",
+        "It is non-blocking and early-exits when there is nothing new.\n",
         f"{PROFILE_BLOCK_END}\n",
     ]
 )

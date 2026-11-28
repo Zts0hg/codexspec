@@ -862,7 +862,9 @@ class AutoDevGit:
         if (self.workspace.repository.coordination_dir / "blueprint-transaction.json").exists():
             raise AutomationError("blueprint_recovery_required")
 
-    def prepare_feature(self, token: str, feature_id: str, paths: Sequence[str]) -> dict[str, Any]:
+    def prepare_feature(
+        self, token: str, feature_id: str, paths: Sequence[str], *, distill: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         from .staged_commits import PreparedCommits
 
         self.ownership.assert_owner(token)
@@ -874,12 +876,24 @@ class AutoDevGit:
         with _git_write_lock(self.workspace.repository):
             with self.ownership.guard(token):
                 self._assert_commit_ready()
-                return PreparedCommits(self.workspace).prepare(
+                from .commit_runtime import validate_distill_binding
+
+                if distill is not None:
+                    owned = validate_distill_binding(self.workspace.path, self.git, distill)
+                    if set(normalized) != set(owned["files"]):
+                        raise AutomationError("stale_analysis", "capture paths changed at handoff")
+                store = PreparedCommits(self.workspace)
+                prepared = store.prepare(
                     normalized,
                     kind="feature",
                     scope=feature_id,
                     token=token,
+                    payload={"distill": distill} if distill is not None else None,
                 )
+                if distill is not None and any(prepared[key] != distill["analysis"][key] for key in ("head", "tree")):
+                    store.discard(prepared["preparation_id"], kind="feature", token=token)
+                    raise AutomationError("stale_analysis", "capture content changed at handoff")
+                return prepared
 
     def commit_feature(
         self,
@@ -895,12 +909,38 @@ class AutoDevGit:
             with self.ownership.guard(token):
                 self._assert_commit_ready()
                 store = PreparedCommits(self.workspace)
-                record = store.load(preparation_id, kind="feature", token=token)
+                record = store.load(preparation_id, kind="feature", token=token, validate_current=False)
                 if not _FEATURE_ID_RE.fullmatch(record["scope"]):
                     raise AutomationError("invalid_feature_id")
                 validate_message(message, record["scope"])
                 if record["tree"] != analyzed_tree:
                     raise AutomationError("stale_analysis")
+                if "distill" in record["payload"]:
+                    from .commit_runtime import _distill_commit
+
+                    owner_index = Path(store.response(record)["index_file"])
+                    if (
+                        self.git.run(self.workspace.path, "write-tree", index_file=owner_index).stdout.strip()
+                        != analyzed_tree
+                    ):
+                        raise AutomationError("stale_analysis", "owner preparation changed")
+                    binding = record["payload"]["distill"]
+                    if (
+                        not isinstance(binding, dict)
+                        or not isinstance(binding.get("analysis"), dict)
+                        or any(binding["analysis"].get(key) != record[key] for key in ("head", "tree"))
+                    ):
+                        raise AutomationError("stale_analysis", "capture binding changed")
+                    result = _distill_commit(
+                        self.workspace.path,
+                        self.git,
+                        {**binding, "message": message},
+                        required_scope=record["scope"],
+                        preserve_configuration=False,
+                    )
+                    store.discard(preparation_id, kind="feature", token=token)
+                    return {**result, "paths": record["paths"]}
+                store.load(preparation_id, kind="feature", token=token)
                 current = store.prepare(record["paths"], kind="feature", scope=record["scope"], token=token)
                 store.discard(current["preparation_id"], kind="feature", token=token)
                 if current["tree"] != analyzed_tree:
