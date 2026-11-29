@@ -102,7 +102,7 @@ def test_ts004_public_install_stays_public_only(tmp_path: Path) -> None:
     templates = Path(__file__).resolve().parents[1] / "templates/commands"
     count = CodexIntegration().install_skills(tmp_path, templates, force=True)
     names = {path.name for path in (tmp_path / ".agents/skills").iterdir()}
-    assert count == len(get_commands_metadata()) == 28
+    assert count == len(get_commands_metadata()) == 27
     assert not {f"codexspec-{name}" for name in COMMANDS} & names
     ClaudeIntegration().install(tmp_path, templates, force=True, language="en")
     claude_names = {path.stem for path in (tmp_path / ".claude/commands/codexspec").glob("*.md")}

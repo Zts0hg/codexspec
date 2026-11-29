@@ -2,7 +2,7 @@
 
 ## Runtime and authoring layers
 
-The Python CLI in `src/codexspec/` installs complete command templates from `templates/commands/`, document templates, and shared review standards. Claude Code receives slash commands; Codex receives native skills rendered from the same command sources. The 28 public commands share their workflow contracts across both hosts.
+The Python CLI in `src/codexspec/` installs complete command templates from `templates/commands/`, document templates, and shared review standards. Claude Code receives slash commands; Codex receives native skills rendered from the same command sources. The 27 public commands share their workflow contracts across both hosts.
 
 ## Installation and project context
 

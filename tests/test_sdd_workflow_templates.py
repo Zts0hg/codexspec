@@ -286,12 +286,10 @@ def test_compatibility_score_is_derived_from_verified_defects():
 
 def test_adjacent_commands_preserve_requirements_authority():
     clarify = read_command("clarify")
-    quick = read_command("quick")
     analyze = read_command("analyze")
     implement = read_command("implement-tasks")
 
     assert "Update `requirements.md` first" in clarify
-    assert "confirmed requirement summary" in quick
     assert "requirements.md" in analyze
     assert "end-to-end traceability" in analyze.lower()
     assert "requirements.md" in implement
@@ -841,3 +839,20 @@ def test_implement_tasks_ledger_has_a_per_run_lifecycle() -> None:
     assert "Each run of this command starts a new ledger" in loop
     assert "never inherits rounds, findings, refutations, or root-cause classes from an earlier run" in loop
     assert "only to continue the same run" in loop
+
+
+@pytest.mark.parametrize(
+    "relative",
+    [
+        "templates/commands/constitution.md",
+        ".claude/commands/codexspec/constitution.md",
+        ".agents/skills/codexspec-constitution/SKILL.md",
+    ],
+)
+def test_constitution_exploration_modes_remain_available(relative):
+    content = (ROOT / relative).read_text(encoding="utf-8")
+    assert '"label": "quick"' in content
+    assert '"label": "deep"' in content
+    assert "#### Quick Exploration Protocol" in content
+    assert "When user selects `quick`, explore the following in order:" in content
+    assert "When user selects `deep`, perform quick exploration PLUS:" in content

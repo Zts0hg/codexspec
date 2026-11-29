@@ -85,21 +85,6 @@ identity across commands and sessions.
 /codexspec:analyze <feature-dir>
 ```
 
-<a id="small-changes-with-quick"></a>
-
-### Small Changes with Quick
-
-Use `quick` for a small, well-bounded change such as a localized fix:
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick confirms and persists a compact requirement summary, then orchestrates
-specification, planning, tasks, and implementation with the generation commands'
-reviews. Broad changes or unresolved product/design choices call for the standard
-workflow; Quick pauses when it needs a new decision.
-
 <a id="workflow-automation"></a>
 
 ### Workflow Automation

@@ -11,7 +11,7 @@ def test_s030_all_commands_include_routing():
     assert sources
     for source in sources:
         assert "<!-- CODEXSPEC:INCLUDE workspace-routing.md -->" in source.read_text(encoding="utf-8"), source.name
-    for name in ("specify", "quick"):
+    for name in ("specify",):
         text = (SOURCES / f"{name}.md").read_text(encoding="utf-8")
         assert "workspace" in text and "requirements.md" in text
 

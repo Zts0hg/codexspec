@@ -2,7 +2,7 @@
 
 ## 运行时与命令源文件
 
-`src/codexspec/` 中的 Python CLI 从 `templates/commands/` 安装完整命令模板，同时安装文档模板和共享审查标准。Claude Code 使用斜杠命令，Codex 使用由同一份命令源文件生成的原生技能。28 个公开命令在两种助手中遵循相同的工作流约定。
+`src/codexspec/` 中的 Python CLI 从 `templates/commands/` 安装完整命令模板，同时安装文档模板和共享审查标准。Claude Code 使用斜杠命令，Codex 使用由同一份命令源文件生成的原生技能。27 个公开命令在两种助手中遵循相同的工作流约定。
 
 ## 安装与项目上下文
 

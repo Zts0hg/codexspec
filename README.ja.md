@@ -315,18 +315,6 @@ Codex では、コマンド名と引数はそのままに、`$codexspec:` を使
 /codexspec:analyze <feature-dir>
 ```
 
-### Quick による小さな変更
-
-局所的な修正など、範囲が明確で小さな変更には `quick` を使います。
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick は簡潔な要件サマリーを確認して保存した後、仕様作成、計画、タスク化、実装を順に進めます。
-各生成コマンドによるレビューも行います。広範な変更や、製品・設計上の選択が未解決の場合は、標準ワークフローを使ってください。
-Quick は新しい判断が必要になると一時停止します。
-
 ### ワークフローの自動化
 
 `workflow.auto_next` のデフォルトは **false** です。
@@ -582,7 +570,7 @@ fast-forward はコミットを作成しません。
 
 ## 利用可能なコマンド
 
-CLI には 6 つの公開コマンドがあります。エージェント連携では 28 コマンドを配布します。
+CLI には 6 つの公開コマンドがあります。エージェント連携では 27 コマンドを配布します。
 Claude では `/codexspec:<name>`、Codex では `$codexspec:<name>` で呼び出します。
 以下の表は、読みやすさのため Claude の表記で統一しています。
 
@@ -653,7 +641,6 @@ Claude では `/codexspec:<name>`、Codex では `$codexspec:<name>` で呼び�
 | コマンド | 目的 |
 |---------|---------|
 | `/codexspec:config` | 対話形式でプロジェクト設定を作成・表示・変更・リセット |
-| `/codexspec:quick` | 小さな変更に対し、簡潔な要件優先 SDD ワークフローを実行 |
 
 ## 設定と国際化
 

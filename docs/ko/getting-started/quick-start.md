@@ -80,20 +80,6 @@ Codex에서는 명령어 이름과 인수는 그대로 두고 `$codexspec:`을 �
 /codexspec:analyze <feature-dir>
 ```
 
-<a id="small-changes-with-quick"></a>
-
-### Quick으로 작은 변경 수행
-
-국소적인 수정처럼 작고 범위가 명확한 변경에는 `quick`을 사용하세요.
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick은 간결한 요구사항 요약을 확인하고 저장한 다음 명세 작성, 계획, 태스크, 구현을 순서대로 진행합니다.
-각 생성 명령어의 리뷰도 함께 수행합니다. 변경 범위가 넓거나 제품·설계 선택이 아직 해결되지 않았다면 표준 워크플로우를 사용하세요.
-Quick은 새로운 결정이 필요할 때 일시 중지합니다.
-
 <a id="workflow-automation"></a>
 
 ### 워크플로우 자동화

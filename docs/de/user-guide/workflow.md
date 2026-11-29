@@ -54,22 +54,6 @@ und Sitzungen weiterhin auf dasselbe Feature.
 /codexspec:analyze <feature-dir>
 ```
 
-<a id="small-changes-with-quick"></a>
-
-### Kleine Änderungen mit Quick
-
-Nutzen Sie `quick` für kleine, klar abgegrenzte Änderungen, etwa eine punktuelle Korrektur:
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick bestätigt und speichert eine kompakte Zusammenfassung der Anforderungen.
-Danach koordiniert es Spezifikation, Planung, Aufgaben und Implementierung
-mitsamt den Reviews der Generierungsbefehle. Umfangreiche Änderungen oder noch
-offene Produkt- und Entwurfsentscheidungen erfordern den Standard-Workflow.
-Quick pausiert, sobald eine neue Entscheidung benötigt wird.
-
 <a id="workflow-automation"></a>
 
 ### Workflow-Automatisierung

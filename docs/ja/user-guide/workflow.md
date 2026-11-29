@@ -47,20 +47,6 @@ Codex では、コマンド名と引数はそのままに、`$codexspec:` を使
 /codexspec:analyze <feature-dir>
 ```
 
-<a id="small-changes-with-quick"></a>
-
-### Quick による小さな変更
-
-局所的な修正など、範囲が明確で小さな変更には `quick` を使います。
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick は簡潔な要件サマリーを確認して保存した後、仕様作成、計画、タスク化、実装を順に進めます。
-各生成コマンドによるレビューも行います。広範な変更や、製品・設計上の選択が未解決の場合は、標準ワークフローを使ってください。
-Quick は新しい判断が必要になると一時停止します。
-
 <a id="workflow-automation"></a>
 
 ### ワークフローの自動化

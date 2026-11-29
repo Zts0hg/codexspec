@@ -19,6 +19,7 @@ def repo(tmp_path):
     file = root / ".codexspec/scripts/common.sh"
     file.parent.mkdir(parents=True)
     file.write_bytes(b"old\n")
+    publish_metadata(root, "1.0", "claude", "en", {".codexspec/scripts/common.sh": b"old\n"})
     git(root, "add", ".")
     git(root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "initial")
     return root
@@ -34,11 +35,11 @@ def snapshot(root):
     }
 
 
-def test_t04_s01_s08_clean_legacy_and_unrelated_changes(repo):
+def test_t04_s01_s08_recorded_installation_and_unrelated_changes(repo):
     (repo / "business.py").write_text("uncommitted business\n")
     p = plan(repo)
     preflight(p)
-    assert not (repo / METADATA).exists()
+    assert inspect_installation(repo).version == "1.0"
 
 
 @pytest.mark.parametrize("change", ["unstaged", "staged", "deleted", "untracked", "ignored", "assume", "skip"])
@@ -164,7 +165,7 @@ def test_t05_s03_failure_does_not_publish_metadata(repo, monkeypatch):
     )
     with pytest.raises(RuntimeError, match="partial"):
         apply_plan(p)
-    assert not (repo / METADATA).exists()
+    assert inspect_installation(repo).version == "1.0"
 
 
 def test_t05_s05_retirement_preserves_extensions(repo):
@@ -205,6 +206,7 @@ def test_t04_s05_nested_and_worktree_scope(repo, tmp_path, monkeypatch):
     path = nested / ".codexspec/scripts/common.sh"
     path.parent.mkdir(parents=True)
     path.write_bytes(b"old\n")
+    publish_metadata(nested, "1.0", "claude", "en", {".codexspec/scripts/common.sh": b"old\n"})
     git(repo, "add", "nested")
     git(repo, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "nested")
     apply_plan(plan(nested))
@@ -252,10 +254,20 @@ def test_t04_s06_context_body_cannot_be_replaced(repo):
         prepare_plan(repo, "1.2.3", "codex", "en", {"AGENTS.md": b"Replaced\n"})
 
 
-def test_t05_s05_legacy_retired_planning_command(repo):
+def test_t05_s05_recorded_retired_planning_command(repo):
     retired = repo / ".claude/commands/codexspec/spec-to-plan.md"
     retired.parent.mkdir(parents=True)
     retired.write_bytes(b"old planning command\n")
+    publish_metadata(
+        repo,
+        "1.0",
+        "claude",
+        "en",
+        {
+            ".codexspec/scripts/common.sh": b"old\n",
+            retired.relative_to(repo).as_posix(): retired.read_bytes(),
+        },
+    )
     git(repo, "add", ".")
     git(repo, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "legacy")
     p = prepare_plan(repo, "1.2.3", "claude", "en", {".claude/commands/codexspec/design-to-plan.md": b"new planning\n"})

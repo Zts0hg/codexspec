@@ -2,7 +2,7 @@
 
 ## 런타임과 명령 원본
 
-`src/codexspec/`의 Python CLI는 `templates/commands/`의 완성된 명령 템플릿, 문서 템플릿, 공통 검토 기준을 설치합니다. Claude Code에는 슬래시 명령을, Codex에는 같은 명령 원본에서 생성한 네이티브 스킬을 제공합니다. 28개 공개 명령은 두 호스트에서 동일한 워크플로 규칙을 따릅니다.
+`src/codexspec/`의 Python CLI는 `templates/commands/`의 완성된 명령 템플릿, 문서 템플릿, 공통 검토 기준을 설치합니다. Claude Code에는 슬래시 명령을, Codex에는 같은 명령 원본에서 생성한 네이티브 스킬을 제공합니다. 27개 공개 명령은 두 호스트에서 동일한 워크플로 규칙을 따릅니다.
 
 ## 설치와 프로젝트 컨텍스트
 

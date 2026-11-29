@@ -8,7 +8,7 @@ from typer.testing import CliRunner
 
 from codexspec import __version__, app, get_scripts_dir
 from codexspec.installations import cli
-from codexspec.installations.metadata import METADATA, inspect_installation
+from codexspec.installations.metadata import METADATA, inspect_installation, publish_metadata
 from codexspec.installations.release import Release
 
 
@@ -37,7 +37,6 @@ def test_t07_s03_s05_real_bulk_upgrade_and_skip(tmp_path, monkeypatch):
     for name in ["clean", "dirty"]:
         project = tmp_path / name
         assert runner.invoke(app, ["init", str(project), "--ai", "codex", "--lang", "en"]).exit_code == 0
-        (project / METADATA).unlink()
         command = project / ".agents/skills/codexspec-specify/SKILL.md"
         command.write_text("old committed command\n")
         subprocess.run(["git", "-C", str(project), "add", "."], check=True, capture_output=True)
@@ -68,7 +67,7 @@ def test_t07_s03_s05_real_bulk_upgrade_and_skip(tmp_path, monkeypatch):
     result = runner.invoke(app, ["scan", str(tmp_path), "--upgrade", "--yes"])
     assert result.exit_code == 1, result.output
     assert inspect_installation(tmp_path / "clean").state == "consistent", result.output
-    assert not (tmp_path / "dirty" / METADATA).exists()
+    assert inspect_installation(tmp_path / "dirty").state == "inconsistent"
     assert (tmp_path / "dirty/.agents/skills/codexspec-specify/SKILL.md").read_text() == "uncommitted user work\n"
     assert "1 upgraded" in result.output
 
@@ -80,6 +79,7 @@ def small_projects(tmp_path, monkeypatch):
         (root / ".codexspec/scripts").mkdir(parents=True)
         (root / ".codexspec/scripts/common.sh").write_bytes(b"old\n")
         (root / ".codexspec/config.yml").write_text("project: {ai: codex}\n")
+        publish_metadata(root, "0.7.0", "codex", "en", {".codexspec/scripts/common.sh": b"old\n"})
         for args in [
             ["init"],
             ["add", "."],
@@ -114,7 +114,7 @@ def test_t07_s02_selection(small_projects, answers, changed, exit_code):
     assert result.exit_code == exit_code, result.output
     assert calls == ["acquire"]
     for name in ["a", "b", "c"]:
-        assert (root / name / METADATA).exists() == (name in changed)
+        assert inspect_installation(root / name).version == ("1.2.3" if name in changed else "0.7.0")
         assert (root / name / ".codexspec/scripts/common.sh").read_bytes() == (
             b"new\n" if name in changed else b"old\n"
         )
@@ -126,9 +126,9 @@ def test_t07_s02_all_still_protects_dirty_project(small_projects):
     dirty.write_bytes(b"user work\n")
     result = CliRunner().invoke(app, ["scan", str(root), "--upgrade"], input="a\n")
     assert result.exit_code == 1, result.output
-    assert (root / "a" / METADATA).exists()
-    assert (root / "c" / METADATA).exists()
-    assert not (root / "b" / METADATA).exists()
+    assert inspect_installation(root / "a").version == "1.2.3"
+    assert inspect_installation(root / "c").version == "1.2.3"
+    assert inspect_installation(root / "b").version == "0.7.0"
     assert dirty.read_bytes() == b"user work\n"
 
 
@@ -145,7 +145,8 @@ def test_t07_s05_failure_continues(small_projects, monkeypatch):
     result = CliRunner().invoke(app, ["scan", str(root), "--upgrade", "--yes"])
     assert result.exit_code == 1
     assert "1 failed" in result.output
-    assert (root / "b" / METADATA).exists() and (root / "c" / METADATA).exists()
+    assert inspect_installation(root / "b").version == "1.2.3"
+    assert inspect_installation(root / "c").version == "1.2.3"
 
 
 @pytest.mark.parametrize(("language", "expected"), [("zh-CN", "未发现"), ("xx", "No CodexSpec")])
@@ -200,7 +201,7 @@ def test_t07_s05_input_changed_during_render_is_not_applied(small_projects, monk
     monkeypatch.setattr(cli, "acquire_release", acquire)
     result = CliRunner().invoke(app, ["scan", str(root), "--upgrade", "--yes"])
     assert result.exit_code == 1
-    assert all(not (root / name / METADATA).exists() for name in ["a", "b", "c"])
+    assert all(inspect_installation(root / name).version == "0.7.0" for name in ["a", "b", "c"])
 
 
 @pytest.mark.parametrize("legacy_windows", [False, True])
@@ -228,7 +229,7 @@ def test_t07_s02_edits_while_prompting_are_reported_as_skip(small_projects, monk
     assert result.exit_code == 1
     assert "1 skipped; 0 failed" in result.output
     assert path.read_bytes() == b"user edit while choosing\n"
-    assert not (root / "a" / METADATA).exists()
+    assert inspect_installation(root / "a").version == "0.7.0"
 
 
 @pytest.mark.parametrize("boundary", ["metadata", "configuration"])
@@ -248,7 +249,8 @@ def test_t07_s05_deep_project_input_does_not_abort_siblings(small_projects, boun
     assert "nesting" in result.output
     assert (project / name).read_text() == "[" * 10_000 + "0" + "]" * 10_000
     assert (project / ".codexspec/scripts/common.sh").read_bytes() == b"old\n"
-    assert (root / "b" / METADATA).exists() and (root / "c" / METADATA).exists()
+    assert inspect_installation(root / "b").version == "1.2.3"
+    assert inspect_installation(root / "c").version == "1.2.3"
 
 
 @pytest.mark.parametrize("path_form", ["parent", "result.json"])
@@ -278,5 +280,20 @@ def test_t06_s04_t07_s03_valid_project_paths(small_projects, monkeypatch, path_f
     ).read_bytes()
     assert (project / ".agents/skills/codexspec-specify/SKILL.md").is_file()
     for name in ["b", "c"]:
-        assert not (root / name / METADATA).exists()
+        assert inspect_installation(root / name).version == "0.7.0"
         assert (root / name / ".codexspec/scripts/common.sh").read_bytes() == b"old\n"
+
+
+def test_missing_inventory_skips_project_and_continues(small_projects):
+    root, _ = small_projects
+    (root / "b" / METADATA).unlink()
+    before = (root / "b/.codexspec/scripts/common.sh").read_bytes()
+    result = CliRunner().invoke(app, ["scan", str(root), "--upgrade", "--yes"])
+    assert result.exit_code == 1
+    output = " ".join(result.output.split())
+    assert "no managed-file inventory" in output
+    assert "2 upgraded; 0 already current; 1 skipped; 0 failed" in output
+    assert (root / "b/.codexspec/scripts/common.sh").read_bytes() == before
+    assert not (root / "b" / METADATA).exists()
+    assert inspect_installation(root / "a").version == "1.2.3"
+    assert inspect_installation(root / "c").version == "1.2.3"

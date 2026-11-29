@@ -2,7 +2,7 @@
 
 # 사용 가능한 명령어
 
-CLI에는 여섯 가지 공개 명령어가 있습니다. 에이전트 연동에서는 28개 명령어를 배포합니다.
+CLI에는 여섯 가지 공개 명령어가 있습니다. 에이전트 연동에서는 27개 명령어를 배포합니다.
 Claude에서는 `/codexspec:<name>`, Codex에서는 `$codexspec:<name>`으로 호출합니다.
 아래 표는 읽기 쉽도록 Claude 표기로 통일했습니다.
 
@@ -87,9 +87,8 @@ Claude에서는 `/codexspec:<name>`, Codex에서는 `$codexspec:<name>`으로 �
 | 명령어 | 목적 |
 |---------|---------|
 | `/codexspec:config` | 대화형으로 프로젝트 설정 작성·조회·수정·초기화 |
-| `/codexspec:quick` | 작은 변경을 위한 간결한 요구사항 우선 SDD 워크플로우 실행 |
 
-기존 Python／React 검토 진입점은 플러그인 호환성 유지를 위한 것으로, 설치되는 28개 명령에 포함되지 않습니다. 언어와 프레임워크에 맞는 기준을 불러오는 `review-code`를 사용하고, 경로별 평가에는 `--audit`를 지정하세요.
+기존 Python／React 검토 진입점은 플러그인 호환성 유지를 위한 것으로, 설치되는 27개 명령에 포함되지 않습니다. 언어와 프레임워크에 맞는 기준을 불러오는 `review-code`를 사용하고, 경로별 평가에는 `--audit`를 지정하세요.
 
 ## 명령어 참조
 
@@ -1321,73 +1320,5 @@ AI:  ✓ Updated language.output: "zh-CN"
 - 터미널에서 스크립트로 변경하려면 `codexspec config` CLI를 사용하세요 (`--set-lang`, `--set-interaction-lang`, `--set-document-lang`, `--set-commit-lang`, `--auto-next`)
 
 대화형 메뉴에서 `workflow.auto_distill`, `workflow.auto_maintenance`, `workflow.worktrees`, `review.decided_by`도 관리할 수 있습니다. 설정 변경은 각 체크아웃에 독립적으로 적용되는 worktree 라우팅 규칙을 따릅니다.
-
----
-
-### `/codexspec:quick`
-
-작은 변경을 위한 간소화된 Requirements-First SDD 흐름을 실행합니다.
-
-**구문：**
-
-```
-/codexspec:quick [describe a small requirement]
-```
-
-**인수：**
-
-| 인수 | 필수 | 설명 |
-|----------|----------|-------------|
-| `describe a small requirement` | 아니요 | 작고 범위가 명확한 변경에 대한 짧은 설명 (제공하지 않으면 프롬프트로 묻습니다) |
-
-**동작：**
-
-- 범위(접하는 파일, 모듈 범위, 새 의존성, 미해결 제품 결정)를 평가하고, 변경이 광범위하거나 여러 독립적 결과물을 가지면 표준 흐름을 권장
-- `/codexspec:specify`와 동일한 타임스탬프 관례로 기능 워크스페이스와 `requirements.md`를 생성
-- 구현에 실질적인 영향을 주는 모호성만 해결하고, 간결한 확정 요약을 제시 (`NEED-*`, 관련 `CON-*`/`DEC-*`, `OUT-*`, 미해결 `OPEN-*`)
-- Confirmation Gate에서 멈춤: 요약을 확정하기 전에는 아무것도 생성하지 않음
-- 새 기능 디렉토리에 대해 생성 명령어들을 연쇄 실행: `/codexspec:generate-spec`, `/codexspec:design-to-plan`, `/codexspec:plan-to-tasks`, `/codexspec:implement-tasks`
-- 각 생성 명령어의 자체 자동 리뷰 루프에 위임. 리뷰가 새 제품 또는 아키텍처 결정을 필요로 하면 멈추고 사용자에게 묻습니다
-- 기능 디렉토리, 산출물 경로, 리뷰 결과, 구현 검증, 미해결 권고를 분리해서 보고
-
-**생성 파일：**
-
-```text
-.codexspec/specs/{timestamp}-{feature-name}/
-├── requirements.md
-├── spec.md
-├── plan.md
-└── tasks.md
-```
-
-**예제：**
-
-```text
-You: /codexspec:quick Add a "remember me" checkbox to the login form
-
-AI:  Scope check: 1 component, 1 form field, no new dependencies. Quick is appropriate.
-
-     Confirmed requirements:
-     - NEED-1: "Remember me" checkbox on the login form (default unchecked)
-     - DEC-1: Persist a long-lived refresh token only when checked
-     OUT-1: SSO / social login (unchanged)
-
-     Confirm this summary to start the automated flow. [y/N]
-
-You: y
-
-AI:  Running generate-spec → design-to-plan → plan-to-tasks → implement-tasks ...
-
-     ✓ Feature dir: .codexspec/specs/2026-0713-0915ab-remember-me/
-     ✓ All reviews PASS_WITH_WARNINGS or higher
-     ✓ Implementation verified
-     Open advisories: none
-```
-
-**사용 팁：**
-
-- Quick은 진정으로 작고 단일 결과물인 변경에만 사용하세요. 그렇지 않으면 `/codexspec:specify`와 표준 흐름을 실행하세요
-- 확정은 여전히 필요합니다. Quick은 자동화를 진행하기 위해 제품 결정을 추론하지 않습니다
-- 어느 생성 리뷰가 `NEEDS_REVISION`/`BLOCKED`를 반환하면 Quick은 멈추고 제어권을 사용자에게 돌려줍니다
 
 ---

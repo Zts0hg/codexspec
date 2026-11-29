@@ -7,6 +7,7 @@ executable specifications that guide AI-assisted implementation.
 """
 
 import json
+import os
 import re
 import secrets
 import subprocess
@@ -1314,6 +1315,32 @@ def init(
             console.print(translate("cli.init.error_use_force", normalized_lang))
             raise typer.Exit(1)
 
+    from .installations.metadata import METADATA
+    from .installations.render import render_installation
+    from .installations.retirement import installation_metadata, prepare_retirement
+    from .installations.upgrade import apply_plan, state
+
+    command_update_approved = False
+    try:
+        previous_metadata_state = state(target_dir, METADATA)
+        previous_installation = installation_metadata(target_dir)
+        expected_installation = render_installation(target_dir, ai, normalized_lang)
+        retirement_plan = prepare_retirement(target_dir, integration_keys, expected_installation, commands_only=False)
+        if state(target_dir, METADATA) != previous_metadata_state:
+            raise ValueError("installation metadata changed during preparation")
+        if retirement_plan is not None:
+            if "claude" in integration_keys and not force:
+                command_update_approved = Confirm.ask(
+                    translate("cli.init.update_confirm", normalized_lang), default=True
+                )
+                if not command_update_approved:
+                    console.print("Installation update incomplete; command updates were declined.", markup=False)
+                    raise typer.Exit(1)
+            apply_plan(retirement_plan)
+    except (OSError, ValueError, RuntimeError) as exc:
+        console.print(str(exc), markup=False)
+        raise typer.Exit(1) from exc
+
     # Create directory if needed
     if not target_dir.exists():
         target_dir.mkdir(parents=True)
@@ -1419,7 +1446,11 @@ def init(
         # Install or update commands (translate after migration if user wants)
         if migration_happened:
             # Migration moved files, ask if user wants to update/translate them
-            if force or Confirm.ask(translate("cli.init.update_confirm", normalized_lang), default=True):
+            if (
+                force
+                or command_update_approved
+                or Confirm.ask(translate("cli.init.update_confirm", normalized_lang), default=True)
+            ):
                 refresh_review_standards = True
                 count = install_commands_to_subdir(
                     codexspec_commands_dir, templates_dir, force=True, language=normalized_lang
@@ -1427,7 +1458,11 @@ def init(
                 console.print(f"[green]{translate('cli.init.commands_updated', normalized_lang, count=count)}[/green]")
         elif should_update_commands(codexspec_dir):
             console.print()
-            if force or Confirm.ask(translate("cli.init.update_confirm", normalized_lang), default=True):
+            if (
+                force
+                or command_update_approved
+                or Confirm.ask(translate("cli.init.update_confirm", normalized_lang), default=True)
+            ):
                 refresh_review_standards = True
                 count = install_commands_to_subdir(
                     codexspec_commands_dir, templates_dir, force=True, language=normalized_lang
@@ -1548,6 +1583,18 @@ def init(
 
     try:
         expected = render_installation(target_dir, ai, normalized_lang)
+        retained = [
+            name
+            for name in (previous_installation or {}).get("files", {})
+            if name not in expected and os.path.lexists(target_dir / name)
+        ]
+        if retained:
+            raise ValueError(
+                "installation update incomplete; recorded files remain outside the updated inventory: "
+                + ", ".join(retained)
+            )
+        if state(target_dir, METADATA) != previous_metadata_state:
+            raise ValueError("installation metadata changed during installation")
         publish_metadata(target_dir, __version__, ai, normalized_lang, expected)
     except (OSError, ValueError, AutomationError) as exc:
         key = "cli.init.metadata_not_recorded"
@@ -1555,6 +1602,7 @@ def init(
         if message == key:
             message = translate(key, "en", reason=str(exc))
         console.print(message, markup=False)
+        raise typer.Exit(1) from exc
 
     # Print success message with command summary
     console.print()
@@ -2285,7 +2333,6 @@ The following slash commands are available in this project:
 | Command | Description |
 |---------|-------------|
 | `/codexspec:config` | Manage project configuration (`.codexspec/config.yml`) interactively |
-| `/codexspec:quick` | One-stop shortcut: auto-run spec → plan → tasks → implementation for small requirements |
 
 ## Recommended Workflow
 
@@ -2301,9 +2348,6 @@ The following slash commands are available in this project:
 10. **Review Tasks**: Run `/codexspec:review-tasks` to validate tasks
 11. **Implement**: Run `/codexspec:implement-tasks` to execute the implementation
 
-> **Shortcut**: For small, self-contained requirements, run `/codexspec:quick` to
-> auto-run spec → plan → tasks → implementation in one shot.
->
 > **Continuous development**: Use `/codexspec:blueprint` to prepare confirmed requirements and
 > `/codexspec:auto-dev` to develop them in document order.
 

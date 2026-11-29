@@ -2,7 +2,7 @@
 
 # 可用命令
 
-CLI 提供六个公共命令；助手集成提供 28 个命令，Claude 中使用 `/codexspec:<name>`，Codex 中使用 `$codexspec:<name>`。为便于阅读，下表统一使用 Claude 的调用方式。
+CLI 提供六个公共命令；助手集成提供 27 个命令，Claude 中使用 `/codexspec:<name>`，Codex 中使用 `$codexspec:<name>`。为便于阅读，下表统一使用 Claude 的调用方式。
 
 <a id="cli-commands"></a>
 
@@ -85,9 +85,8 @@ CLI 提供六个公共命令；助手集成提供 28 个命令，Claude 中使�
 | 命令 | 用途 |
 |---------|---------|
 | `/codexspec:config` | 交互式创建/查看/修改/重置项目配置 |
-| `/codexspec:quick` | 为小型变更运行简明的需求优先 SDD 工作流 |
 
-旧的 Python／React 审查入口是插件兼容工件，不属于初始化安装的 28 个命令。请使用 `review-code`，它会按需加载语言与框架标准；评估指定路径时使用 `--audit`。
+旧的 Python／React 审查入口是插件兼容工件，不属于初始化安装的 27 个命令。请使用 `review-code`，它会按需加载语言与框架标准；评估指定路径时使用 `--audit`。
 
 ## 命令参考
 
@@ -1262,73 +1261,5 @@ AI:  ✓ Updated language.output: "zh-CN"
 - 终端里的脚本化修改请优先使用 `codexspec config` CLI（`--set-lang`、`--set-interaction-lang`、`--set-document-lang`、`--set-commit-lang`、`--auto-next`）
 
 交互菜单还可管理 `workflow.auto_distill`、`workflow.auto_maintenance`、`workflow.worktrees` 和 `review.decided_by`。配置修改遵循各检出目录独立生效的 worktree 路由规则。
-
----
-
-### `/codexspec:quick`
-
-为小型改动运行精简的 Requirements-First SDD 流程。
-
-**语法：**
-
-```
-/codexspec:quick [describe a small requirement]
-```
-
-**参数：**
-
-| 参数 | 必需 | 描述 |
-|----------|----------|-------------|
-| `describe a small requirement` | 否 | 对这条规模小、边界清晰的改动的简短描述（未提供时会提示输入） |
-
-**功能：**
-
-- 评估范围（触及的文件、模块跨度、新增依赖、未决的产品决策）；若改动很广或包含多个独立结果，则建议改用标准流程
-- 用与 `/codexspec:specify` 相同的时间戳约定创建功能工作区与 `requirements.md`
-- 只解决会实质改变实现的歧义；呈现精简的已确认摘要（`NEED-*`、相关的 `CON-*`/`DEC-*`、`OUT-*`、未解决的 `OPEN-*`）
-- 停在确认门：在你确认摘要之前不会生成任何内容
-- 在新建的功能目录上链式调用生成命令：`/codexspec:generate-spec`、`/codexspec:design-to-plan`、`/codexspec:plan-to-tasks`、`/codexspec:implement-tasks`
-- 把评审交给各生成命令自带的自动评审闭环；若某次评审需要新的产品或架构决策，则暂停并向用户提问
-- 分别报告功能目录、工件路径、评审结果、实现验证情况，以及未决的建议项
-
-**生成的文件：**
-
-```text
-.codexspec/specs/{timestamp}-{feature-name}/
-├── requirements.md
-├── spec.md
-├── plan.md
-└── tasks.md
-```
-
-**示例：**
-
-```text
-You: /codexspec:quick Add a "remember me" checkbox to the login form
-
-AI:  Scope check: 1 component, 1 form field, no new dependencies. Quick is appropriate.
-
-     Confirmed requirements:
-     - NEED-1: "Remember me" checkbox on the login form (default unchecked)
-     - DEC-1: Persist a long-lived refresh token only when checked
-     OUT-1: SSO / social login (unchanged)
-
-     Confirm this summary to start the automated flow. [y/N]
-
-You: y
-
-AI:  Running generate-spec → design-to-plan → plan-to-tasks → implement-tasks ...
-
-     ✓ Feature dir: .codexspec/specs/2026-0713-0915ab-remember-me/
-     ✓ All reviews PASS_WITH_WARNINGS or higher
-     ✓ Implementation verified
-     Open advisories: none
-```
-
-**提示：**
-
-- 把 Quick 留给真正小型、单一结果的改动；否则运行 `/codexspec:specify` 走标准流程
-- 仍需确认——Quick 绝不为了让自动化继续推进而替你推断产品决策
-- 若任一生成评审返回 `NEEDS_REVISION`/`BLOCKED`，Quick 会停下并把控制权交还给你
 
 ---

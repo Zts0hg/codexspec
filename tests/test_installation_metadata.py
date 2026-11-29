@@ -111,7 +111,8 @@ def test_t02_s03_s04_nonforce_does_not_bless_edits(tmp_path, monkeypatch):
     constitution.write_text("my constitution\n")
     monkeypatch.chdir(project)
     result = runner.invoke(app, ["init", ".", "--ai", "codex", "--no-git"])
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 1, result.output
+    assert "not recorded" in result.output
     assert metadata.read_bytes() == before
     assert skill.read_text() == "my custom command\n"
     assert constitution.read_text() == "my constitution\n"

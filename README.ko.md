@@ -315,18 +315,6 @@ Codex에서는 명령어 이름과 인수는 그대로 두고 `$codexspec:`을 �
 /codexspec:analyze <feature-dir>
 ```
 
-### Quick으로 작은 변경 수행
-
-국소적인 수정처럼 작고 범위가 명확한 변경에는 `quick`을 사용하세요.
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick은 간결한 요구사항 요약을 확인하고 저장한 다음 명세 작성, 계획, 태스크, 구현을 순서대로 진행합니다.
-각 생성 명령어의 리뷰도 함께 수행합니다. 변경 범위가 넓거나 제품·설계 선택이 아직 해결되지 않았다면 표준 워크플로우를 사용하세요.
-Quick은 새로운 결정이 필요할 때 일시 중지합니다.
-
 ### 워크플로우 자동화
 
 `workflow.auto_next`의 기본값은 **false**입니다.
@@ -582,7 +570,7 @@ fast-forward는 커밋을 만들지 않습니다.
 
 ## 사용 가능한 명령어
 
-CLI에는 여섯 가지 공개 명령어가 있습니다. 에이전트 연동에서는 28개 명령어를 배포합니다.
+CLI에는 여섯 가지 공개 명령어가 있습니다. 에이전트 연동에서는 27개 명령어를 배포합니다.
 Claude에서는 `/codexspec:<name>`, Codex에서는 `$codexspec:<name>`으로 호출합니다.
 아래 표는 읽기 쉽도록 Claude 표기로 통일했습니다.
 
@@ -653,7 +641,6 @@ Claude에서는 `/codexspec:<name>`, Codex에서는 `$codexspec:<name>`으로 �
 | 명령어 | 목적 |
 |---------|---------|
 | `/codexspec:config` | 대화형으로 프로젝트 설정 작성·조회·수정·초기화 |
-| `/codexspec:quick` | 작은 변경을 위한 간결한 요구사항 우선 SDD 워크플로우 실행 |
 
 ## 설정과 국제화
 

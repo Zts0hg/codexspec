@@ -3,7 +3,7 @@
 # Verfügbare Befehle
 
 Die CLI bietet sechs öffentliche Befehle. Die Agentenintegrationen liefern
-28 Befehle: Claude verwendet `/codexspec:<name>`, Codex `$codexspec:<name>`.
+27 Befehle: Claude verwendet `/codexspec:<name>`, Codex `$codexspec:<name>`.
 Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibweise.
 
 <a id="cli-commands"></a>
@@ -87,9 +87,8 @@ Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibw
 | Befehl | Zweck |
 |---------|---------|
 | `/codexspec:config` | Projektkonfiguration interaktiv erstellen, anzeigen, ändern oder zurücksetzen |
-| `/codexspec:quick` | Einen kompakten Requirements-First-SDD-Workflow für kleine Änderungen ausführen |
 
-Die alten Python-/React-Prüfeinstiege bleiben aus Gründen der Plugin-Kompatibilität erhalten und gehören nicht zum installierten Katalog mit 28 Befehlen. Verwenden Sie `review-code` mit den jeweils passenden Sprach- und Framework-Regeln sowie `--audit` für eine pfadbezogene Bewertung.
+Die alten Python-/React-Prüfeinstiege bleiben aus Gründen der Plugin-Kompatibilität erhalten und gehören nicht zum installierten Katalog mit 27 Befehlen. Verwenden Sie `review-code` mit den jeweils passenden Sprach- und Framework-Regeln sowie `--audit` für eine pfadbezogene Bewertung.
 
 ## Befehlsreferenz
 
@@ -1391,73 +1390,5 @@ AI:  ✓ Updated language.output: "zh-CN"
 - Für skriptgesteuerte Änderungen im Terminal ist die CLI `codexspec config` vorzuziehen (`--set-lang`, `--set-interaction-lang`, `--set-document-lang`, `--set-commit-lang`, `--auto-next`)
 
 Das interaktive Menü verwaltet außerdem `workflow.auto_distill`, `workflow.auto_maintenance`, `workflow.worktrees` und `review.decided_by`. Konfigurationsänderungen folgen dem Worktree-Routing und gelten jeweils für den einzelnen Checkout.
-
----
-
-### `/codexspec:quick`
-
-Führt einen vereinfachten Requirements-First-SDD-Ablauf für kleine Änderungen aus.
-
-**Syntax:**
-
-```
-/codexspec:quick [describe a small requirement]
-```
-
-**Argumente:**
-
-| Argument | Erforderlich | Beschreibung |
-|----------|----------|-------------|
-| `describe a small requirement` | Nein | Kurze Beschreibung der kleinen, sauber abgegrenzten Änderung (wird bei Bedarf abgefragt) |
-
-**Was der Befehl tut:**
-
-- Bewertet den Umfang (berührte Dateien, Modul-Spanne, neue Abhängigkeiten, ungelöste Produktentscheidungen) und empfiehlt bei breiten Änderungen oder mehreren unabhängigen Ergebnissen den Standard-Ablauf
-- Legt einen Feature-Workspace und `requirements.md` mit derselben Zeitstempel-Konvention wie `/codexspec:specify` an
-- Löst nur die Mehrdeutigkeiten auf, die die Umsetzung wesentlich beeinflussen; präsentiert eine kompakte bestätigte Zusammenfassung (`NEED-*`, relevante `CON-*`/`DEC-*`, `OUT-*`, ungelöste `OPEN-*`)
-- Hält am Confirmation Gate: Es wird nichts erzeugt, bevor Sie die Zusammenfassung bestätigen
-- Führt die Generierungsbefehle nacheinander für das neue Feature-Verzeichnis aus: `/codexspec:generate-spec`, `/codexspec:design-to-plan`, `/codexspec:plan-to-tasks`, `/codexspec:implement-tasks`
-- Überlässt die Auto-Review-Schleife dem jeweiligen Generierungs-Befehl; hält an und fragt den Nutzer, wenn ein Review eine neue Produkt- oder Architekturentscheidung erfordert
-- Meldet Feature-Verzeichnis, Artefakt-Pfade, Review-Ergebnisse, die Verifizierung der Umsetzung sowie ungelöste Advisories separat
-
-**Was erstellt wird:**
-
-```text
-.codexspec/specs/{timestamp}-{feature-name}/
-├── requirements.md
-├── spec.md
-├── plan.md
-└── tasks.md
-```
-
-**Beispiel:**
-
-```text
-You: /codexspec:quick Add a "remember me" checkbox to the login form
-
-AI:  Scope check: 1 component, 1 form field, no new dependencies. Quick is appropriate.
-
-     Confirmed requirements:
-     - NEED-1: "Remember me" checkbox on the login form (default unchecked)
-     - DEC-1: Persist a long-lived refresh token only when checked
-     OUT-1: SSO / social login (unchanged)
-
-     Confirm this summary to start the automated flow. [y/N]
-
-You: y
-
-AI:  Running generate-spec → design-to-plan → plan-to-tasks → implement-tasks ...
-
-     ✓ Feature dir: .codexspec/specs/2026-0713-0915ab-remember-me/
-     ✓ All reviews PASS_WITH_WARNINGS or higher
-     ✓ Implementation verified
-     Open advisories: none
-```
-
-**Tipps:**
-
-- Quick für kleine Änderungen mit genau einem Ergebnis verwenden; andernfalls `/codexspec:specify` und den Standard-Ablauf verwenden
-- Eine Bestätigung ist weiterhin nötig – Quick leitet nie eine Produktentscheidung ab, nur um die Automatisierung am Laufen zu halten
-- Wenn ein Generierungs-Review `NEEDS_REVISION`/`BLOCKED` liefert, hält Quick an und gibt die Kontrolle an Sie zurück
 
 ---

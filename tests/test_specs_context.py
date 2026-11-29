@@ -12,7 +12,6 @@ START = "<!-- CODEXSPEC SPECS START -->"
 END = "<!-- CODEXSPEC SPECS END -->"
 COMMANDS = (
     "specify",
-    "quick",
     "blueprint",
     "generate-spec",
     "spec-to-design",

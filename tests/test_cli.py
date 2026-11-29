@@ -544,61 +544,20 @@ class TestInitSubdirectoryStructure:
 
 
 class TestInitMigration:
-    """Tests for init command migration flow."""
+    """Existing installation trees without metadata must remain untouched."""
 
-    def test_init_detects_old_structure(self, isolated_runner: Path, runner: CliRunner) -> None:
-        """init should detect old structure files."""
-        # Create old structure first
+    def test_init_reports_missing_inventory(self, isolated_runner: Path, runner: CliRunner) -> None:
         commands_dir = isolated_runner / ".claude" / "commands"
         commands_dir.mkdir(parents=True)
         old_file = commands_dir / "codexspec.constitution.md"
-        old_file.write_text("# Old Constitution")
-
-        # Run init with --here to use current directory
-        # Provide 'y' input for both migration and update confirmation prompts
+        content = "# My Custom Constitution"
+        old_file.write_text(content)
         result = runner.invoke(app, ["init", "--here", "--no-git"], input="y\ny\n")
-        assert result.exit_code == 0
-
-        # Should mention migration in output
-        assert (
-            "migrate" in result.stdout.lower() or "migration" in result.stdout.lower() or "old" in result.stdout.lower()
-        )
-
-    def test_init_migrates_old_files(self, isolated_runner: Path, runner: CliRunner) -> None:
-        """init should migrate old structure files to subdirectory."""
-        # Create old structure
-        commands_dir = isolated_runner / ".claude" / "commands"
-        commands_dir.mkdir(parents=True)
-        old_content = "# My Custom Constitution"
-        old_file = commands_dir / "codexspec.constitution.md"
-        old_file.write_text(old_content)
-
-        # Run init - say 'y' to migrate, 'n' to update to preserve content
-        result = runner.invoke(app, ["init", "--here", "--no-git"], input="y\nn\n")
-        assert result.exit_code == 0
-
-        # Old file should be gone
-        assert not old_file.exists()
-
-        # New file should exist with preserved content
-        new_file = commands_dir / "codexspec" / "constitution.md"
-        assert new_file.exists()
-        assert new_file.read_text() == old_content
-
-    def test_init_preserves_custom_content(self, isolated_runner: Path, runner: CliRunner) -> None:
-        """init should preserve user's custom content during migration."""
-        commands_dir = isolated_runner / ".claude" / "commands"
-        commands_dir.mkdir(parents=True)
-        custom_content = "# My Very Custom Constitution\n\nCustom rules here."
-        old_file = commands_dir / "codexspec.constitution.md"
-        old_file.write_text(custom_content)
-
-        # Say 'y' to migrate, 'n' to update to preserve custom content
-        result = runner.invoke(app, ["init", "--here", "--no-git"], input="y\nn\n")
-        assert result.exit_code == 0
-
-        new_file = commands_dir / "codexspec" / "constitution.md"
-        assert new_file.read_text() == custom_content
+        assert result.exit_code == 1
+        assert "no managed-file inventory" in result.output
+        assert old_file.read_text() == content
+        assert not (isolated_runner / ".codexspec").exists()
+        assert not (commands_dir / "codexspec").exists()
 
 
 class TestInitUpdate:
@@ -645,5 +604,5 @@ class TestListCommands:
         """list-commands should show total count."""
         result = runner.invoke(app, ["list-commands"])
         assert result.exit_code == 0
-        # Should show 28 commands (13 core + 9 enhanced + 3 git + 1 review + 2 utility)
-        assert "28" in result.stdout
+        # Should show 27 commands (13 core + 9 enhanced + 3 git + 1 review + 1 utility)
+        assert "27" in result.stdout

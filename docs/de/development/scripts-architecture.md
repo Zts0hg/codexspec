@@ -2,7 +2,7 @@
 
 ## Laufzeit und Befehlsquellen
 
-Die Python-CLI in `src/codexspec/` installiert vollständige Befehlsvorlagen aus `templates/commands/`, Dokumentvorlagen und gemeinsame Prüfstandards. Claude Code erhält Slash-Befehle, Codex native Skills, die aus denselben Befehlsquellen erzeugt werden. Die 28 öffentlichen Befehle folgen auf beiden Plattformen denselben Workflow-Regeln.
+Die Python-CLI in `src/codexspec/` installiert vollständige Befehlsvorlagen aus `templates/commands/`, Dokumentvorlagen und gemeinsame Prüfstandards. Claude Code erhält Slash-Befehle, Codex native Skills, die aus denselben Befehlsquellen erzeugt werden. Die 27 öffentlichen Befehle folgen auf beiden Plattformen denselben Workflow-Regeln.
 
 ## Installation und Projektkontext
 

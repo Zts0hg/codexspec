@@ -295,8 +295,9 @@ Upgrade mode fetches the newest stable toolkit without replacing your global CLI
 Projects with local changes to affected files, or without reliable Git evidence,
 are skipped and reported. `--yes` retains all safety checks. Existing configuration
 and project-authored content are preserved. The scan checks actual toolkit content
-separately from the recorded version; legacy installations migrate automatically on
-a safe successful upgrade. See the [CLI reference](docs/en/reference/cli.md#discover-and-upgrade-installed-projects)
+separately from the recorded version. Updates use the recorded managed-file list;
+projects with missing or invalid installation metadata are preserved and reported
+instead of upgraded. See the [CLI reference](docs/en/reference/cli.md#discover-and-upgrade-installed-projects)
 for worktree grouping, skip reasons, metadata and exit codes.
 
 ## Core Workflow
@@ -346,19 +347,6 @@ identity across commands and sessions.
 /codexspec:clarify <feature-dir>
 /codexspec:analyze <feature-dir>
 ```
-
-### Small Changes with Quick
-
-Use `quick` for a small, well-bounded change such as a localized fix:
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick confirms and persists a compact requirement summary, then orchestrates
-specification, planning, tasks, and implementation with the generation commands'
-reviews. Broad changes or unresolved product/design choices call for the standard
-workflow; Quick pauses when it needs a new decision.
 
 ### Workflow Automation
 
@@ -664,7 +652,7 @@ create no commit.
 
 ## Available Commands
 
-The CLI has six public commands. Agent integrations distribute 28 commands:
+The CLI has six public commands. Agent integrations distribute 27 commands:
 Claude uses `/codexspec:<name>`, and Codex uses `$codexspec:<name>`.
 The tables below use Claude's spelling for readability.
 
@@ -736,7 +724,6 @@ The tables below use Claude's spelling for readability.
 | Command | Purpose |
 |---------|---------|
 | `/codexspec:config` | Interactively create/view/modify/reset project configuration |
-| `/codexspec:quick` | Run a compact Requirements-First SDD workflow for small changes |
 
 ## Configuration and Internationalization
 

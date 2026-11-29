@@ -72,18 +72,6 @@ codexspec init . --ai codex
 /codexspec:analyze <feature-dir>
 ```
 
-<a id="small-changes-with-quick"></a>
-
-### 使用 Quick 处理小型变更
-
-对于局部修复等范围小、边界明确的变更，可以使用 `quick`：
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick 会先确认并保存一份精简的需求摘要，再依次调用生成命令及相应审查，推进规格、计划、任务和实现。如果变更涉及较大范围，或仍有产品和设计选择尚未确定，应使用标准工作流。需要用户作出新决定时，Quick 会暂停。
-
 <a id="workflow-automation"></a>
 
 ### 工作流自动化

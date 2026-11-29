@@ -158,7 +158,7 @@ def test_c02_caller_consumes_policy_and_companion_without_forwarding():
     assert '"schema_version": "3"' in review
     assert "target_fingerprint" in review
     assert "missing/duplicate blocks" in review
-    for name in ["quick", "auto-dev", "plan-to-tasks", "generate-spec"]:
+    for name in ["auto-dev", "plan-to-tasks", "generate-spec"]:
         text = (ROOT / f"templates/commands/{name}.md").read_text(encoding="utf-8")
         assert "--auto-maintenance" not in text
 
@@ -211,7 +211,14 @@ def test_d06_init_reports_nonfile_standard_destination_before_copy(tmp_path):
     project = tmp_path / "project"
     installed = project / ".codexspec/review-code"
     occupied = installed / "index.md"
-    occupied.mkdir(parents=True)
+    from codexspec.installations.metadata import METADATA, publish_metadata
+
+    installed.mkdir(parents=True)
+    occupied.write_bytes(b"previous installed index")
+    publish_metadata(project, "0.7.0", "both", "en", {".codexspec/review-code/index.md": occupied.read_bytes()})
+    previous_metadata = (project / METADATA).read_bytes()
+    occupied.unlink()
+    occupied.mkdir()
     (occupied / "owned.txt").write_bytes(b"project-owned content")
 
     result = CliRunner().invoke(
@@ -220,7 +227,8 @@ def test_d06_init_reports_nonfile_standard_destination_before_copy(tmp_path):
     )
 
     assert result.exit_code == 1, result.output
-    assert "unsafe_write_path" in result.output
+    assert "not a regular file" in result.output
+    assert (project / METADATA).read_bytes() == previous_metadata
     assert occupied.is_dir()
     assert (occupied / "owned.txt").read_bytes() == b"project-owned content"
     assert not (installed / "common.md").exists()

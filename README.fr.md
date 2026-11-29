@@ -337,20 +337,6 @@ commande ou d'une session à l'autre.
 /codexspec:analyze <feature-dir>
 ```
 
-### Petits changements avec Quick
-
-Utilisez `quick` pour un changement limité et bien défini, comme une correction locale :
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick confirme et enregistre un résumé bref des exigences, puis coordonne
-la spécification, la planification, les tâches et l'implémentation avec les
-revues des commandes de génération. Les changements de grande ampleur et les
-choix de produit ou de conception encore en suspens nécessitent le flux standard.
-Quick s'arrête lorsqu'une nouvelle décision est nécessaire.
-
 ### Automatisation du flux de travail
 
 La valeur par défaut de `workflow.auto_next` est **false**. Si elle est `true`
@@ -681,7 +667,7 @@ et les parents ; les avances rapides ne créent aucun commit.
 ## Commandes disponibles
 
 La CLI possède six commandes publiques. Les intégrations d'agents distribuent
-28 commandes : Claude utilise `/codexspec:<name>` et Codex, `$codexspec:<name>`.
+27 commandes : Claude utilise `/codexspec:<name>` et Codex, `$codexspec:<name>`.
 Les tableaux suivants présentent la notation de Claude pour faciliter la lecture.
 
 ### Commandes CLI
@@ -751,7 +737,6 @@ Les tableaux suivants présentent la notation de Claude pour faciliter la lectur
 | Commande | Objectif |
 |---------|---------|
 | `/codexspec:config` | Créer, consulter, modifier ou réinitialiser la configuration du projet de façon interactive |
-| `/codexspec:quick` | Exécuter un flux SDD bref avec priorité aux exigences pour les petits changements |
 
 ## Configuration et internationalisation
 

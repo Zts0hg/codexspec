@@ -2,7 +2,7 @@
 
 # Available Commands
 
-The CLI has six public commands. Agent integrations distribute 28 commands:
+The CLI has six public commands. Agent integrations distribute 27 commands:
 Claude uses `/codexspec:<name>`, and Codex uses `$codexspec:<name>`.
 The tables below use Claude's spelling for readability.
 
@@ -87,9 +87,8 @@ The tables below use Claude's spelling for readability.
 | Command | Purpose |
 |---------|---------|
 | `/codexspec:config` | Interactively create/view/modify/reset project configuration |
-| `/codexspec:quick` | Run a compact Requirements-First SDD workflow for small changes |
 
-The old Python/React review entries are plugin compatibility artifacts, not part of the 28-command installation catalog. Use `review-code` with its applicable language/framework standards; use `--audit` for a path assessment.
+The old Python/React review entries are plugin compatibility artifacts, not part of the 27-command installation catalog. Use `review-code` with its applicable language/framework standards; use `--audit` for a path assessment.
 
 ## Command Reference
 
@@ -1354,73 +1353,5 @@ AI:  ✓ Updated language.output: "zh-CN"
 - For scripted changes in a terminal, prefer the `codexspec config` CLI (`--set-lang`, `--set-interaction-lang`, `--set-document-lang`, `--set-commit-lang`, `--auto-next`)
 
 The interactive menu also manages `workflow.auto_distill`, `workflow.auto_maintenance`, `workflow.worktrees`, and `review.decided_by`. Configuration changes follow checkout-local worktree routing.
-
----
-
-### `/codexspec:quick`
-
-Run a streamlined Requirements-First SDD flow for small changes.
-
-**Syntax:**
-
-```
-/codexspec:quick [describe a small requirement]
-```
-
-**Arguments:**
-
-| Argument | Required | Description |
-|----------|----------|-------------|
-| `describe a small requirement` | No | Short description of the small, well-bounded change (you will be prompted if not provided) |
-
-**What it does:**
-
-- Assesses scope (files touched, module span, new dependencies, unresolved product decisions) and, if the change is broad or has multiple independent outcomes, recommends the standard flow
-- Creates a feature workspace and `requirements.md` using the same timestamp convention as `/codexspec:specify`
-- Resolves only ambiguities that materially change implementation; presents a concise confirmed summary (`NEED-*`, relevant `CON-*`/`DEC-*`, `OUT-*`, unresolved `OPEN-*`)
-- Holds at the Confirmation Gate: nothing is generated until you confirm the summary
-- Chains the generation commands against the new feature directory: `/codexspec:generate-spec`, `/codexspec:design-to-plan`, `/codexspec:plan-to-tasks`, `/codexspec:implement-tasks`
-- Defers to each generation command's own auto-review loop; pauses and asks the user if a review needs a new product or architecture decision
-- Reports the feature directory, artifact paths, review outcomes, implementation verification, and unresolved advisories separately
-
-**What it creates:**
-
-```text
-.codexspec/specs/{timestamp}-{feature-name}/
-├── requirements.md
-├── spec.md
-├── plan.md
-└── tasks.md
-```
-
-**Example:**
-
-```text
-You: /codexspec:quick Add a "remember me" checkbox to the login form
-
-AI:  Scope check: 1 component, 1 form field, no new dependencies. Quick is appropriate.
-
-     Confirmed requirements:
-     - NEED-1: "Remember me" checkbox on the login form (default unchecked)
-     - DEC-1: Persist a long-lived refresh token only when checked
-     OUT-1: SSO / social login (unchanged)
-
-     Confirm this summary to start the automated flow. [y/N]
-
-You: y
-
-AI:  Running generate-spec → design-to-plan → plan-to-tasks → implement-tasks ...
-
-     ✓ Feature dir: .codexspec/specs/2026-0713-0915ab-remember-me/
-     ✓ All reviews PASS_WITH_WARNINGS or higher
-     ✓ Implementation verified
-     Open advisories: none
-```
-
-**Tips:**
-
-- Reserve Quick for genuinely small, single-outcome changes; otherwise run `/codexspec:specify` and the standard flow
-- Confirmation is still required — Quick never infers a product decision to keep automation moving
-- If any generation review returns `NEEDS_REVISION`/`BLOCKED`, Quick stops and hands control back to you
 
 ---

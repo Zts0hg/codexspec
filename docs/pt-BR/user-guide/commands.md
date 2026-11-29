@@ -2,7 +2,7 @@
 
 # Comandos disponíveis
 
-A CLI tem seis comandos públicos. As integrações de agentes distribuem 28
+A CLI tem seis comandos públicos. As integrações de agentes distribuem 27
 comandos: Claude usa `/codexspec:<name>` e Codex usa `$codexspec:<name>`.
 As tabelas abaixo usam a forma do Claude para facilitar a leitura.
 
@@ -87,9 +87,8 @@ As tabelas abaixo usam a forma do Claude para facilitar a leitura.
 | Comando | Finalidade |
 |---------|---------|
 | `/codexspec:config` | Criar, consultar, alterar ou redefinir a configuração do projeto de forma interativa |
-| `/codexspec:quick` | Executar um fluxo compacto de Requirements-First SDD para pequenas alterações |
 
-As antigas entradas de revisão de Python/React são mantidas por compatibilidade do plugin e não fazem parte do catálogo de 28 comandos instalados. Use `review-code`, que carrega os critérios pertinentes à linguagem ou ao framework, e `--audit` para avaliar caminhos.
+As antigas entradas de revisão de Python/React são mantidas por compatibilidade do plugin e não fazem parte do catálogo de 27 comandos instalados. Use `review-code`, que carrega os critérios pertinentes à linguagem ou ao framework, e `--audit` para avaliar caminhos.
 
 ## Referência de comandos
 
@@ -1382,73 +1381,5 @@ AI:  ✓ Updated language.output: "zh-CN"
 - Para mudanças via script em um terminal, prefira o CLI `codexspec config` (`--set-lang`, `--set-interaction-lang`, `--set-document-lang`, `--set-commit-lang`, `--auto-next`)
 
 O menu interativo também gerencia `workflow.auto_distill`, `workflow.auto_maintenance`, `workflow.worktrees` e `review.decided_by`. As alterações de configuração seguem o roteamento de worktrees e entram em vigor separadamente em cada checkout.
-
----
-
-### `/codexspec:quick`
-
-Execute um fluxo Requirements-First SDD simplificado para pequenas mudanças.
-
-**Sintaxe:**
-
-```
-/codexspec:quick [describe a small requirement]
-```
-
-**Argumentos:**
-
-| Argumento | Obrigatório | Descrição |
-|----------|----------|-------------|
-| `describe a small requirement` | Não | Descrição curta de uma mudança pequena e bem delimitada (será solicitada se não fornecida) |
-
-**O que faz:**
-
-- Avalia o escopo (arquivos afetados, abrangência de módulos, novas dependências, decisões de produto não resolvidas) e, se a mudança for ampla ou tiver múltiplos resultados independentes, recomenda o fluxo padrão
-- Cria um workspace da funcionalidade e `requirements.md` usando a mesma convenção de timestamp que `/codexspec:specify`
-- Resolve apenas ambiguidades que afetem de forma relevante a implementação; apresenta um resumo confirmado conciso (`NEED-*`, `CON-*`/`DEC-*` relevantes, `OUT-*`, `OPEN-*` não resolvidos)
-- Mantém-se no Portão de Confirmação: nada é gerado até você confirmar o resumo
-- Encadeia os comandos de geração no novo diretório da funcionalidade: `/codexspec:generate-spec`, `/codexspec:design-to-plan`, `/codexspec:plan-to-tasks`, `/codexspec:implement-tasks`
-- Delega ao próprio loop de revisão automática de cada comando de geração; pausa e pergunta ao usuário se uma revisão precisar de uma nova decisão de produto ou arquitetura
-- Relata o diretório da funcionalidade, os caminhos dos artefatos, os resultados das revisões, a verificação da implementação e os achados consultivos não resolvidos separadamente
-
-**O que cria:**
-
-```text
-.codexspec/specs/{timestamp}-{feature-name}/
-├── requirements.md
-├── spec.md
-├── plan.md
-└── tasks.md
-```
-
-**Exemplo:**
-
-```text
-You: /codexspec:quick Add a "remember me" checkbox to the login form
-
-AI:  Scope check: 1 component, 1 form field, no new dependencies. Quick is appropriate.
-
-     Confirmed requirements:
-     - NEED-1: "Remember me" checkbox on the login form (default unchecked)
-     - DEC-1: Persist a long-lived refresh token only when checked
-     OUT-1: SSO / social login (unchanged)
-
-     Confirm this summary to start the automated flow. [y/N]
-
-You: y
-
-AI:  Running generate-spec → design-to-plan → plan-to-tasks → implement-tasks ...
-
-     ✓ Feature dir: .codexspec/specs/2026-0713-0915ab-remember-me/
-     ✓ All reviews PASS_WITH_WARNINGS or higher
-     ✓ Implementation verified
-     Open advisories: none
-```
-
-**Dicas:**
-
-- Reserve Quick para mudanças genuinamente pequenas e de resultado único; caso contrário, execute `/codexspec:specify` e o fluxo padrão
-- A confirmação ainda é necessária — Quick nunca infere uma decisão de produto para manter a automação em movimento
-- Se qualquer revisão de geração retornar `NEEDS_REVISION`/`BLOCKED`, Quick para e devolve o controle a você
 
 ---
