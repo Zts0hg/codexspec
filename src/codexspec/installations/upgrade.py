@@ -96,6 +96,8 @@ def prepare_plan(root: Path, version: str, ai: str, language: str, files: dict[s
     root = root.absolute()
     target = Version(version)
     previous = read_metadata(root)
+    if previous is None:
+        raise ValueError(f"existing installation has no managed-file inventory: {METADATA}")
     if previous and previous.get("installed_version") and Version(previous["installed_version"]) > target:
         raise ValueError(f"recorded version is newer than target {version}")
     if not files or any(not managed_path(name) or not isinstance(data, bytes) for name, data in files.items()):
@@ -109,15 +111,7 @@ def prepare_plan(root: Path, version: str, ai: str, language: str, files: dict[s
         if original.data != desired:
             changes[name] = desired
             originals[name] = original
-    # Preserve the existing init migration for the one explicitly retired entry.
-    retired = set((previous or {}).get("files", {}))
-    for replacement, old in (
-        (".claude/commands/codexspec/design-to-plan.md", ".claude/commands/codexspec/spec-to-plan.md"),
-        (".agents/skills/codexspec-design-to-plan/SKILL.md", ".agents/skills/codexspec-spec-to-plan/SKILL.md"),
-    ):
-        if replacement in files:
-            retired.add(old)
-    # Other retirements require prior ownership evidence; custom extensions survive.
+    retired = set(previous["files"])
     for name in sorted(retired):
         if name not in files:
             if name in CONTEXT_FILES or name == ".codexspec/.gitignore":
@@ -131,7 +125,7 @@ def prepare_plan(root: Path, version: str, ai: str, language: str, files: dict[s
     if original.data != metadata:
         changes[METADATA] = metadata
         originals[METADATA] = original
-    inputs = {name: state(root, name) for name in (".codexspec/config.yml", "CLAUDE.md", "AGENTS.md")}
+    inputs = {name: state(root, name) for name in (METADATA, ".codexspec/config.yml", "CLAUDE.md", "AGENTS.md")}
     return Plan(root, version, files, changes, originals, inputs)
 
 
@@ -189,7 +183,13 @@ def preflight(plan: Plan) -> None:
         prefix = root.resolve().relative_to(repository).as_posix()
     except ValueError as exc:
         raise ValueError("installation does not belong to the inspected repository") from exc
-    paths = {name: name if prefix == "." else f"{prefix}/{name}" for name in plan.changes}
+    affected = set(plan.changes)
+    originals = dict(plan.originals)
+    # The ownership record authorizes deletions even when this plan does not write it.
+    if METADATA in plan.inputs and plan.inputs[METADATA].data is not None:
+        affected.add(METADATA)
+        originals[METADATA] = plan.inputs[METADATA]
+    paths = {name: name if prefix == "." else f"{prefix}/{name}" for name in affected}
     git.run(repository, "rev-parse", "--verify", "HEAD")
     for name, original in {**plan.inputs, **plan.originals}.items():
         if state(root, name) != original:
@@ -199,7 +199,7 @@ def preflight(plan: Plan) -> None:
     index = _entries(git.run(repository, "ls-files", "--stage", "-z", "--", *paths.values()), index=True)
     head = _entries(git.run(repository, "ls-tree", "-r", "-z", "HEAD", "--", *paths.values()), index=False)
     for name, git_name in paths.items():
-        original = plan.originals[name]
+        original = originals[name]
         staged = index.get(git_name)
         committed = head.get(git_name)
         if staged != committed:
@@ -249,6 +249,9 @@ def apply_plan(plan: Plan) -> None:
             current = checked_path(plan.root, name).read_bytes()
             if digest(name, current) != digest(name, expected):
                 raise ValueError(f"final content does not match target: {name}")
+        for name, desired in plan.changes.items():
+            if desired is None and os.path.lexists(checked_path(plan.root, name, writing=True)):
+                raise ValueError(f"retired file remains after application: {name}")
         if METADATA in plan.changes:
             if state(plan.root, METADATA) != plan.originals[METADATA]:
                 raise ValueError("installation metadata changed during application")

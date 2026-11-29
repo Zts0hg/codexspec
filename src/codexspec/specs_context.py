@@ -41,7 +41,7 @@ requirements or broaden the selected target, permissions, or staged-only inputs.
 
 Read to the depth needed for the scenario:
 
-- Requirements discussion (including specify, quick, blueprint): reconstruct the
+- Requirements discussion (including specify and blueprint): reconstruct the
   requirements timeline; read design rationale when needed to explain a trade-off.
   Prepare known background, applicable requirements, and differences to confirm.
 - Design and planning: use confirmed requirements plus relevant historical designs,

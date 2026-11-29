@@ -494,7 +494,7 @@ The development plugin bundle uses the repository root and explicitly selects `.
 The documentation maintenance tools are repository-only Claude commands
 and native Codex skills. They serve root README synchronization, the existing
 docs/en site workflow and multilingual README workflow diagrams. They are not installed into
-user projects by codexspec init, and remain outside the 28 distributed commands.
+user projects by codexspec init, and remain outside the 27 distributed commands.
 
 | Operation | Claude Code | Codex |
 |-----------|-------------|-------|
@@ -880,7 +880,7 @@ Read the full record — each carries a `status` of `candidate` or `vetted`; wei
 `src/codexspec/worktrees.py` owns checkout-local YAML access, feature/maintenance creation,
 Git registration validation, durable preparation state, and the verification handoff.
 The hidden `_worktree-helper` exposes absolute JSON paths for scripts and agents.
-All 28 command sources include `workspace-routing.md`; regenerate their distributed
+All 27 command sources include `workspace-routing.md`; regenerate their distributed
 and installed forms when changing this contract.
 
 Use `<primary-repository>-codexspec-worktrees/<full-feature-id-and-name>` for ordinary
@@ -969,7 +969,7 @@ requirements or broaden the selected target, permissions, or staged-only inputs.
 
 Read to the depth needed for the scenario:
 
-- Requirements discussion (including specify, quick, blueprint): reconstruct the
+- Requirements discussion (including specify and blueprint): reconstruct the
   requirements timeline; read design rationale when needed to explain a trade-off.
   Prepare known background, applicable requirements, and differences to confirm.
 - Design and planning: use confirmed requirements plus relevant historical designs,

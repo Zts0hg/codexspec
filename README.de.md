@@ -347,20 +347,6 @@ und Sitzungen weiterhin auf dasselbe Feature.
 /codexspec:analyze <feature-dir>
 ```
 
-### Kleine Änderungen mit Quick
-
-Nutzen Sie `quick` für kleine, klar abgegrenzte Änderungen, etwa eine punktuelle Korrektur:
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick bestätigt und speichert eine kompakte Zusammenfassung der Anforderungen.
-Danach koordiniert es Spezifikation, Planung, Aufgaben und Implementierung
-mitsamt den Reviews der Generierungsbefehle. Umfangreiche Änderungen oder noch
-offene Produkt- und Entwurfsentscheidungen erfordern den Standard-Workflow.
-Quick pausiert, sobald eine neue Entscheidung benötigt wird.
-
 ### Workflow-Automatisierung
 
 `workflow.auto_next` ist standardmäßig **false**. Steht es in der Konfiguration
@@ -709,7 +695,7 @@ bei; Baum und Eltern-Commits werden dennoch validiert. Fast-Forwards erstellen k
 ## Verfügbare Befehle
 
 Die CLI bietet sechs öffentliche Befehle. Die Agentenintegrationen liefern
-28 Befehle: Claude verwendet `/codexspec:<name>`, Codex `$codexspec:<name>`.
+27 Befehle: Claude verwendet `/codexspec:<name>`, Codex `$codexspec:<name>`.
 Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibweise.
 
 ### CLI-Befehle
@@ -779,7 +765,6 @@ Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibw
 | Befehl | Zweck |
 |---------|---------|
 | `/codexspec:config` | Projektkonfiguration interaktiv erstellen, anzeigen, ändern oder zurücksetzen |
-| `/codexspec:quick` | Einen kompakten Requirements-First-SDD-Workflow für kleine Änderungen ausführen |
 
 ## Konfiguration und Internationalisierung
 

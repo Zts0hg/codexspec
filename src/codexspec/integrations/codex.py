@@ -9,12 +9,7 @@ from typing import Any
 
 import yaml
 
-from codexspec.commands.installer import (
-    get_commands_metadata,
-    remove_retired_planning_entry,
-    validate_planning_replacement,
-    validate_retired_planning_entry,
-)
+from codexspec.commands.installer import get_commands_metadata
 from codexspec.commit_guidance import inject_commit_guidance
 from codexspec.profile import inject_profile_block
 from codexspec.specs_context import inject_specs_context
@@ -57,12 +52,9 @@ class CodexIntegration:
         if not templates_dir.exists():
             return 0
 
-        replacement = templates_dir / "design-to-plan.md"
-        retired_entry = self.skills_dir(target_dir) / "codexspec-spec-to-plan" / "SKILL.md"
-        replacement_entry = self.skills_dir(target_dir) / "codexspec-design-to-plan" / "SKILL.md"
-        if replacement.is_file():
-            validate_retired_planning_entry(retired_entry, self.skills_dir(target_dir))
-            validate_planning_replacement(replacement_entry, self.skills_dir(target_dir))
+        from codexspec.installations.retirement import command_paths, retire_entries
+
+        retire_entries(target_dir, {"codex"}, command_paths(templates_dir, {"codex"}), require_metadata=False)
 
         descriptions = {cmd["file_name"]: cmd["description"] for cmd in get_commands_metadata()}
         translation_cache = None
@@ -83,12 +75,6 @@ class CodexIntegration:
             skill_dir.mkdir(parents=True, exist_ok=True)
             skill_file.write_text(skill_content, encoding="utf-8")
             installed_count += 1
-
-        if replacement.is_file():
-            validate_planning_replacement(replacement_entry, self.skills_dir(target_dir))
-            if not replacement_entry.is_file():
-                raise OSError(f"Planning command replacement was not installed: {replacement_entry}")
-            remove_retired_planning_entry(retired_entry, self.skills_dir(target_dir), remove_empty_parent=True)
 
         return installed_count
 

@@ -2,7 +2,7 @@
 
 ## Capas de ejecución y autoría
 
-La CLI de Python en `src/codexspec/` instala las plantillas completas de comandos de `templates/commands/`, las plantillas de documentos y los criterios de revisión compartidos. Claude Code recibe comandos de barra; Codex, skills nativas generadas a partir de las mismas fuentes. Los 28 comandos públicos mantienen las mismas reglas de flujo de trabajo en ambos entornos.
+La CLI de Python en `src/codexspec/` instala las plantillas completas de comandos de `templates/commands/`, las plantillas de documentos y los criterios de revisión compartidos. Claude Code recibe comandos de barra; Codex, skills nativas generadas a partir de las mismas fuentes. Los 27 comandos públicos mantienen las mismas reglas de flujo de trabajo en ambos entornos.
 
 ## Instalación y contexto del proyecto
 

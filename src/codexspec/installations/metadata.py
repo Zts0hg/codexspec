@@ -61,6 +61,8 @@ def checked_path(root: Path, name: str, *, writing: bool = False) -> Path:
             info = part.lstat()
         except FileNotFoundError:
             continue
+        if getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400):
+            raise ValueError(f"reparse point: {part}")
         if stat.S_ISLNK(info.st_mode):
             raise ValueError(f"symbolic link: {part}")
         if part != path and not stat.S_ISDIR(info.st_mode):

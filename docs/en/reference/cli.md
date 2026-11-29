@@ -124,10 +124,9 @@ traversed. Unreadable descendants are reported as an incomplete scan.
 The inventory separates recorded version from actual content verification. New
 installations save `.codexspec/installation.json` with a version, managed-file list
 and content checksums. A current version label does not hide missing or changed
-files. Older installations have unknown versions and no saved checksum baseline;
-this does not mean their directories are empty or corrupt. Upgrade compares their
-actual files with the target release and creates metadata after successful completion.
-No manual migration is required. The saved file list covers toolkit commands,
+files. Existing installations require a valid managed-file list. If installation
+metadata is missing or invalid, upgrade skips the project without changes and reports
+why. The saved file list covers toolkit commands,
 helpers, templates, review resources and managed context blocks, not user documents.
 
 An upgrade skips a project if files it would change have staged, unstaged, untracked

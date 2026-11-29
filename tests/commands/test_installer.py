@@ -37,9 +37,9 @@ class TestGetCommandsMetadata:
         assert isinstance(result, list)
 
     def test_returns_correct_count(self) -> None:
-        """Should return 28 commands (13 core + 9 enhanced + 3 git + 1 review + 2 utility)."""
+        """Should return 27 commands (13 core + 9 enhanced + 3 git + 1 review + 1 utility)."""
         result = get_commands_metadata()
-        assert len(result) == 28
+        assert len(result) == 27
 
     def test_core_commands_count(self) -> None:
         """Should have 13 core commands."""
@@ -131,10 +131,10 @@ class TestGetCommandsMetadata:
         assert len(review_commands) == 1
 
     def test_utility_commands_count(self) -> None:
-        """Should have 2 utility commands."""
+        """Should have one utility command."""
         result = get_commands_metadata()
         utility_commands = [c for c in result if c["category"] == "utility"]
-        assert len(utility_commands) == 2
+        assert len(utility_commands) == 1
 
     def test_metadata_structure(self) -> None:
         """Each command should have all required fields."""

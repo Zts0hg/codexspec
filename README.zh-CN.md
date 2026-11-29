@@ -283,16 +283,6 @@ Claude Code 可以通过插件市场安装：
 /codexspec:analyze <feature-dir>
 ```
 
-### 使用 Quick 处理小型变更
-
-对于局部修复等范围小、边界明确的变更，可以使用 `quick`：
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick 会先确认并保存一份精简的需求摘要，再依次调用生成命令及相应审查，推进规格、计划、任务和实现。如果变更涉及较大范围，或仍有产品和设计选择尚未确定，应使用标准工作流。需要用户作出新决定时，Quick 会暂停。
-
 ### 工作流自动化
 
 `workflow.auto_next` 默认为 **false**。如果当前工作区将其设置为 `true`，确认最终需求后就会自动进入规格阶段。各生成阶段得到 `PASS` 或 `PASS_WITH_WARNINGS` 时会继续推进，得到 `NEEDS_REVISION` 或 `BLOCKED` 时则停止。`implement-tasks` 是最后一个阶段。
@@ -474,7 +464,7 @@ Debug 先调查问题，再对照已有模式分析原因，验证一个明确�
 
 ## 可用命令
 
-CLI 提供六个公共命令；助手集成提供 28 个命令，Claude 中使用 `/codexspec:<name>`，Codex 中使用 `$codexspec:<name>`。为便于阅读，下表统一使用 Claude 的调用方式。
+CLI 提供六个公共命令；助手集成提供 27 个命令，Claude 中使用 `/codexspec:<name>`，Codex 中使用 `$codexspec:<name>`。为便于阅读，下表统一使用 Claude 的调用方式。
 
 ### CLI 命令
 
@@ -543,7 +533,6 @@ CLI 提供六个公共命令；助手集成提供 28 个命令，Claude 中使�
 | 命令 | 用途 |
 |---------|---------|
 | `/codexspec:config` | 交互式创建/查看/修改/重置项目配置 |
-| `/codexspec:quick` | 为小型变更运行简明的需求优先 SDD 工作流 |
 
 ## 配置与国际化
 

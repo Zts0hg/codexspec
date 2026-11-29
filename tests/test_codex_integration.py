@@ -258,7 +258,7 @@ def test_init_ai_codex_installs_codex_skills_only(tmp_path: Path) -> None:
     assert not (project / ".claude" / "commands" / "codexspec").exists()
     assert ".claude/commands" not in result.stdout
 
-    skill_content = (project / ".agents" / "skills" / "codexspec-quick" / "SKILL.md").read_text(encoding="utf-8")
+    skill_content = (project / ".agents" / "skills" / "codexspec-specify" / "SKILL.md").read_text(encoding="utf-8")
     assert "$codexspec:generate-spec" in skill_content
     assert "/codexspec:" not in skill_content
 

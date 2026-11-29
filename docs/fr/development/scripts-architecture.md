@@ -2,7 +2,7 @@
 
 ## Exécution et sources des commandes
 
-La CLI Python de `src/codexspec/` installe les modèles complets de commandes de `templates/commands/`, les modèles de documents et les critères de revue partagés. Claude Code reçoit des commandes slash ; Codex reçoit des skills natives générées à partir des mêmes sources. Les 28 commandes publiques suivent les mêmes règles de workflow dans les deux environnements.
+La CLI Python de `src/codexspec/` installe les modèles complets de commandes de `templates/commands/`, les modèles de documents et les critères de revue partagés. Claude Code reçoit des commandes slash ; Codex reçoit des skills natives générées à partir des mêmes sources. Les 27 commandes publiques suivent les mêmes règles de workflow dans les deux environnements.
 
 ## Installation et contexte du projet
 

@@ -45,22 +45,6 @@ explícita para conservar la identidad de la funcionalidad entre comandos y sesi
 /codexspec:analyze <feature-dir>
 ```
 
-<a id="small-changes-with-quick"></a>
-
-### Cambios pequeños con Quick
-
-Utiliza `quick` para un cambio pequeño y bien delimitado, como una corrección localizada:
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-Quick confirma y guarda un resumen breve de requisitos y, a continuación,
-coordina la especificación, la planificación, las tareas y la implementación,
-con las revisiones de los comandos de generación. Los cambios amplios y las
-decisiones pendientes sobre el producto o el diseño requieren el flujo estándar.
-Quick se detiene cuando hace falta tomar una nueva decisión.
-
 <a id="workflow-automation"></a>
 
 ### Automatización del flujo de trabajo

@@ -2,7 +2,7 @@
 
 ## Camadas de execução e autoria
 
-A CLI Python em `src/codexspec/` instala os modelos completos de comandos de `templates/commands/`, os modelos de documentos e os critérios de revisão compartilhados. O Claude Code recebe comandos de barra; o Codex recebe skills nativas geradas a partir das mesmas fontes. Os 28 comandos públicos seguem as mesmas regras de fluxo de trabalho nos dois ambientes.
+A CLI Python em `src/codexspec/` instala os modelos completos de comandos de `templates/commands/`, os modelos de documentos e os critérios de revisão compartilhados. O Claude Code recebe comandos de barra; o Codex recebe skills nativas geradas a partir das mesmas fontes. Os 27 comandos públicos seguem as mesmas regras de fluxo de trabalho nos dois ambientes.
 
 ## Instalação e contexto do projeto
 

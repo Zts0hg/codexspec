@@ -345,20 +345,6 @@ mesma funcionalidade.
 /codexspec:analyze <feature-dir>
 ```
 
-### Pequenas alterações com Quick
-
-Use `quick` para uma alteração pequena e bem delimitada, como uma correção pontual:
-
-```text
-/codexspec:quick Fix the empty-state message on the task list
-```
-
-O Quick confirma e salva um resumo compacto dos requisitos. Em seguida, coordena
-a especificação, o planejamento, as tarefas e a implementação, incluindo as
-revisões dos comandos de geração. Alterações amplas ou decisões de produto e
-projeto técnico ainda em aberto exigem o fluxo de trabalho padrão. O Quick pausa
-quando precisa de uma nova decisão.
-
 ### Automação do fluxo de trabalho
 
 O padrão de `workflow.auto_next` é **false**. Se estiver definido como `true` na
@@ -693,7 +679,7 @@ validam a árvore e os commits pais. Fast-forwards não criam commit.
 
 ## Comandos disponíveis
 
-A CLI tem seis comandos públicos. As integrações de agentes distribuem 28
+A CLI tem seis comandos públicos. As integrações de agentes distribuem 27
 comandos: Claude usa `/codexspec:<name>` e Codex usa `$codexspec:<name>`.
 As tabelas abaixo usam a forma do Claude para facilitar a leitura.
 
@@ -764,7 +750,6 @@ As tabelas abaixo usam a forma do Claude para facilitar a leitura.
 | Comando | Finalidade |
 |---------|---------|
 | `/codexspec:config` | Criar, consultar, alterar ou redefinir a configuração do projeto de forma interativa |
-| `/codexspec:quick` | Executar um fluxo compacto de Requirements-First SDD para pequenas alterações |
 
 ## Configuração e internacionalização
 

@@ -47,8 +47,8 @@ def get_commands_metadata() -> list[CommandMetadata]:
 
     Returns:
         List of CommandMetadata dictionaries sorted by category priority:
-        core (13) -> enhanced (9) -> git (3) -> review (1) -> utility (2)
-        Total: 28 commands
+        core (13) -> enhanced (9) -> git (3) -> review (1) -> utility (1)
+        Total: 27 commands
     """
     return [
         # Core Commands (13)
@@ -237,20 +237,13 @@ def get_commands_metadata() -> list[CommandMetadata]:
             "category": "review",
             "file_name": "review-code.md",
         },
-        # Utility Commands (2)
+        # Utility Commands (1)
         {
             "name": "config",
             "display_name": "/codexspec:config",
             "description": "交互式设置语言、自动化和 worktree 等项目选项；--view 只查看配置。",
             "category": "utility",
             "file_name": "config.md",
-        },
-        {
-            "name": "quick",
-            "display_name": "/codexspec:quick",
-            "description": "确认小范围需求后，自动完成规格、计划、任务、实现与审查。",
-            "category": "utility",
-            "file_name": "quick.md",
         },
     ]
 
@@ -363,31 +356,6 @@ def migrate_old_commands(
         return False
 
 
-def validate_retired_planning_entry(entry: Path, boundary: Path) -> None:
-    """Refuse to retire an entry through a symbolic-link parent directory."""
-    entry.relative_to(boundary)
-    for parent in entry.parents:
-        if parent.is_symlink():
-            raise OSError(f"Symbolic-link parent of planning command: {parent}")
-        if parent == boundary:
-            break
-
-
-def validate_planning_replacement(entry: Path, boundary: Path) -> None:
-    """Reject occupied or linked replacement paths before writing or retirement."""
-    validate_retired_planning_entry(entry, boundary)
-    if entry.is_symlink() or (entry.exists() and not entry.is_file()):
-        raise OSError(f"Planning command replacement must be a regular file: {entry}")
-
-
-def remove_retired_planning_entry(entry: Path, boundary: Path, *, remove_empty_parent: bool = False) -> None:
-    """Remove only the retired entry; retain additional files in a skill directory."""
-    validate_retired_planning_entry(entry, boundary)
-    entry.unlink(missing_ok=True)
-    if remove_empty_parent and entry.parent.is_dir() and not any(entry.parent.iterdir()):
-        entry.parent.rmdir()
-
-
 def install_commands_to_subdir(
     target_dir: Path,
     templates_dir: Path,
@@ -418,12 +386,9 @@ def install_commands_to_subdir(
     if not templates_dir.exists():
         return 0
 
-    replacement = templates_dir / "design-to-plan.md"
-    retired_entry = target_dir / "spec-to-plan.md"
-    replacement_entry = target_dir / replacement.name
-    if replacement.is_file():
-        validate_retired_planning_entry(retired_entry, target_dir)
-        validate_planning_replacement(replacement_entry, target_dir)
+    from codexspec.installations.retirement import retire_claude_entry
+
+    retire_claude_entry(target_dir, templates_dir)
 
     # Ensure target directory exists
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -458,12 +423,6 @@ def install_commands_to_subdir(
         # Write to target
         target_path.write_text(content, encoding="utf-8")
         installed_count += 1
-
-    if replacement.is_file():
-        validate_planning_replacement(replacement_entry, target_dir)
-        if not replacement_entry.is_file():
-            raise OSError(f"Planning command replacement was not installed: {replacement_entry}")
-        remove_retired_planning_entry(retired_entry, target_dir)
 
     return installed_count
 
