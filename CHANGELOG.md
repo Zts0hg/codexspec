@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.30] - 2026-11-30
+
+### Changed
+
+- Installation updates reconcile the recorded managed-file list with the target
+  version to retire obsolete entries across Claude and Codex. Local edits,
+  unrelated custom files and unselected integrations remain protected.
+- **Breaking:** Existing installations require valid installation metadata.
+  Missing or invalid inventories preserve existing content and produce a
+  diagnostic; installations created before metadata are outside migration support.
+  Fresh installations create verified inventories automatically, and supported
+  recorded installations retain upgrades without a prerequisite CLI update.
+- Synchronized the supported 27-command catalog, workflow guidance and current
+  documentation across all eight languages. Standard workflow behavior and
+  automation defaults remain unchanged.
+
+### Removed
+
+- **Breaking:** Removed the standalone `quick` command and its Claude/Codex entry
+  points without an alias or replacement shortcut.
+
+### Fixed
+
+- Installation updates validate ownership records, affected Git state and unsafe
+  filesystem paths before retirement. Failed or incomplete updates cannot publish
+  a complete successful installation record.
+
+### For contributors
+
+- Added retirement, preservation, metadata-failure and previous-caller protocol
+  regressions, including native Windows reparse-point diagnostics, plus confirmed
+  requirements and verification records.
+- Recorded independent temporary-directory handling for nested pytest processes.
+- Updated marketplace metadata for the preceding v0.7.29 release.
+
 ## [0.7.29] - 2026-11-29
 
 ### Added
