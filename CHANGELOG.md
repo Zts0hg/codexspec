@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.29] - 2026-11-29
+
+### Added
+
+- Automatic distill creates a separate local commit for each invocation's actual
+  profile changes, during development and after successful implement-tasks,
+  commit-staged and PR-description generation. Unchanged output creates no empty
+  commit; manual distill leaves staging and commit timing to the user.
+- Recoverable distill-content commit failures receive bounded automatic retries.
+  If submission cannot finish safely, knowledge is retained and the original
+  workflow continues with its result intact. Existing manual changes, staging
+  and completed business commits remain protected; no remote publication is added.
+
+### Changed
+
+- Requirement discovery verifies relevant implementation and dependencies, reuses
+  project history and retrieves accessible facts before asking the user. Questions
+  distinguish verified behavior, confirmed intent and unresolved assumptions.
+- With automatic stage advancement enabled, discovery resolves foreseeable user
+  decisions needed by later specification, design, planning and implementation
+  stages before final confirmation. Normal staged clarification remains available
+  when disabled, and newly discovered material choices still require user input.
+
+### For contributors
+
+- Added owned-capture checkpoints, private analysis indexes and guarded local
+  finalization to the standalone runtime and auto-dev adapters, with native-hook,
+  path, staging, interrupted-publication and replay protection.
+- Synchronized authored commands, distribution templates, installed helpers and
+  project contexts. Added feature documents and regression coverage for discovery
+  and knowledge version management, plus reusable storage and recovery guidance.
+- Updated marketplace metadata for the preceding v0.7.28 release.
+
 ## [0.7.28] - 2026-10-31
 
 ### Fixed
