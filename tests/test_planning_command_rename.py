@@ -161,7 +161,7 @@ def test_linked_retirement_parent_is_refused(tmp_path, templates, integration):
     except OSError:
         pytest.skip("symlinks unavailable")
     if integration == "claude":
-        with pytest.raises((OSError, ValueError), match="[Ss]ymlink|[Ss]ymbolic"):
+        with pytest.raises((OSError, ValueError), match="[Ss]ymlink|[Ss]ymbolic|reparse point"):
             install(root, integration, templates)
     else:
         install(root, integration, templates)
@@ -199,7 +199,7 @@ def test_alias_above_installation_root_is_refused(tmp_path, templates, integrati
         pytest.skip("symlinks unavailable")
     root = alias / "project"
     seed(entry(root, integration, OLD))
-    with pytest.raises(ValueError, match="symbolic link"):
+    with pytest.raises(ValueError, match="symbolic link|reparse point"):
         install(root, integration, templates)
     assert entry(actual / "project", integration, OLD).is_file()
     assert not entry(actual / "project", integration, NEW).exists()
