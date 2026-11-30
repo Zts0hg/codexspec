@@ -90,7 +90,10 @@ def _assert_internal_authoring_absent(members: dict[str, bytes]) -> None:
     forbidden = [
         name
         for name in members
-        if "/internal/command_templates/" in f"/{name}" or name.endswith("/internal/command_template_fragments.py")
+        if "/internal/" in f"/{name}"
+        or "/.agents/" in f"/{name}"
+        or "/.claude/" in f"/{name}"
+        or name.endswith(("/publish.sh", "/templates/commands/release.md"))
     ]
     assert not forbidden, f"maintainer-only fragment authoring files were packaged: {forbidden}"
 

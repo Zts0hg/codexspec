@@ -1,23 +1,17 @@
 <!--
 SYNC IMPACT REPORT
-==================
-Version: 1.2.0 -> 2.0.0
-Bump Rationale: MAJOR: replace the impossible pre-push remote-CI prerequisite
-with a local pre-push gate and post-push remote-CI observation.
-
-Changes:
-- Modified: Remote Push Gate timing. Every push requires passing local checks
-  beforehand; triggered remote CI/CD is monitored to completion afterward.
-- Preserved: full required PR checks before merge and red-main recovery priority.
-- Removed: the requirement for remote CI on a commit before its first push.
+Version: 2.0.0 -> 2.1.0
+Bump Rationale: MINOR: extend the existing internal maintenance guidance.
+Extend the existing maintainer-only command exception to codexspec:release.
+Keep one internal release procedure, derived native skill and explicit plugin boundary.
+The public command set and downstream default constitution are unchanged.
 
 Template Consistency Check:
-- .codexspec/templates/docs/plan-template-*.md: aligned; no conflicting push rule.
-- .codexspec/templates/docs/spec-template-*.md: aligned; no conflicting push rule.
-- .codexspec/templates/docs/tasks-template-*.md: aligned; no conflicting push rule.
-- .claude/commands/*.md: aligned; no conflicting push rule.
-- README.md: aligned; no conflicting project CI timing rule.
-- CLAUDE.md: aligned; no conflicting project CI timing rule.
+- plan/spec/tasks templates: aligned with the existing public workflow boundary.
+- repository Claude/Codex entries: internal release entry follows the authoring exception.
+- README.md: public command documentation is unchanged and remains consistent.
+- CLAUDE.md and AGENTS.md: updated to reference the shared internal procedure.
+- docs/internal/repository-layout.md: aligned with explicit plugin command selection.
 
 Deferred TODOs: None.
 -->
@@ -39,9 +33,9 @@ Deferred TODOs: None.
 
 This document defines the governing principles and development guidelines for this project.
 
-- **Version**: 2.0.0
+- **Version**: 2.1.0
 - **Ratified**: 2026-04-10
-- **Last Amended**: 2026-10-31
+- **Last Amended**: 2026-11-30
 
 ## Core Principles
 
@@ -153,23 +147,27 @@ precise language reduces ambiguity and prevents terminology from obstructing req
 
 The following commands are **intentionally absent from templates/commands/**.
 They serve CodexSpec maintainers, using root README variants, workflow diagrams,
-the documentation site layout and docs/i18n/glossary.yml. Claude commands and native Codex
+the documentation site layout, docs/i18n/glossary.yml and this repository's release workflow. Claude commands and native Codex
 skills MUST remain outside user-project installation through codexspec init.
 
 - translate-docs translates selected root README or site documentation.
 - check-i18n-semantics reviews the corresponding translations' fidelity.
 - update-workflow-diagrams maintains the shared diagram sources and all eight
   languages in both themes using internal/workflow_diagrams/README.md.
+- release publishes CodexSpec using internal/references/release.md, composing
+  release-notes and commit-staged with the deterministic publish.sh step.
 
 The authored entries remain .claude/commands/codexspec/{translate-docs,
-check-i18n-semantics,update-workflow-diagrams}.md and MUST be edited there. Shared
+check-i18n-semantics,update-workflow-diagrams,release}.md and MUST be edited there. Shared
 translation rules live in internal/references/doc-translation.md; the diagram
 procedure lives in internal/workflow_diagrams/README.md. Their native Codex entries
 under .agents/skills/codexspec-<command>/SKILL.md MUST be
 derived with python -m internal.maintainer_doc_skills --write, never hand-edited.
 The helper's --check mode and the repository's --check-distribution gate MUST
 detect missing/stale maintainer entries. No public command/template registration
-or packaging allowlist is widened for these tools.
+or packaging allowlist is widened for these tools. Marketplace commands explicitly
+list public/compatibility files and exclude maintainer entries; the distribution
+gate checks this list and all required maintainer entries.
 
 The canonical repo glossary remains docs/i18n/glossary.yml; the deprecated
 .codexspec/i18n/glossary.yml path MUST NOT be reintroduced.

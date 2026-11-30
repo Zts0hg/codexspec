@@ -30,7 +30,7 @@ The full maintainer development guide lives in **`CLAUDE.md`**: architecture and
 
 Read `CLAUDE.md` and `docs/internal/repository-layout.md` before changing templates, packaging, or `init` behavior.
 
-### Repository Documentation Maintenance
+### Repository Maintenance
 
 The repo-only Codex skills `$codexspec:translate-docs` and
 `$codexspec:check-i18n-semantics` maintain root README translations and site docs.
@@ -39,6 +39,10 @@ live in `internal/references/doc-translation.md`.
 
 `$codexspec:update-workflow-diagrams` maintains the eight-language light/dark
 workflow diagrams using `internal/workflow_diagrams/README.md`.
+
+`$codexspec:release` publishes CodexSpec itself using `internal/references/release.md`.
+It composes release-notes and commit-staged; `publish.sh` checks, builds, uploads
+and tags without editing versions or creating commits.
 
 Author the repository-only Claude maintenance commands in
 `.claude/commands/codexspec/`, then derive native skills with

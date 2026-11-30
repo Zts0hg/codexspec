@@ -116,7 +116,8 @@ allowlist is widened and nothing under `scripts/python/` is included.
 Claude command installation also derives `hooks/hooks.json` inside
 `.claude/commands/codexspec/` from `src/codexspec/commit_guidance.py`. The repository
 is the plugin root for the shared review-resource release: its marketplace entry
-declares that command directory and its `hooks/hooks.json`, while the commit command
+explicitly lists public and compatibility command files under that directory and
+separately declares its `hooks/hooks.json`, while the commit command
 resolves its bundled helper below the same directory and review resources below
 `templates/review-code/`. Publish the new tag before updating the marketplace source
 root, components, ref and version together. Until then, marketplace metadata retains
@@ -127,18 +128,20 @@ project initialization or a persistent CLI.
 The distribution check includes this generated JSON; no maintainer runtime or
 additional top-level scripts directory is shipped.
 
-## Repository-only documentation maintenance entries
+## Repository-only maintenance entries
 
 The authored .claude/commands/codexspec/translate-docs.md,
-check-i18n-semantics.md and update-workflow-diagrams.md are maintenance-source
+check-i18n-semantics.md, update-workflow-diagrams.md and release.md are maintenance-source
 exceptions, rather than installed copies of public templates. The first two use
 internal/references/doc-translation.md for root README and site documentation.
 Diagram maintenance uses internal/workflow_diagrams/README.md.
+Release maintenance uses internal/references/release.md and internal/release.py.
 
 internal/maintainer_doc_skills.py derives their native Codex SKILL.md counterparts
 under .agents/skills/codexspec-translate-docs/,
 .agents/skills/codexspec-check-i18n-semantics/ and
-.agents/skills/codexspec-update-workflow-diagrams/. Generate with
+.agents/skills/codexspec-update-workflow-diagrams/ and
+.agents/skills/codexspec-release/. Generate with
 python -m internal.maintainer_doc_skills --write and verify with --check.
 The existing command --check-distribution gate verifies the same source-derived
 bytes and retains rejection of unknown artifacts. Do not hand-edit these Codex
@@ -148,6 +151,9 @@ internal/doc_translation.py provides read-only inventory and Markdown checks;
 translation and semantic assessment remain agent work. Neither helper, shared
 instructions nor host entries is packaged or installed into user projects.
 The existing public command set and package allowlists remain unchanged.
+Marketplace commands explicitly select public and compatibility Markdown files;
+never expose the full directory containing these internal entries. Distribution
+checks enforce both command coverage and the internal boundary.
 
 ## Repository workflow diagrams
 

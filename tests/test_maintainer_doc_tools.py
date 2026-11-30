@@ -15,7 +15,7 @@ from codexspec.integrations.codex import CodexIntegration
 from internal import doc_translation, maintainer_doc_skills
 from internal.command_template_fragments import FragmentError, check_self_bootstrap
 
-COMMANDS = ("translate-docs", "check-i18n-semantics", "update-workflow-diagrams")
+COMMANDS = ("translate-docs", "check-i18n-semantics", "update-workflow-diagrams", "release")
 
 
 def seed_entries(root: Path) -> Path:
@@ -38,7 +38,7 @@ def files(root: Path) -> dict[str, bytes]:
 def test_ts001_native_entries_use_existing_renderer_and_source_changes(tmp_path: Path, changed_command: str) -> None:
     root = seed_entries(tmp_path)
     changed = maintainer_doc_skills.sync(root, write=True)
-    assert len(changed) == 3
+    assert len(changed) == len(COMMANDS)
     for name in COMMANDS:
         skill = root / ".agents" / "skills" / f"codexspec-{name}" / "SKILL.md"
         content = skill.read_text()

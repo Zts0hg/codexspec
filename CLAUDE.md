@@ -335,7 +335,7 @@ The shipped `review-code` entry coordinates separately loaded runtime standards.
 
 `workflow.auto_maintenance` defaults to `true` and is configured by `codexspec config --auto-maintenance on|off`, independently of stage advancement. Repair callers consume it; they do not expose another invocation flag. Substantiated current maintenance suggestions are always reported in a separate version-1 companion validated by `src/codexspec/review_maintenance.py`; version-3 defect findings remain mandatory. Enabled maintenance repairs need independently verified current benefit, compatible behavior, applicable checks, and bounded convergence. Disabled advice is reported without blocking the defect gate.
 
-The development plugin bundle uses the repository root and explicitly selects `.claude/commands/codexspec/`, so plugin-only reviewers can load `templates/review-code/` through host-resolved `${CLAUDE_PLUGIN_ROOT}` Markdown substitution. Publish the new tag before updating the marketplace root, component paths, ref and version together; until then, the published entry retains the preceding tag's root and component layout. See `docs/internal/repository-layout.md` for both layouts. The placeholder is not a Bash environment variable. Keep plugin command and resource paths inside the selected root.
+The development plugin bundle uses the repository root and explicitly selects public and compatibility command files under `.claude/commands/codexspec/`, so plugin-only reviewers can load `templates/review-code/` through host-resolved `${CLAUDE_PLUGIN_ROOT}` Markdown substitution. Publish the new tag before updating the marketplace root, component paths, ref and version together; until then, the published entry retains the preceding tag's root and component layout. See `docs/internal/repository-layout.md` for both layouts. The placeholder is not a Bash environment variable. Keep plugin command and resource paths inside the selected root.
 
 ### Codebase Onboarding: onboard
 
@@ -393,38 +393,18 @@ The development plugin bundle uses the repository root and explicitly selects `.
 
 **Purpose**: Allow users to install CodexSpec slash commands directly without the CLI tool.
 
-**Marketplace Configuration** (`.claude-plugin/marketplace.json`):
+**Marketplace Configuration**:
 
-```json
-{
-  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "codexspec-market",
-  "description": "Requirements-First SDD toolkit for Claude Code",
-  "owner": {
-    "name": "Zts0hg"
-  },
-  "plugins": [
-    {
-      "name": "codexspec",
-      "description": "Complete Spec-Driven Development toolkit...",
-      "source": {
-        "source": "github",
-        "repo": "Zts0hg/codexspec",
-        "ref": "v0.5.11"
-      },
-      "version": "0.5.11",
-      "commands": ["./.claude/commands/codexspec/"],
-      "strict": false
-    }
-  ]
-}
-```
+The maintained configuration is [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json).
+Its CodexSpec entry selects the published tag, explicitly lists public and compatibility
+command files, and declares the bundled hook path. Use that file as the configuration
+source; the release procedure verifies its paths against the selected tag.
 
 **Key Design Decisions**:
 
 1. **Single Plugin Package**: All CodexSpec commands bundled as one plugin (not separate plugins per command)
 2. **`strict: false`**: Plugin doesn't require `plugin.json` - commands work directly from markdown templates
-3. **Version Sync**: `ref` and `version` in `marketplace.json` are automatically updated by `publish.sh`
+3. **Version Sync**: `codexspec:release` updates marketplace ref/version through commit-staged after the verified tag exists.
 4. **Multi-language Support**: Reuses existing LLM dynamic translation via `.codexspec/config.yml`
 
 **Installation Methods Comparison**:
@@ -434,11 +414,12 @@ The development plugin bundle uses the repository root and explicitly selects `.
 | CLI (`uv tool install`) | Full development workflow | `init`, `check`, `config` commands + slash commands |
 | Plugin Marketplace | Quick start, existing projects | Slash commands only |
 
-**Publish Integration** (`publish.sh`):
+**Publish Integration**:
 
-- `update_marketplace()`: Updates `ref` and `version` fields in `marketplace.json`
-- `commit_marketplace_changes()`: Commits and pushes marketplace updates
-- `--skip-marketplace`: Option to skip marketplace updates during publish
+- `codexspec:release` follows `internal/references/release.md` for the complete procedure.
+- `publish.sh` checks versions/distribution, builds, uploads, verifies hashes and tags.
+- Marketplace commands are an explicit public/compatibility file list; internal
+  maintenance commands are excluded and the distribution gate verifies that boundary.
 
 **User Installation**:
 
@@ -491,9 +472,9 @@ The development plugin bundle uses the repository root and explicitly selects `.
 
 ### Internal Maintenance Commands (NOT distributed to users)
 
-The documentation maintenance tools are repository-only Claude commands
+The maintenance tools are repository-only Claude commands
 and native Codex skills. They serve root README synchronization, the existing
-docs/en site workflow and multilingual README workflow diagrams. They are not installed into
+docs/en site workflow, multilingual README workflow diagrams and project releases. They are not installed into
 user projects by codexspec init, and remain outside the 27 distributed commands.
 
 | Operation | Claude Code | Codex |
@@ -501,6 +482,7 @@ user projects by codexspec init, and remain outside the 27 distributed commands.
 | Translate README/site docs | `/codexspec:translate-docs` | `$codexspec:translate-docs` |
 | Check translation fidelity | `/codexspec:check-i18n-semantics` | `$codexspec:check-i18n-semantics` |
 | Update workflow diagrams | `/codexspec:update-workflow-diagrams` | `$codexspec:update-workflow-diagrams` |
+| Release CodexSpec | `/codexspec:release` | `$codexspec:release` |
 
 Use --readme --lang all for the seven root README variants. Default site mode
 remains docs/en with docs/zh, ja, ko, es, fr, de and pt-BR destinations. Shared
@@ -511,7 +493,10 @@ Diagram updates use internal/workflow_diagrams/README.md as their single update
 procedure, including source selection, translation review, regeneration, rendered
 inspection and recovery. They retain eight languages and both themes.
 
-Authored entry sources are the three .claude/commands/codexspec/ Markdown files.
+Release maintenance follows internal/references/release.md, including the current
+major/minor patch increment, guarded commits, exact-commit CI and state-based recovery.
+
+Authored entry sources are the four .claude/commands/codexspec/ Markdown files.
 Generate their native .agents/skills/codexspec-*/SKILL.md counterparts with
 python -m internal.maintainer_doc_skills --write; check with --check.
 The existing --check-distribution gate also compares these exact derived entries.
@@ -758,11 +743,11 @@ def get_templates_dir() -> Path:
 - ❌ **Never manually edit** files under `.claude/commands/codexspec/` for distributed commands. Any change there will be silently overwritten the next time CodexSpec is reinstalled, and will never reach end users.
 - ✅ **Always edit** the authoritative maintainer source instead. For a command with `internal/command_templates/sources/<command>.md`, edit that file and/or its fragments, then run the renderer in write mode. For any other command, edit `templates/commands/<command>.md` directly. The propagation path is:
   1. Edit the authoritative source; for an opted-in command run `uv run python internal/command_template_fragments.py --write`
-  2. Publish a new CodexSpec version (`publish.sh`)
+  2. Publish a new CodexSpec version with `codexspec:release`
   3. Re-run `codexspec init` (or `uv tool install --force .`) to sync `.claude/commands/codexspec/` from the updated templates
 
-**The authored exceptions** are translate-docs, check-i18n-semantics and
-update-workflow-diagrams in
+**The authored exceptions** are translate-docs, check-i18n-semantics,
+update-workflow-diagrams and release in
 .claude/commands/codexspec/. Their shared instructions are internal, and their
 Codex entries are derived by internal.maintainer_doc_skills. They have no public
 templates counterpart. Fragment synchronization preserves these authored files;

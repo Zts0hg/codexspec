@@ -1,4 +1,4 @@
-"""Generate/check repository-only Codex documentation maintenance skills."""
+"""Generate/check repository-only Codex maintenance skills."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import Mapping
 from codexspec.integrations.codex import CodexIntegration
 from internal.doc_translation import TranslationError, checked_path, checked_root
 
-COMMANDS = ("check-i18n-semantics", "translate-docs", "update-workflow-diagrams")
+COMMANDS = ("check-i18n-semantics", "translate-docs", "update-workflow-diagrams", "release")
 
 
 class MaintainerSkillError(ValueError):

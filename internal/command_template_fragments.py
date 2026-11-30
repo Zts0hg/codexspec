@@ -30,7 +30,9 @@ WINDOWS_DEVICE_NAME = re.compile(
     r"^(?:CON|PRN|AUX|NUL|CLOCK\$|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?$",
     re.IGNORECASE,
 )
-INTERNAL_CLAUDE_COMMANDS = frozenset({"check-i18n-semantics.md", "translate-docs.md", "update-workflow-diagrams.md"})
+INTERNAL_CLAUDE_COMMANDS = frozenset(
+    {"check-i18n-semantics.md", "translate-docs.md", "update-workflow-diagrams.md", "release.md"}
+)
 # These pre-existing plugin-only commands are still advertised to maintainers.
 # Keep them outside template-derived comparison without deleting or rewriting them.
 COMPATIBILITY_CLAUDE_COMMANDS = frozenset({"review-python-code.md", "review-react-code.md"})
@@ -798,6 +800,15 @@ def main(argv: list[str] | None = None) -> int:
             check_outputs(sources, fragments, outputs)
             if args.check_distribution:
                 check_self_bootstrap(repository_root, language=_interaction_language(repository_root))
+                if (repository_root / ".claude-plugin/marketplace.json").is_file():
+                    from internal.maintainer_doc_skills import MaintainerSkillError, sync
+                    from internal.release import ReleaseError, check_marketplace
+
+                    try:
+                        sync(repository_root)
+                        check_marketplace(repository_root)
+                    except (MaintainerSkillError, ReleaseError) as exc:
+                        raise FragmentError(str(exc)) from exc
     except FragmentError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -805,4 +816,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Direct script execution places internal/, not the repository, on sys.path.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     raise SystemExit(main())

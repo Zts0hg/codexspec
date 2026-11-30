@@ -182,7 +182,9 @@ def test_marketplace_layout_matches_selected_release():
         assert entry.get("hooks") in (None, "./hooks/hooks.json")
     else:
         assert "path" not in entry["source"]
-        assert entry["commands"] == ["./.claude/commands/codexspec/"]
+        from internal.release import check_marketplace
+
+        check_marketplace(ROOT)
         assert entry["hooks"] == "./.claude/commands/codexspec/hooks/hooks.json"
 
 
