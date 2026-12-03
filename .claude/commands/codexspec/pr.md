@@ -192,8 +192,8 @@ Execute the following commands to gather git context:
 2. **Current Branch (full ref)**: `git rev-parse --abbrev-ref HEAD`
 3. **Remote URL**: `git remote get-url origin` (or error if no remote)
 4. **Commits Ahead**: `git log --oneline --no-merges <target-branch>..HEAD`
-5. **File Changes**: `git diff --name-status <target-branch>...HEAD`
-6. **Full Diff**: `git diff <target-branch>...HEAD`
+5. **File Changes**: `git diff --ignore-submodules=none --name-status <target-branch>...HEAD`
+6. **Full Diff**: `git diff --ignore-submodules=none <target-branch>...HEAD`
 7. **Commit Messages**: `git log --pretty=format:"%s" --no-merges <target-branch>..HEAD`
 
 ## Platform Detection

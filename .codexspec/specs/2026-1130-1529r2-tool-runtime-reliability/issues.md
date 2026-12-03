@@ -1,0 +1,70 @@
+# Implementation Issues
+
+## Review resolver required-read and current-material defects
+
+- **Tasks**: T03, T07.
+- **Cause**: The current-material classifier gave index mode 160000
+  precedence over an existing worktree replacement, so a gitlink replaced by a
+  regular file, binary file or symlink was reported as submodule. The explicit
+  branch resolver also continued after a required show-ref or
+  branch --show-current read failed; a same-named tag or empty branch identity
+  could then produce a false successful review.
+- **Correction**: Classify current selectors from the actual worktree material
+  before falling back to an uninitialized/deleted gitlink classification; keep
+  historical selectors object-based. Treat failed current-branch and branch-ref
+  identity reads as structured errors, and suppress quiet-probe stdout so failed
+  output cannot corrupt the JSON response.
+- **Evidence**: Both defects were reproduced independently in Bash and native
+  PowerShell. The post-review resolver suite passed 111 tests with 2 applicable
+  skips, including regular/binary/symlink gitlink replacements and failed
+  identity reads.
+- **Status**: Fixed and reverified; the earlier review fingerprint is obsolete.
+
+## Native PowerShell availability and Windows limits
+
+- **Tasks**: T01, T03, T07.
+- **Evidence**: Initial official macOS archive downloads timed out. The official
+  PowerShell 7.4.6 NuGet package and .NET 8.0.11 runtime subsequently downloaded
+  successfully and run from the worktree's ignored .venv directory.
+- **Action**: Executed the native PowerShell suites, both-host semantic command
+  checks and selected historical-deletion regressions: 78 passed, 39 skipped.
+- **Status**: macOS-native PowerShell verification complete. Windows-only legacy
+  cases and directory-junction execution remain unexecuted on this macOS host.
+
+## PowerShell fixture exit codes must reflect each native invocation
+
+- **Tasks**: T01, T07.
+- **Cause**: The test's Git wrapper created a script-local LASTEXITCODE variable,
+  then read that stale value after a later native invocation updated the global
+  variable. The wrapper reported an absent branch as present and never reached
+  its checkout-failure injection. The outer harness also failed to propagate
+  terminating script failures in the concurrency case.
+- **Correction**: Propagate the native global exit value into the caller scope,
+  use Stop error handling and explicit exit propagation, and assert an injection
+  trace before asserting the checkout-failure result.
+- **Evidence**: A native scope probe produced local=0/global=1 after show-ref on
+  an absent ref. Both creation scenarios pass in the final supplementary run.
+- **Status**: Test fixture corrected; no production change was needed for these
+  two test failures.
+
+## Directory creation requires a separate exclusive reservation in PowerShell
+
+- **Tasks**: T01.
+- **Cause**: New-Item's directory provider checks existence and then calls
+  Directory.CreateDirectory; absence of -Force alone does not make that pair
+  atomic against another creator.
+- **Correction**: Use an owned FileMode.CreateNew marker while checking and
+  creating the new destination. Preserve the pre-existing directory/branch
+  and remove only the owned marker/empty failed-attempt directory.
+- **Evidence**: [Official FileSystemProvider implementation](https://github.com/PowerShell/PowerShell/blob/master/src/System.Management.Automation/namespaces/FileSystemProvider.cs); native concurrency
+  test passed. This is a design implementation refinement within REQ-001.
+- **Status**: Implemented and verified with native PowerShell on macOS.
+
+## Interrupted full-suite preparation is not a completed baseline
+
+- **Task**: T07.
+- **Cause**: Source and coverage refinements were required during the preparation
+  run; the original process was terminated and its partial log retained.
+- **Action**: Rebuilt distribution artifacts and started a final-source run.
+  Rechecked the command-retirement suite separately: 46 passed.
+- **Status**: Initial completed baseline: 2883 passed, 95 skipped. After the resolver follow-up repairs, the independent full suite passed with 2934 passed and 51 skipped, and rebuilt package checks passed with 18 tests. No outcome is inferred from the interrupted preparation run.

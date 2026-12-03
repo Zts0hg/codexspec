@@ -121,15 +121,15 @@ creation, or unusable baseline is an explicit stop, never permission to fall bac
 
 `onboard` is the **cold-start / bulk counterpart to `distill`**. Where `distill` writes the project profile incrementally from interaction, `onboard` scans an **existing codebase** once and batch-writes the reusable knowledge that is **implicit in the code and not already recorded accessibly** into the shared store `.codexspec/profile/`. It exists to bootstrap a brownfield project's profile so accumulated project knowledge is grounded immediately, instead of only after enough work has flowed through `distill`.
 
-`onboard` is **read-only on the codebase** and **write-only to `.codexspec/profile/`**: it never modifies source, tests, git state, or the constitution. It is a **standalone, user-invoked command** — not an SDD pipeline stage: it has **no auto-next successor** and **no automatic hook**, and it leaves no persistent document beyond the profile records (no map, no walkthrough — those, if ever wanted, belong to a separate `explain`).
+`onboard` is **read-only on the codebase** and **write-only to `.codexspec/profile/`**: it never edits source, tests, or the constitution, and never stages or commits profile records. Workspace routing may prepare the branch/worktree required by the existing isolation workflow. It is a **standalone, user-invoked command** — not an SDD pipeline stage: it has **no auto-next successor** and **no automatic hook**, and it leaves no persistent document beyond the profile records (no map, no walkthrough — those, if ever wanted, belong to a separate `explain`).
 
 ## Prerequisite & Scaffold
 
 Before scanning:
 
 - If `.codexspec/` is **absent**, the project is not codexspec-initialized. **Stop** and direct the user to run `codexspec init`. Do not scaffold a whole project.
-- If `.codexspec/` is present but the profile store is missing, **ensure the canonical scaffold** — the six category directories `.codexspec/profile/{constraints,conventions,pitfalls,decisions,strategies,runbooks}/` (matching what `codexspec init` produces) — before writing.
-- git is **not required**. onboard runs on a plain directory.
+- Git is optional only when `.codexspec/config.yml` explicitly sets the boolean `workflow.worktrees: false`. In that in-place mode, `OUTPUT_ROOT` is the selected project and no Git worktree routing is required. With default/enabled isolation, require a Git repository and a ready routed workspace before any profile creation or writes. If unavailable, stop and explain that the user may initialize Git or explicitly select the existing in-place policy. Never initialize Git, disable isolation, or fall back to source-checkout writes automatically.
+- Only after the applicable prerequisites and output workspace are ready, ensure a missing canonical scaffold in `OUTPUT_ROOT`: `.codexspec/profile/{constraints,conventions,pitfalls,decisions,strategies,runbooks}/`. Preserve existing records under the rules below.
 
 ## Codebase Scan
 
@@ -181,7 +181,7 @@ Report concisely in the interaction language: the records added / updated per ca
 
 ## Boundaries (recap)
 
-- Read-only on code; write-only to `.codexspec/profile/`; no source / test / git / constitution mutation.
+- Read-only on code; write-only to `.codexspec/profile/`; no source / test / constitution edits or staging/committing extracted profile records; only workspace preparation follows the routing policy above.
 - Standalone: no auto-next, no automatic hook, and **no Automatic Distillation step** (onboard is not a wrap-up command).
 - Writes only `conventions` and `constraints`; never `decisions`, `pitfalls`, `strategies`, or `runbooks`.
 - Produces no persistent document beyond profile records.

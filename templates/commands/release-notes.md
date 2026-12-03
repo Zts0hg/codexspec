@@ -203,7 +203,7 @@ Always apply `--no-merges` so merge commits are excluded. Route the Edge Cases b
 Over the resolved range, collect:
 
 1. **Commits**: `git log --no-merges --pretty=format:"%H %s" <from>..<to>`
-2. **Full diff**: `git diff <from>..<to>` (to understand what each commit actually changed)
+2. **Full diff**: `git diff --ignore-submodules=none <from>..<to>` (to understand what each commit actually changed)
 3. When `--spec` resolves: read that feature's `spec.md` / `tasks.md` for intent ("why").
 
 ## Change Categorization

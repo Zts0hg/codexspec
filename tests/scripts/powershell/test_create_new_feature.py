@@ -1,6 +1,7 @@
 """Tests for scripts/powershell/create-new-feature.ps1."""
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -241,3 +242,128 @@ class TestCreateNewFeature:
         branch_line = next(line for line in result.stdout.splitlines() if line.startswith("BRANCH_NAME:"))
         branch_name = branch_line.split(": ", 1)[1]
         assert len(branch_name) <= 244
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "new",
+        "empty-directory",
+        "existing-record",
+        "existing-branch",
+        "checkout-failure",
+        "concurrent",
+        "linked-parent",
+        "junction-parent",
+    ],
+)
+def test_exclusive_creation_and_native_failure(tmp_path, powershell_scripts_dir, pwsh_available, case):
+    if not pwsh_available:
+        pytest.skip("PowerShell runtime is unavailable")
+    from tests.automation_test_support import git, make_repo
+
+    repo = make_repo(tmp_path / "project")
+    (repo / ".codexspec/specs").mkdir(parents=True)
+    (repo / ".codexspec/config.yml").write_text("workflow:\n  worktrees: false\n")
+    identity = "2026-1202-1200aa-fixture"
+    destination = repo / ".codexspec/specs" / identity
+    if case in ("empty-directory", "existing-record"):
+        destination.mkdir()
+    if case == "existing-record":
+        (destination / "requirements.md").write_text("confirmed record\n")
+    if case == "existing-branch":
+        git(repo, "branch", identity)
+    if case in ("linked-parent", "junction-parent"):
+        if case == "junction-parent" and os.name != "nt":
+            pytest.skip("Windows directory junction case")
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (repo / ".codexspec/specs").rmdir()
+        if case == "junction-parent":
+            linked = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(repo / ".codexspec/specs"), str(outside)],
+                capture_output=True,
+                text=True,
+            )
+            assert linked.returncode == 0, linked.stderr
+        else:
+            try:
+                (repo / ".codexspec/specs").symlink_to(outside, target_is_directory=True)
+            except OSError:
+                pytest.skip("Creating a directory symlink is unavailable")
+    original_branch = git(repo, "branch", "--show-current").stdout.strip()
+    harness = tmp_path / "invoke-creation.ps1"
+    harness.write_text(
+        r"""param([string] $FeatureScript, [string] $Case, [string] $Trace)
+$ErrorActionPreference = "Stop"
+function Get-Date { param([string] $Format); "2026-1202-1200" }
+function Get-Random { param([int] $Maximum); 0 }
+if ($Case -eq "checkout-failure") {
+    $global:FixtureRealGit = (Get-Command git).Source
+    $global:FixtureTrace = $Trace
+    function git {
+        if ($args[0] -eq "checkout" -and $args[1] -eq "-b") {
+            [IO.File]::WriteAllText($global:FixtureTrace, "checkout reached")
+            Set-Variable -Name LASTEXITCODE -Value 128 -Scope 1
+            return
+        }
+        & $global:FixtureRealGit @args
+        Set-Variable -Name LASTEXITCODE -Value $global:LASTEXITCODE -Scope 1
+    }
+}
+& $FeatureScript -ShortName fixture -Json "fixture"
+exit $LASTEXITCODE
+""",
+        encoding="utf-8",
+    )
+    trace = tmp_path / "checkout-trace.txt"
+    if case == "concurrent":
+        command = [
+            "pwsh",
+            "-NoProfile",
+            "-File",
+            str(harness),
+            str(powershell_scripts_dir / "create-new-feature.ps1"),
+            case,
+            str(trace),
+        ]
+        processes = [
+            subprocess.Popen(command, cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE) for _ in range(2)
+        ]
+        for process in processes:
+            process.communicate(timeout=30)
+        assert sorted(process.returncode for process in processes) == [0, 1]
+        assert (destination / "requirements.md").is_file()
+        return
+    result = subprocess.run(
+        [
+            "pwsh",
+            "-NoProfile",
+            "-File",
+            str(harness),
+            str(powershell_scripts_dir / "create-new-feature.ps1"),
+            case,
+            str(trace),
+        ],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if case == "checkout-failure":
+        assert trace.read_text() == "checkout reached"
+    if case in ("linked-parent", "junction-parent"):
+        assert result.returncode != 0
+        assert list(outside.iterdir()) == []
+        return
+    if case == "new":
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert (destination / "requirements.md").is_file()
+        assert git(repo, "branch", "--show-current").stdout.strip() == identity
+    else:
+        assert result.returncode != 0, result.stdout + result.stderr
+        assert git(repo, "branch", "--show-current").stdout.strip() == original_branch
+        if case == "existing-record":
+            assert (destination / "requirements.md").read_text() == "confirmed record\n"
+        else:
+            assert not (destination / "requirements.md").exists()
