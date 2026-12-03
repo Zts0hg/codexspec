@@ -1,5 +1,22 @@
 # Implementation Issues
 
+## Ignored-submodule fixture staging on newer Git
+
+- **Tasks**: T03, T07.
+- **Evidence**: CI run 47088111943 failed in both Linux Python versions while
+  creating the fixture's submodule-update commit. A Linux container with Git
+  2.54.1 reproduced the failure: the index still held the old submodule commit
+  after the configuration-overridden add command, so commit reported no staged
+  changes. Local Apple Git 2.39.5 had accepted that preparation.
+- **Correction**: Use `git add --force dependency` in the synthetic repository
+  and assert that its staged pointer equals the child HEAD and differs from the
+  previous parent-tree pointer. Keep the ignore settings enabled for the actual
+  resolver assertions. Production code is unchanged by this fixture correction.
+- **Verification**: Rerun the affected fixtures locally and in Linux, then run
+  the complete CI matrix for the updated PR head. Earlier Windows junction
+  reports passed on both Python versions; they do not establish the result of
+  the updated head.
+
 ## Review resolver required-read and current-material defects
 
 - **Tasks**: T03, T07.

@@ -342,7 +342,11 @@ class ReviewContextTests(unittest.TestCase):
 
         for args in [("--uncommitted",), ("--base", "baseline")]:
             selected(*args)
-        self.git("-c", "diff.ignoreSubmodules=none", "-c", "submodule.dependency.ignore=none", "add", "dependency")
+        # Explicitly stage the ignored submodule, including on newer Git versions.
+        self.git("add", "--force", "dependency")
+        staged = self.git("rev-parse", ":dependency").stdout.strip()
+        self.assertEqual(staged, child_git("rev-parse", "HEAD").stdout.strip())
+        self.assertNotEqual(staged, self.git("rev-parse", "HEAD:dependency").stdout.strip())
         for args in [("--uncommitted",), ("--base", "baseline")]:
             selected(*args)
         self.git(
