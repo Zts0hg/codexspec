@@ -110,3 +110,30 @@ limit during branch creation. The fixture now enables `core.longpaths` only in
 its own temporary repository, so it can exercise the filename-component limit.
 Production scripts and caller Git configuration are unchanged by this fixture
 correction. See the [Git for Windows long-path documentation](https://gitforwindows.org/git-cannot-create-a-file-or-directory-with-a-long-path.html).
+
+## Default isolation must enforce the same allocation and redirect rules
+
+- **Tasks**: T01, T07; **Requirements**: NEED-001 and CON-001.
+- **Cause**: Both scripts delegate to WorkspaceManager when isolation is enabled.
+  Its new-name checks covered branch/managed-workspace collisions but allowed an
+  existing feature directory inherited from the baseline. Its symlink-only guards
+  also missed Windows junctions before checkout and artifact publication.
+- **Evidence**: Independent review reproduced directory adoption through both
+  public scripts. Six independent regression cases failed before correction:
+  five directory-only collisions and one redirected-I/O classification model.
+  The model is not native Windows evidence.
+- **Correction**: Reject existing feature paths in the invoking/primary checkout
+  and selected baselines before recording a new identity. Reject reparse points
+  at workspace and artifact boundaries. Preserve already managed continuation.
+- **Verification**: Add helper and CLI regressions, continuation controls and two
+  mandatory native Windows junction cases alongside the existing in-place case.
+  Latest checks and final review results are tracked in PR #88 and external records.
+
+## PowerShell integration-test process budget
+
+The local full-suite hook hit the 30-second process limit in several creation
+cases under high host load. The same existing-directory probe completed with the
+expected denial and no writes in 34.6 seconds; an empty PowerShell startup took
+9.3 seconds. The added creation integration tests now allow 120 seconds while
+preserving their behavior assertions. Concurrent fixtures also terminate and
+reap both owned processes after timeout. This changes test execution only.

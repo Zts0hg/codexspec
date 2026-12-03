@@ -115,7 +115,21 @@ document verification is complete. Record evidence in verification.md.
 - **Covers**: REQ-001–007, NFR-001, NFR-002; **Plan**: P4 regeneration; P5
 - **Deterministic verification**: Existing renderer --write, normal selected-worktree installation/helper regeneration, --check-distribution and maintainer --check; syntax/lint/whitespace; relevant packaging tests; full pytest green baseline. Record commands, outcomes and native-platform gaps. Run complete-feature isolated review and validate machine results under implement-tasks; repair verified defects and rerun affected/full gates. Do not report completion without scenario coverage and a valid complete PASS.
 - This is an integration/verification task; its behavior scenarios are owned by T01–T06. T02-S4 specifically maps to its package smoke.
-- **Native Windows verification**: Use the existing GitHub Actions matrix and a mandatory junction-parent test whose JUnit report must contain one passing, unskipped case. Create Issue #87 before its linked draft PR and retain remote evidence against the actual tested revision.
+- **Native Windows verification**: Use the existing GitHub Actions matrix. The mandatory JUnit report must contain three passing, unskipped cases: in-place PowerShell storage, delegated worktree parent, and delegated artifact parent junction rejection. Create Issue #87 before its linked draft PR and retain remote evidence against the actual tested revision.
+
+### T01 follow-up — Default worktree allocation and redirects
+
+- Independent review identified missing REQ-001 checks in the delegated Python
+  helper. Paths: src/codexspec/worktrees.py and
+  tests/test_runtime_reliability_worktrees.py, plus the native CI step.
+- T01-S2 covers existing checkout directories (including empty ones) and selected
+  baseline directories whose branch was removed. CLI cases cover absent/true
+  isolation settings and preserve explicit continuation for a distinct identity.
+- T01-S5 covers both the worktree storage parent and artifact parent, with local
+  redirected-I/O models and mandatory native Windows junction execution.
+- Six initial regression cases failed before the shared-helper correction.
+  Current checks and the required new review are recorded externally; the earlier
+  complete-feature fingerprint cannot certify these changed files.
 
 ## Coverage and Dependencies
 

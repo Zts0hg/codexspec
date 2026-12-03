@@ -31,6 +31,13 @@ or public command is needed.
   Remove only a known empty directory owned by this failed attempt.
 - **Covers**: REQ-001, NFR-002
 
+The delegated Python worktree helper enforces the same allocation boundary. Before
+recording a new managed identity, it rejects an existing feature path in the
+invoking/primary checkout or either selected baseline tree. Existing managed
+records retain their explicit continuation and interrupted-creation recovery.
+Worktree admission rejects redirected storage before Git checkout; artifact
+validation rejects symlinks and Windows reparse points before publication.
+
 ### Installed entry-point delivery
 
 - **Responsibility**: Source and installed directly invoked Bash files have

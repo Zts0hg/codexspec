@@ -103,13 +103,13 @@ jobs:
           python --version
           git --version
           git rev-parse HEAD
-          python -m pytest -vv -rA 'tests/scripts/powershell/test_create_new_feature.py::test_exclusive_creation_and_native_failure[junction-parent]' --junitxml=test-results/windows-native/junction.xml
+          python -m pytest -vv -rA 'tests/scripts/powershell/test_create_new_feature.py::test_exclusive_creation_and_native_failure[junction-parent]' 'tests/test_runtime_reliability_worktrees.py::test_native_windows_delegated_junction_denies_writes' --junitxml=test-results/windows-native/junction.xml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           [xml]$report = Get-Content -Raw test-results/windows-native/junction.xml
           $cases = @($report.SelectNodes('//testcase'))
           $unsuccessful = @($report.SelectNodes('//testcase/skipped | //testcase/failure | //testcase/error'))
-          if ($cases.Count -ne 1 -or $unsuccessful.Count -ne 0) {
-            throw 'The required Windows junction test must execute and pass; skips are not accepted'
+          if ($cases.Count -ne 3 -or $unsuccessful.Count -ne 0) {
+            throw 'All three required Windows junction cases must execute and pass; skips are not accepted'
           }
 
       - name: Upload native Windows test report

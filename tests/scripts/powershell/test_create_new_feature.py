@@ -254,6 +254,7 @@ def test_long_feature_name_reserves_and_releases_marker(tmp_path, powershell_scr
     git(repo, "config", "core.longpaths", "true")
     (repo / ".codexspec").mkdir()
     (repo / ".codexspec/config.yml").write_text("workflow:\n  worktrees: false\n", encoding="utf-8")
+    # Include PowerShell cold startup on loaded hosts in the integration budget.
     result = subprocess.run(
         [
             "pwsh",
@@ -268,7 +269,7 @@ def test_long_feature_name_reserves_and_releases_marker(tmp_path, powershell_scr
         cwd=repo,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=120,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     data = json.loads(result.stdout)
@@ -364,11 +365,18 @@ exit $LASTEXITCODE
         processes = [
             subprocess.Popen(command, cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE) for _ in range(2)
         ]
-        for process in processes:
-            process.communicate(timeout=30)
+        try:
+            for process in processes:
+                process.communicate(timeout=120)
+        finally:
+            for process in processes:
+                if process.poll() is None:
+                    process.kill()
+                process.communicate()
         assert sorted(process.returncode for process in processes) == [0, 1]
         assert (destination / "requirements.md").is_file()
         return
+    # Include PowerShell cold startup on loaded hosts in the integration budget.
     result = subprocess.run(
         [
             "pwsh",
@@ -382,7 +390,7 @@ exit $LASTEXITCODE
         cwd=repo,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=120,
     )
     if case == "checkout-failure":
         assert trace.read_text() == "checkout reached"

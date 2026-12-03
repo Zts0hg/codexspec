@@ -128,8 +128,9 @@ does not establish that verdict.
 ## GitHub Actions Verification Plan and Result Locations
 
 The approved verification path uses the existing Linux/macOS/Windows and Python
-3.11/3.12 CI matrix. Each Windows job additionally runs the actual junction-parent
-creation test and checks its JUnit report for exactly one executed, passing case.
+3.11/3.12 CI matrix. Each Windows job additionally runs actual junction tests for
+in-place creation, delegated worktree storage and delegated artifact storage,
+and checks its JUnit report for exactly three executed, passing cases.
 A skipped test fails this mandatory check. The job logs the OS/runtime and tested
 Git revision and uploads the JUnit report even when the job fails.
 
