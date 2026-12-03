@@ -50,7 +50,7 @@ def test_prescribed_semantic_reads_include_gitlinks(tmp_path, policy, host):
             if host == "codex"
             else ROOT / f".claude/commands/codexspec/{name}.md"
         )
-        return re.findall(r"`(git diff[^`\n]*)`", path.read_text())
+        return re.findall(r"`(git diff[^`\n]*)`", path.read_text(encoding="utf-8"))
 
     staged = commands("commit-staged")
     assert len(staged) == 2
@@ -185,7 +185,7 @@ def test_checklist_optional_plan_and_required_task_callers(tmp_path, with_plan):
     if with_plan:
         (feature / "tasks.md").write_text("tasks\n")
         assert run("--require-tasks").returncode == 0
-    source = (ROOT / "internal/command_templates/sources/checklist.md").read_text()
+    source = (ROOT / "internal/command_templates/sources/checklist.md").read_text(encoding="utf-8")
     assert "--json --paths-only" in source and "-Json -PathsOnly" in source
     assert "its `spec.md` exist" in source and "same feature directory" in source
     assert "omits `AVAILABLE_DOCS`" in source

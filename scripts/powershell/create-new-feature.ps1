@@ -213,7 +213,8 @@ if ($hasGit) {
 }
 # New-Item alone checks existence before idempotent Directory.CreateDirectory.
 # A CreateNew marker reserves the name across concurrent script invocations.
-$reservationPath = Join-Path $specsDir ".$branchName.creation-lock"
+# The ASCII branch name is at most 244 bytes; keep this component below 255.
+$reservationPath = Join-Path $specsDir ".creation-$branchName"
 $reservation = [IO.File]::Open($reservationPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
 try {
     if (Test-Path -LiteralPath $featureDir) {

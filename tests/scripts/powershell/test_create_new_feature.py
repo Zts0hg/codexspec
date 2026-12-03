@@ -244,6 +244,38 @@ class TestCreateNewFeature:
         assert len(branch_name) <= 244
 
 
+def test_long_feature_name_reserves_and_releases_marker(tmp_path, powershell_scripts_dir, pwsh_available):
+    if not pwsh_available:
+        pytest.skip("PowerShell runtime is unavailable")
+    from tests.automation_test_support import make_repo
+
+    repo = make_repo(tmp_path / "project")
+    (repo / ".codexspec").mkdir()
+    (repo / ".codexspec/config.yml").write_text("workflow:\n  worktrees: false\n", encoding="utf-8")
+    result = subprocess.run(
+        [
+            "pwsh",
+            "-NoProfile",
+            "-File",
+            str(powershell_scripts_dir / "create-new-feature.ps1"),
+            "-Json",
+            "-ShortName",
+            "a" * 300,
+            "long feature",
+        ],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    data = json.loads(result.stdout)
+    assert len(data["BRANCH_NAME"]) == 244
+    entries = list((repo / ".codexspec/specs").iterdir())
+    assert [entry.name for entry in entries] == [data["BRANCH_NAME"]]
+    assert (entries[0] / "requirements.md").is_file()
+
+
 @pytest.mark.parametrize(
     "case",
     [

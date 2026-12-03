@@ -85,3 +85,20 @@
 - **Action**: Rebuilt distribution artifacts and started a final-source run.
   Rechecked the command-retirement suite separately: 46 passed.
 - **Status**: Initial completed baseline: 2883 passed, 95 skipped. After the resolver follow-up repairs, the independent full suite passed with 2934 passed and 51 skipped, and rebuilt package checks passed with 18 tests. No outcome is inferred from the interrupted preparation run.
+
+## Windows CI exposed an overlong reservation filename and implicit text decoding
+
+- **Tasks**: T01, T05, T07.
+- **Evidence**: Both Windows Python jobs in Actions run 47088111943 failed the
+  existing long-feature-name case and six installed-command semantic checks.
+- **Cause**: A 244-byte branch name plus the reservation filename decoration made
+  a 259-byte filename component. The semantic tests read UTF-8 skill documents
+  using Windows' default character encoding.
+- **Correction**: Use the shorter `.creation-` reservation prefix, keeping the
+  component at most 254 ASCII bytes. Read authored command documents explicitly
+  as UTF-8 in the semantic tests.
+- **Regression**: Added a PowerShell test that creates a maximum-length feature,
+  checks its requirements file and confirms the reservation marker was removed.
+  It reproduced the original filename failure on macOS before the correction.
+- **Status**: Corrections prepared; native Windows and full-matrix outcomes are
+  tracked against the resulting commit in PR #88.
