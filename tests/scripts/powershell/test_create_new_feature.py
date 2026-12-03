@@ -247,9 +247,11 @@ class TestCreateNewFeature:
 def test_long_feature_name_reserves_and_releases_marker(tmp_path, powershell_scripts_dir, pwsh_available):
     if not pwsh_available:
         pytest.skip("PowerShell runtime is unavailable")
-    from tests.automation_test_support import make_repo
+    from tests.automation_test_support import git, make_repo
 
     repo = make_repo(tmp_path / "project")
+    # Exercise the component limit without Git for Windows' separate full-path cap.
+    git(repo, "config", "core.longpaths", "true")
     (repo / ".codexspec").mkdir()
     (repo / ".codexspec/config.yml").write_text("workflow:\n  worktrees: false\n", encoding="utf-8")
     result = subprocess.run(

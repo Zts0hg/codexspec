@@ -102,3 +102,11 @@
   It reproduced the original filename failure on macOS before the correction.
 - **Status**: Corrections prepared; native Windows and full-matrix outcomes are
   tracked against the resulting commit in PR #88.
+
+The next Windows run (47099140285) passed the original filename and UTF-8 cases
+but exposed a separate fixture limit in the new maximum-length regression: its
+deep temporary repository path exceeded Git for Windows' default full-path
+limit during branch creation. The fixture now enables `core.longpaths` only in
+its own temporary repository, so it can exercise the filename-component limit.
+Production scripts and caller Git configuration are unchanged by this fixture
+correction. See the [Git for Windows long-path documentation](https://gitforwindows.org/git-cannot-create-a-file-or-directory-with-a-long-path.html).
