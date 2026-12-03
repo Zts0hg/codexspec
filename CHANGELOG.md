@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.31] - 2026-12-04
+
+### Fixed
+
+- Feature creation rejects occupied feature directories and branch names before
+  writing requirements. Failed and concurrent creation attempts preserve existing
+  content, and symbolic links or Windows junctions cannot redirect feature writes
+  outside the selected workspace. Explicit recovery of an owned creation remains
+  available.
+- Installed Bash entry scripts retain executable permissions in fresh projects,
+  installation updates and published packages.
+- Review scope collection stops when required Git reads fail, includes submodule
+  changes despite ignore settings, and preserves exact special-character paths.
+  Branch names containing slashes, branch/tag name collisions, historical file
+  types, current type replacements and invalid arguments are handled correctly.
+- The commit helper recognizes staged submodule additions, updates and deletions,
+  preserves alternate-index isolation, and distinguishes contentful merges from
+  merges that only connect history. Failed Git reads cannot authorize a commit.
+- Commit messages, PR descriptions and release notes collect submodule changes
+  even when local Git settings would ordinarily hide them.
+- Requirement checklists work when the selected feature has `spec.md` but no
+  `plan.md` or `tasks.md`; those later documents remain optional context.
+- Onboarding states its Git requirement consistently: default worktree isolation
+  requires a Git repository, while explicitly disabled isolation permits plain
+  directories. Profile writes wait until the applicable prerequisites are met.
+
+### For contributors
+
+- Added a repository-only release workflow with patch-version preparation,
+  guarded commits, exact-commit CI verification and recoverable publication.
+  The publisher now checks, builds, uploads and tags without editing versions or
+  creating commits; internal maintenance commands stay outside user packages.
+- Added runtime, installation, packaging and release regressions, with mandatory
+  native Windows junction checks in the six-job Linux/macOS/Windows CI matrix.
+- Updated marketplace metadata for the preceding v0.7.30 release.
+
 ## [0.7.30] - 2026-11-30
 
 ### Changed
