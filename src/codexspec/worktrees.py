@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import secrets
+import stat
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -286,6 +287,7 @@ class WorkspaceManager:
     def __init__(self, cwd: Path, *, runner: GitRunner | None = None):
         self.git = runner or GitRunner()
         self.context = locate_repository(cwd, runner=self.git)
+        self.source_root = checkout_root(cwd)
         self.parent = self.context.worktree_path.parent
         self.records = self.context.common_git_dir / "codexspec-workspaces"
 
@@ -320,7 +322,7 @@ class WorkspaceManager:
         return data
 
     def _registered(self, branch: str, path: Path) -> bool:
-        if path.is_symlink() or self.parent.is_symlink():
+        if _is_redirect(path) or _is_redirect(self.parent) or path.resolve() != path:
             raise AutomationError("worktree_path_occupied", str(path))
         entries = _parse_worktrees(self.git.run(self.context.repository_root, "worktree", "list", "--porcelain").stdout)
         expected = f"refs/heads/{branch}"
@@ -442,6 +444,26 @@ class WorkspaceManager:
                     self.git.run(self.context.repository_root, "rev-parse", ref + "^{commit}").stdout.strip()
                     for ref in refs
                 ]
+                if feature != MAINTENANCE_NAME:
+                    # Only an existing managed record permits continuation. A fresh
+                    # allocation must not adopt documents from either checkout or
+                    # selected baseline, even if the old feature branch is gone.
+                    artifact = f".codexspec/specs/{feature}"
+                    for root in {self.source_root, self.context.repository_root}:
+                        destination = root / artifact
+                        if destination.exists() or _is_redirect(destination):
+                            raise AutomationError("feature_identity_collision", feature)
+                    for baseline in baselines:
+                        if self.git.run(
+                            self.context.repository_root,
+                            "--literal-pathspecs",
+                            "ls-tree",
+                            "-z",
+                            baseline,
+                            "--",
+                            artifact,
+                        ).stdout:
+                            raise AutomationError("feature_identity_collision", feature)
                 data = {
                     "workspace": str(path),
                     "branch": branch,
@@ -535,6 +557,17 @@ class WorkspaceManager:
             return self._result(feature, data)
 
 
+def _is_redirect(path: Path) -> bool:
+    """Include Windows junctions, which Python 3.11 does not call symlinks."""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    )
+
+
 def validate_write_path(root: Path, target: Path) -> None:
     """Reject redirected paths and shared file inodes before routed writes."""
     try:
@@ -544,7 +577,7 @@ def validate_write_path(root: Path, target: Path) -> None:
     current = root
     for part in (*parts, None):
         if (
-            current.is_symlink()
+            _is_redirect(current)
             or (current != target and current.exists() and not current.is_dir())
             or (current.is_file() and current.stat().st_nlink > 1)
         ):

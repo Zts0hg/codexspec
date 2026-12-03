@@ -991,3 +991,30 @@ def test_hook_adjusted_replay_rejects_different_submitted_message(repo):
         assert (repo / ".message-hook-runs").read_text() == "ran\n"
     finally:
         dispatch("distill-close", {"transaction": transaction})
+
+
+def test_prepared_tree_rejects_hidden_unowned_gitlink(repo, monkeypatch):
+    """T04-S6: the prepared-tree ownership guard must see gitlinks too."""
+    head = git(repo, "rev-parse", "HEAD").stdout.strip()
+    git(repo, "config", "diff.ignoreSubmodules", "all")
+    transaction = start()
+    write(repo)
+    original = GitRunner.run
+
+    def introduce_unowned_path(self, repository, *args, **kwargs):
+        result = original(self, repository, *args, **kwargs)
+        if args[:3] == ("--literal-pathspecs", "add", "-A"):
+            original(
+                self,
+                repository,
+                "update-index",
+                "--add",
+                "--cacheinfo",
+                "160000," + head + ",unowned-module",
+                index_file=kwargs["index_file"],
+            )
+        return result
+
+    monkeypatch.setattr(GitRunner, "run", introduce_unowned_path)
+    with pytest.raises(AutomationError, match="prepared tree changes unowned paths"):
+        prepare(repo, transaction)

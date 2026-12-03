@@ -96,6 +96,18 @@ def test_installed_wheel_initializes_and_runs_offline_review(tmp_path: Path) -> 
         env=installed_env,
     )
     assert init.returncode == 0
+    if os.name != "nt":
+        for name in ("create-new-feature.sh", "check-prerequisites.sh", "review-context.sh"):
+            installed = project / ".codexspec/scripts" / name
+            assert os.access(installed, os.X_OK), name
+            assert installed.read_bytes() == (ROOT / "scripts/bash" / name).read_bytes()
+        direct = subprocess.run(
+            [str(project / ".codexspec/scripts/create-new-feature.sh"), "--help"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert direct.returncode == 0, direct.stderr
     assert (project / ".codexspec/.gitignore").read_text(encoding="utf-8").count(".runtime/") == 1
 
     # This offline UI test intentionally exercises in-place, non-Git operation.

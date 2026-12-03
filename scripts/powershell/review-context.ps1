@@ -33,7 +33,8 @@ function Exit-ReviewError {
 function Invoke-GitRaw {
     param(
         [Parameter(Mandatory = $true)] [string[]] $Arguments,
-        [AllowNull()] [string] $InputText = $null
+        [AllowNull()] [string] $InputText = $null,
+        [switch] $BinaryOutput
     )
     $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
     $startInfo.FileName = "git"
@@ -54,19 +55,31 @@ function Invoke-GitRaw {
         $process.StandardInput.Write($InputText)
     }
     $process.StandardInput.Close()
-    $stdout = $process.StandardOutput.ReadToEnd()
-    $stderr = $process.StandardError.ReadToEnd()
+    $stderrTask = $process.StandardError.ReadToEndAsync()
+    $bytes = $null
+    $stdout = ""
+    if ($BinaryOutput) {
+        $buffer = [IO.MemoryStream]::new()
+        try {
+            $process.StandardOutput.BaseStream.CopyTo($buffer)
+            $bytes = $buffer.ToArray()
+        } finally { $buffer.Dispose() }
+    } else {
+        $stdout = $process.StandardOutput.ReadToEnd()
+    }
     $process.WaitForExit()
+    $stderr = $stderrTask.GetAwaiter().GetResult()
     return [PSCustomObject]@{
         ExitCode = $process.ExitCode
         StdOut = $stdout
         StdErr = $stderr
+        Bytes = $bytes
     }
 }
 
 function Resolve-GitCommit {
     param([Parameter(Mandatory = $true)] [string] $Ref)
-    $result = Invoke-GitRaw -Arguments @("rev-parse", "--verify", "$Ref^{commit}")
+    $result = Invoke-GitRaw -Arguments @("rev-parse", "--verify", "--end-of-options", "$Ref^{commit}")
     if ($result.ExitCode -ne 0) {
         return ""
     }
@@ -92,7 +105,7 @@ function Set-ReviewSelector {
 
 function Require-OptionValue {
     param([int] $Index, [string] $Option)
-    if ($Index + 1 -ge $ReviewArgs.Count) {
+    if ($Index + 1 -ge $ReviewArgs.Count -or [string]::IsNullOrEmpty($ReviewArgs[$Index + 1])) {
         Exit-ReviewError -Code "missing_option_value" -Message "Missing value for $Option." `
             -Hint "Pass a value immediately after $Option."
     }
@@ -183,7 +196,11 @@ $RepoRoot = $repoResult.StdOut.Trim()
 Set-Location -LiteralPath $RepoRoot
 
 $branchResult = Invoke-GitRaw -Arguments @("branch", "--show-current")
-$CurrentBranch = if ($branchResult.ExitCode -eq 0) { $branchResult.StdOut.Trim() } else { "" }
+if ($branchResult.ExitCode -ne 0) {
+    Exit-ReviewError -Code "branch_read_failed" -Message "Cannot read the current branch identity." `
+        -Hint "Check the repository state and Git availability, then rerun review-code."
+}
+$CurrentBranch = $branchResult.StdOut.Trim()
 $HeadSha = Resolve-GitCommit -Ref "HEAD"
 if (-not $HeadSha) {
     Exit-ReviewError -Code "head_not_found" -Message "The repository has no resolvable HEAD commit." `
@@ -191,9 +208,13 @@ if (-not $HeadSha) {
 }
 
 function Get-SelectedRemote {
-    $upstream = Invoke-GitRaw -Arguments @("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}")
-    if ($upstream.ExitCode -eq 0 -and $upstream.StdOut.Trim().Contains("/")) {
-        return $upstream.StdOut.Trim().Split('/')[0]
+    $configured = Invoke-GitRaw -Arguments @("config", "--get", "branch.$CurrentBranch.remote")
+    if ($configured.ExitCode -eq 0) {
+        $name = $configured.StdOut.Trim()
+        if ($name -and $name -ne ".") {
+            $url = Invoke-GitRaw -Arguments @("remote", "get-url", $name)
+            if ($url.ExitCode -eq 0) { return $name }
+        }
     }
     $origin = Invoke-GitRaw -Arguments @("remote", "get-url", "origin")
     if ($origin.ExitCode -eq 0) {
@@ -212,10 +233,27 @@ function Get-SelectedRemote {
 function Resolve-ReviewBase {
     param([string] $Override)
     $resolvedRef = $Override
+    if ($resolvedRef -and -not $resolvedRef.StartsWith("refs/", [StringComparison]::Ordinal)) {
+        foreach ($candidate in @("refs/$Override", "refs/heads/$Override", "refs/remotes/$Override")) {
+            if ($candidate.StartsWith("refs/heads/", [StringComparison]::Ordinal) -or
+                $candidate.StartsWith("refs/remotes/", [StringComparison]::Ordinal)) {
+                $exists = Invoke-GitRaw -Arguments @("show-ref", "--verify", "--quiet", $candidate)
+                if ($exists.ExitCode -eq 0) {
+                    $resolvedRef = $candidate
+                    break
+                }
+                if ($exists.ExitCode -ne 1) {
+                    Exit-ReviewError -Code "ref_read_failed" `
+                        -Message "Cannot inspect requested base ref: $candidate" `
+                        -Hint "Check repository integrity and Git availability, then rerun review-code."
+                }
+            }
+        }
+    }
     if (-not $resolvedRef) {
         $remote = Get-SelectedRemote
         if ($remote) {
-            $symbolic = Invoke-GitRaw -Arguments @("symbolic-ref", "--quiet", "--short", "refs/remotes/$remote/HEAD")
+            $symbolic = Invoke-GitRaw -Arguments @("symbolic-ref", "--quiet", "refs/remotes/$remote/HEAD")
             if ($symbolic.ExitCode -eq 0) {
                 $candidate = $symbolic.StdOut.Trim()
                 if (Resolve-GitCommit -Ref $candidate) {
@@ -227,7 +265,7 @@ function Resolve-ReviewBase {
                 if ($remoteHead.ExitCode -eq 0) {
                     foreach ($line in ($remoteHead.StdOut -split "`r?`n")) {
                         if ($line -match '^ref:\s+(refs/heads/\S+)\s+HEAD$') {
-                            $candidate = "$remote/$($Matches[1].Substring('refs/heads/'.Length))"
+                            $candidate = "refs/remotes/$remote/$($Matches[1].Substring('refs/heads/'.Length))"
                             if (Resolve-GitCommit -Ref $candidate) {
                                 $resolvedRef = $candidate
                             }
@@ -238,7 +276,7 @@ function Resolve-ReviewBase {
             }
         }
         if (-not $resolvedRef) {
-            foreach ($fallback in @("origin/main", "origin/master", "main", "master")) {
+            foreach ($fallback in @("refs/remotes/origin/main", "refs/remotes/origin/master", "refs/heads/main", "refs/heads/master")) {
                 if (Resolve-GitCommit -Ref $fallback) {
                     $resolvedRef = $fallback
                     break
@@ -261,8 +299,14 @@ function Resolve-ReviewBase {
             -Message "No merge base exists between HEAD and $resolvedRef." `
             -Hint "Pass the correct --base ref or reconcile unrelated histories."
     }
+    $identity = Invoke-GitRaw -Arguments @("rev-parse", "--verify", "--symbolic-full-name", "--end-of-options", $resolvedRef)
+    if ($identity.ExitCode -ne 0) {
+        Exit-ReviewError -Code "base_not_found" -Message "Cannot resolve base identity: $resolvedRef" -Hint "Pass an existing Git ref."
+    }
+    $displayRef = if ($Override) { $Override } else { $resolvedRef -replace '^refs/(heads|remotes)/', '' }
     return [PSCustomObject]@{
-        Ref = $resolvedRef
+        FullRef = $identity.StdOut.Trim()
+        Ref = $displayRef
         Sha = $resolvedSha
         MergeBase = $mergeBase.StdOut.Trim()
     }
@@ -341,19 +385,51 @@ function Add-UntrackedInventory {
 }
 
 function Test-HasUncommittedWork {
-    $unstaged = Invoke-GitRaw -Arguments @("diff", "--quiet", "--ignore-submodules=none", "--")
-    if ($unstaged.ExitCode -eq 1) { return $true }
-    $staged = Invoke-GitRaw -Arguments @("diff", "--cached", "--quiet", "--ignore-submodules=none", "--")
-    if ($staged.ExitCode -eq 1) { return $true }
-    $untracked = Invoke-GitRaw -Arguments @("ls-files", "--others", "--exclude-standard")
-    return [bool] $untracked.StdOut.Trim()
+    foreach ($cached in @($false, $true)) {
+        $arguments = @("diff")
+        if ($cached) { $arguments += "--cached" }
+        $arguments += @("--quiet", "--ignore-submodules=none", "--")
+        $result = Invoke-GitRaw -Arguments $arguments
+        if ($result.ExitCode -eq 1) { return $true }
+        if ($result.ExitCode -ne 0) {
+            Exit-ReviewError -Code "inventory_failed" -Message "Cannot inspect uncommitted changes." -Hint "Check repository/index integrity."
+        }
+    }
+    $untracked = Invoke-GitRaw -Arguments @("ls-files", "--others", "--exclude-standard", "-z")
+    if ($untracked.ExitCode -ne 0) {
+        Exit-ReviewError -Code "inventory_failed" -Message "Cannot inspect untracked files." -Hint "Check repository/index integrity."
+    }
+    return $untracked.StdOut.Length -gt 0
+}
+
+function Get-BaseBranchName {
+    param([string] $Ref)
+    if ($Ref.StartsWith("refs/heads/", [StringComparison]::Ordinal)) {
+        return $Ref.Substring("refs/heads/".Length)
+    }
+    if ($Ref.StartsWith("refs/remotes/", [StringComparison]::Ordinal)) {
+        $suffix = $Ref.Substring("refs/remotes/".Length)
+        $remotes = Invoke-GitRaw -Arguments @("remote")
+        if ($remotes.ExitCode -ne 0) {
+            Exit-ReviewError -Code "inventory_failed" -Message "Cannot read remote identities." -Hint "Check Git configuration."
+        }
+        $matched = ""
+        foreach ($name in ($remotes.StdOut -split "`r?`n" | Where-Object { $_ })) {
+            if ($suffix.StartsWith("$name/", [StringComparison]::Ordinal) -and $name.Length -gt $matched.Length) {
+                $matched = $name
+            }
+        }
+        if ($matched) { return $suffix.Substring($matched.Length + 1) }
+        return $suffix.Substring($suffix.IndexOf('/') + 1)
+    }
+    return ""
 }
 
 function Add-UncommittedSegments {
     Add-TargetSegment -Name "staged" -From $HeadSha -To "index"
-    Add-DiffInventory -Segment "staged" -GitArguments @("diff", "--cached", "--name-status", "-z", "--find-renames", "--")
+    Add-DiffInventory -Segment "staged" -GitArguments @("diff", "--cached", "--name-status", "-z", "--find-renames", "--ignore-submodules=none", "--")
     Add-TargetSegment -Name "unstaged" -From "index" -To "worktree"
-    Add-DiffInventory -Segment "unstaged" -GitArguments @("diff", "--name-status", "-z", "--find-renames", "--")
+    Add-DiffInventory -Segment "unstaged" -GitArguments @("diff", "--name-status", "-z", "--find-renames", "--ignore-submodules=none", "--")
     Add-TargetSegment -Name "untracked" -From "none" -To "worktree"
     Add-UntrackedInventory
 }
@@ -372,13 +448,13 @@ switch ($Selector) {
         $BaseRef = $base.Ref
         $BaseSha = $base.Sha
         $MergeBaseSha = $base.MergeBase
-        $baseBranchName = ($BaseRef -replace '^refs/(heads|remotes)/', '').Split('/')[-1]
-        if ($CurrentBranch -and $CurrentBranch -eq $baseBranchName) {
+        $baseBranchName = Get-BaseBranchName -Ref $base.FullRef
+        if ($CurrentBranch -and $CurrentBranch -ceq $baseBranchName) {
             Add-UncommittedSegments
         } else {
             Add-TargetSegment -Name "committed" -From $MergeBaseSha -To $HeadSha
             Add-DiffInventory -Segment "committed" `
-                -GitArguments @("diff", "--name-status", "-z", "--find-renames", $MergeBaseSha, $HeadSha, "--")
+                -GitArguments @("diff", "--name-status", "-z", "--find-renames", "--ignore-submodules=none", $MergeBaseSha, $HeadSha, "--")
             Add-UncommittedSegments
             $CompleteFeature = $true
         }
@@ -390,7 +466,7 @@ switch ($Selector) {
         $MergeBaseSha = $base.MergeBase
         Add-TargetSegment -Name "committed" -From $MergeBaseSha -To $HeadSha
         Add-DiffInventory -Segment "committed" `
-            -GitArguments @("diff", "--name-status", "-z", "--find-renames", $MergeBaseSha, $HeadSha, "--")
+            -GitArguments @("diff", "--name-status", "-z", "--find-renames", "--ignore-submodules=none", $MergeBaseSha, $HeadSha, "--")
         $CompleteFeature = -not (Test-HasUncommittedWork)
     }
     "uncommitted" {
@@ -403,6 +479,9 @@ switch ($Selector) {
                 -Hint "Pass an existing commit SHA or ref."
         }
         $parentsResult = Invoke-GitRaw -Arguments @("rev-list", "--parents", "-n", "1", $CommitSha)
+        if ($parentsResult.ExitCode -ne 0) {
+            Exit-ReviewError -Code "inventory_failed" -Message "Cannot read selected commit parents." -Hint "Check repository integrity."
+        }
         $parts = @($parentsResult.StdOut.Trim() -split '\s+' | Where-Object { $_ })
         $parentCount = $parts.Count - 1
         if ($parentCount -eq 0) {
@@ -411,12 +490,19 @@ switch ($Selector) {
                     -Hint "Remove --parent for a root commit."
             }
             $emptyTree = Invoke-GitRaw -Arguments @("hash-object", "-t", "tree", "--stdin") -InputText ""
+            if ($emptyTree.ExitCode -ne 0) {
+                Exit-ReviewError -Code "inventory_failed" -Message "Cannot resolve empty tree." -Hint "Check repository integrity."
+            }
             $ParentSha = $emptyTree.StdOut.Trim()
             $ParentNumber = 0
             Add-TargetSegment -Name "commit" -From $ParentSha -To $CommitSha
             Add-DiffInventory -Segment "commit" `
-                -GitArguments @("diff-tree", "--root", "--no-commit-id", "-r", "--name-status", "-z", "--find-renames", $CommitSha, "--")
+                -GitArguments @("diff-tree", "--root", "--no-commit-id", "-r", "--name-status", "-z", "--find-renames", "--ignore-submodules=none", $CommitSha, "--")
         } else {
+            if ($ParentOverride -and ($ParentOverride.Length -gt ([string] $parentCount).Length -or
+                [decimal] $ParentOverride -gt $parentCount)) {
+                Exit-ReviewError -Code "invalid_parent" -Message "Commit has no parent $ParentOverride." -Hint "Choose an available parent index."
+            }
             $ParentNumber = if ($ParentOverride) { [int] $ParentOverride } else { 1 }
             if ($ParentNumber -gt $parentCount) {
                 Exit-ReviewError -Code "invalid_parent" -Message "Commit has no parent $ParentNumber." `
@@ -425,7 +511,7 @@ switch ($Selector) {
             $ParentSha = $parts[$ParentNumber]
             Add-TargetSegment -Name "commit" -From $ParentSha -To $CommitSha
             Add-DiffInventory -Segment "commit" `
-                -GitArguments @("diff", "--name-status", "-z", "--find-renames", $ParentSha, $CommitSha, "--")
+                -GitArguments @("diff", "--name-status", "-z", "--find-renames", "--ignore-submodules=none", $ParentSha, $CommitSha, "--")
         }
     }
 }
@@ -447,24 +533,51 @@ function Test-BinaryFile {
 
 foreach ($path in $InventoryOrder) {
     $entry = $Inventory[$path]
-    $modeResult = Invoke-GitRaw -Arguments @("ls-files", "-s", "--", $path)
-    if ($modeResult.ExitCode -eq 0 -and $modeResult.StdOut -match '^(\d+)\s') {
-        $entry.object_mode = $Matches[1]
-    }
-    $fullPath = Join-Path $RepoRoot ($path -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-    if ($entry.object_mode -eq "160000") {
-        $entry.kind = "submodule"
-    } elseif ($entry.object_mode -eq "120000") {
-        $entry.kind = "symlink"
-    } elseif ($entry.status -eq "D" -and -not (Test-Path -LiteralPath $fullPath)) {
-        $entry.kind = "missing"
-    } elseif (Test-Path -LiteralPath $fullPath -PathType Leaf) {
-        $item = Get-Item -LiteralPath $fullPath -Force
-        if ($item.LinkType) {
-            $entry.kind = "symlink"
-        } elseif (Test-BinaryFile -Path $fullPath) {
-            $entry.kind = "binary"
+    if ($Selector -in @("commit", "committed")) {
+        $selectedRef = if ($Selector -eq "commit") { $CommitSha } else { $HeadSha }
+        if ($entry.status -eq "D") {
+            $selectedRef = if ($Selector -eq "commit") { $ParentSha } else { $MergeBaseSha }
         }
+        $metadata = Invoke-GitRaw -Arguments @("--literal-pathspecs", "ls-tree", $selectedRef, "--", $path)
+        if ($metadata.ExitCode -ne 0 -or $metadata.StdOut -notmatch '^(\d+)\s+\S+\s+([0-9a-f]+)\t') {
+            Exit-ReviewError -Code "inventory_failed" -Message "Cannot read selected object metadata." -Hint "Check selected ref and repository integrity."
+        }
+        $entry.object_mode = $Matches[1]
+        $objectSha = $Matches[2]
+        if ($entry.object_mode -eq "160000") { $entry.kind = "submodule" }
+        elseif ($entry.object_mode -eq "120000") { $entry.kind = "symlink" }
+        else {
+            $blob = Invoke-GitRaw -Arguments @("cat-file", "blob", $objectSha) -BinaryOutput
+            if ($blob.ExitCode -ne 0) {
+                Exit-ReviewError -Code "inventory_failed" -Message "Cannot read selected blob." -Hint "Check repository integrity."
+            }
+            if ($blob.Bytes -contains 0) { $entry.kind = "binary" }
+        }
+    } else {
+        $modeResult = Invoke-GitRaw -Arguments @("--literal-pathspecs", "ls-files", "-s", "--", $path)
+        if ($modeResult.ExitCode -ne 0) {
+            Exit-ReviewError -Code "inventory_failed" -Message "Cannot read index metadata." -Hint "Check index integrity."
+        }
+        if ($modeResult.StdOut -match '^(\d+)\s') { $entry.object_mode = $Matches[1] }
+        $fullPath = Join-Path $RepoRoot $path
+        $item = Get-Item -LiteralPath $fullPath -Force -ErrorAction SilentlyContinue
+        if ($null -ne $item -and $item.LinkType) { $entry.kind = "symlink" }
+        elseif ($entry.object_mode -eq "160000" -and $null -ne $item -and $item.PSIsContainer) {
+            $entry.kind = "submodule"
+        }
+        elseif ($entry.object_mode -eq "160000" -and $null -eq $item) {
+            # An uninitialized or deleted gitlink has no current material to inspect.
+            $entry.kind = "submodule"
+        }
+        elseif ($entry.status -eq "D" -and $null -eq $item) { $entry.kind = "missing" }
+        elseif (Test-Path -LiteralPath $fullPath -PathType Leaf) {
+            try {
+                if (Test-BinaryFile -Path $fullPath) { $entry.kind = "binary" }
+            } catch {
+                Exit-ReviewError -Code "inventory_failed" -Message "Cannot read selected worktree file." -Hint "Check file access."
+            }
+        }
+        elseif ($entry.object_mode -eq "160000") { $entry.kind = "submodule" }
     }
 }
 

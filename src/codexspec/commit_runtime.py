@@ -170,7 +170,12 @@ def snapshot(repository: Path, *, use_caller_index: bool = True) -> dict[str, An
         else Path(git.run(repository, "rev-parse", "--path-format=absolute", "--git-path", "index").stdout.strip())
     )
     merge_heads = _merge_heads(repository, git)
-    empty = git.run(repository, "diff", "--cached", "--quiet", check=False, index_file=index).returncode == 0
+    difference = git.run(
+        repository, "diff", "--cached", "--quiet", "--ignore-submodules=none", check=False, index_file=index
+    )
+    if difference.returncode not in (0, 1):
+        raise AutomationError("git_command_failed", difference.stderr.strip() or "cannot read staged changes")
+    empty = difference.returncode == 0
     if empty and not merge_heads:
         raise AutomationError("empty_staged_changes")
     result: dict[str, Any] = {
@@ -688,7 +693,9 @@ def _distill_prepare(repository: Path, git: GitRunner, body: Any) -> dict[str, A
     git.run(repository, "--literal-pathspecs", "add", "-A", "--", *sorted(changed), index_file=index)
     tree = git.run(repository, "write-tree", index_file=index).stdout.strip()
     actual_paths = set(
-        git.run(repository, "diff", "--no-renames", "--name-only", "-z", record["head"], tree).stdout.split("\0")
+        git.run(
+            repository, "diff", "--no-renames", "--name-only", "-z", "--ignore-submodules=none", record["head"], tree
+        ).stdout.split("\0")
     ) - {""}
     if actual_paths - set(changed):
         raise AutomationError("invalid_distill_path", "prepared tree changes unowned paths")

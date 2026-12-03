@@ -1387,6 +1387,8 @@ def init(
                 for script_file in bash_scripts.glob("*.sh"):
                     dest_file = codexspec_dir / "scripts" / script_file.name
                     dest_file.write_bytes(script_file.read_bytes())
+                    if script_file.name in {"create-new-feature.sh", "check-prerequisites.sh", "review-context.sh"}:
+                        dest_file.chmod(dest_file.stat().st_mode | 0o111)
                     console.print(f"[green]Copied script:[/green] {script_file.name}")
             else:
                 console.print("[yellow]Warning: Bash scripts directory not found[/yellow]")

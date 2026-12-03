@@ -161,6 +161,14 @@ if ($setting.enabled) {
 }
 
 $specsDir = Join-Path $repoRoot '.codexspec/specs'
+# Refuse redirected storage before allocating an identity.
+foreach ($storage in @((Join-Path $repoRoot '.codexspec'), $specsDir)) {
+    $item = Get-Item -LiteralPath $storage -Force -ErrorAction SilentlyContinue
+    if ($null -ne $item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        Write-Error "Linked feature storage is not permitted: $storage"
+        exit 1
+    }
+}
 New-Item -ItemType Directory -Path $specsDir -Force | Out-Null
 
 $timestamp = Get-Date -Format 'yyyy-MMdd-HHmm'
@@ -186,22 +194,49 @@ if ($branchName.Length -gt $maxBranchLength) {
     }
 }
 
+$featureDir = Join-Path $specsDir $branchName
+if (Test-Path -LiteralPath $featureDir) {
+    Write-Error "Feature directory already exists: $featureDir"
+    exit 1
+}
 if ($hasGit) {
-    try {
-        git checkout -b $branchName | Out-Null
-    } catch {
-        if (-not $Json) {
-            Write-Warning "Failed to create git branch: $branchName"
-        }
+    & git show-ref --verify --quiet "refs/heads/$branchName"
+    $branchResult = $LASTEXITCODE
+    if ($branchResult -eq 0) {
+        Write-Error "Feature branch already exists: $branchName"
+        exit 1
     }
-} else {
-    if (-not $Json) {
-        Write-Warning "[codexspec] Warning: Git repository not detected; skipped branch creation for $branchName"
+    if ($branchResult -ne 1) {
+        Write-Error "Cannot inspect feature branch: $branchName"
+        exit 1
     }
 }
-
-$featureDir = Join-Path $specsDir $branchName
-New-Item -ItemType Directory -Path $featureDir -Force | Out-Null
+# New-Item alone checks existence before idempotent Directory.CreateDirectory.
+# A CreateNew marker reserves the name across concurrent script invocations.
+# The ASCII branch name is at most 244 bytes; keep this component below 255.
+$reservationPath = Join-Path $specsDir ".creation-$branchName"
+$reservation = [IO.File]::Open($reservationPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+try {
+    if (Test-Path -LiteralPath $featureDir) {
+        Write-Error "Feature directory already exists: $featureDir"
+        exit 1
+    }
+    New-Item -ItemType Directory -Path $featureDir -ErrorAction Stop | Out-Null
+} finally {
+    $reservation.Dispose()
+    [IO.File]::Delete($reservationPath)
+}
+if ($hasGit) {
+    & git checkout -b $branchName | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        # Delete only our own empty directory; never recurse into caller content.
+        [IO.Directory]::Delete($featureDir, $false)
+        Write-Error "Feature branch creation failed; requirements were not written."
+        exit 1
+    }
+} elseif (-not $Json) {
+    Write-Warning "Git repository not detected; skipped branch creation for $branchName"
+}
 
 $template = Join-Path $repoRoot '.codexspec/templates/docs/requirements-template.md'
 $requirementsFile = Join-Path $featureDir 'requirements.md'

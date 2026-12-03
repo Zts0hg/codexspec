@@ -214,7 +214,7 @@ the CLI used by blueprint, auto-dev, or worktree routing.
    equals HEAD: skip semantic generation in steps 2–3 and retain that message unchanged. Preview
    returns that default text; execution sends `message: null` with the exact snapshot.
    Non-merge empty staging remains an error.
-2. Run `git diff --staged --name-status` and `git diff --staged` against that same
+2. Run `git diff --staged --ignore-submodules=none --name-status` and `git diff --staged --ignore-submodules=none` against that same
    index. The staged diff is the only authoritative input for semantic claims.
    Do not infer intent from earlier conversation or describe unstaged changes.
    For a merge, these are changes integrated relative to the current HEAD. Do not

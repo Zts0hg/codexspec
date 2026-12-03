@@ -94,6 +94,32 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
+      - name: Verify native Windows junction protection
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not $IsWindows) { throw 'Native Windows is required' }
+          $PSVersionTable
+          python --version
+          git --version
+          git rev-parse HEAD
+          python -m pytest -vv -rA 'tests/scripts/powershell/test_create_new_feature.py::test_exclusive_creation_and_native_failure[junction-parent]' 'tests/test_runtime_reliability_worktrees.py::test_native_windows_delegated_junction_denies_writes' --junitxml=test-results/windows-native/junction.xml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          [xml]$report = Get-Content -Raw test-results/windows-native/junction.xml
+          $cases = @($report.SelectNodes('//testcase'))
+          $unsuccessful = @($report.SelectNodes('//testcase/skipped | //testcase/failure | //testcase/error'))
+          if ($cases.Count -ne 3 -or $unsuccessful.Count -ne 0) {
+            throw 'All three required Windows junction cases must execute and pass; skips are not accepted'
+          }
+
+      - name: Upload native Windows test report
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-native-python-${{ matrix.python-version }}
+          path: test-results/windows-native/
+          if-no-files-found: error
+
       - name: Run tests with coverage
         run: pytest --cov=codexspec --cov-report=xml --cov-report=term-missing
 

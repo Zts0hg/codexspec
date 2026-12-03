@@ -72,10 +72,41 @@ log_info "Creating feature: $FEATURE_NAME"
 log_info "Feature ID: $FEATURE_ID"
 log_info "Branch name: $BRANCH_NAME"
 
-# Create feature directory
+# Reserve a new identity before touching any authoritative document.
 SPECS_DIR=$(get_specs_dir)
 FEATURE_DIR="$SPECS_DIR/$BRANCH_NAME"
-mkdir -p "$FEATURE_DIR"
+if [ -L ".codexspec" ] || [ -L "$SPECS_DIR" ]; then
+    log_error "Linked feature storage is not permitted."
+    exit 1
+fi
+HAS_GIT=false
+if command_exists git && git rev-parse --git-dir >/dev/null 2>&1; then
+    HAS_GIT=true
+    if git show-ref --verify --quiet "refs/heads/$BRANCH_NAME"; then
+        log_error "Feature identity already exists: $BRANCH_NAME"
+        exit 1
+    else
+        RESULT=$?
+        if [ "$RESULT" -ne 1 ]; then
+            log_error "Cannot inspect the feature branch identity."
+            exit 1
+        fi
+    fi
+fi
+mkdir -p "$SPECS_DIR"
+if ! mkdir "$FEATURE_DIR"; then
+    log_error "Cannot reserve a new feature identity: $BRANCH_NAME"
+    exit 1
+fi
+if [ "$HAS_GIT" = true ]; then
+    if ! git checkout -b "$BRANCH_NAME"; then
+        # Only the empty directory reserved by this invocation may be removed.
+        rmdir "$FEATURE_DIR" 2>/dev/null || true
+        log_error "Feature branch creation failed; requirements were not written."
+        exit 1
+    fi
+    log_success "Created git branch: $BRANCH_NAME"
+fi
 log_success "Created feature directory: $FEATURE_DIR"
 
 # Create the authoritative requirements record. spec.md is generated later.
@@ -135,14 +166,6 @@ EOF
 fi
 
 log_success "Created requirements record: $REQUIREMENTS_FILE"
-
-# Create git branch if git is available
-if command_exists git && git rev-parse --git-dir >/dev/null 2>&1; then
-    git checkout -b "$BRANCH_NAME" 2>/dev/null || {
-        log_warning "Could not create git branch. It may already exist."
-    }
-    log_success "Created git branch: $BRANCH_NAME"
-fi
 
 log_success "Feature created successfully!"
 echo ""

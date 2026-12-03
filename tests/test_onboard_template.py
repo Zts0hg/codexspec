@@ -179,7 +179,7 @@ def test_onboard_prerequisite_and_scaffold() -> None:
     """S1.13 (REQ-015); scaffold matches init's six categories, not the stale four."""
     content = read_command("onboard")
     assert "codexspec init" in content
-    assert "six category directories" in content
+    assert "canonical scaffold" in content
     # the scaffold-prerequisite line must name the two new categories so its
     # rebuild matches init and leaves no dangling pointer-block reference
     assert "strategies,runbooks" in content
@@ -193,7 +193,10 @@ def test_onboard_read_only_code_write_only_profile() -> None:
     content = read_command("onboard")
     assert "read-only on the codebase" in content
     assert "write-only to `.codexspec/profile/`" in content
-    assert "never modifies source, tests, git state, or the constitution" in content
+    assert "never edits source, tests, or the constitution" in content
+    assert "never stages or commits profile records" in content
+    assert "workflow.worktrees: false" in content
+    assert "Never initialize Git, disable isolation" in content
 
 
 # --- S1.15 standalone, no auto-next, no auto-distill ---
