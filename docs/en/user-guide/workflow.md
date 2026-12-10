@@ -32,6 +32,20 @@ Replace `<feature-dir>` with the feature directory returned during discovery.
 Continue in its worktree or pass its explicit path; this retains the same feature
 identity across commands and sessions.
 
+Implementation also maintains two files in the feature directory:
+`implementation.md` records significant work, verified repairs and actual checks;
+`review-code.md` preserves each formal review round and its verdict. Records
+accumulate throughout the same feature, with current status at the top. Resuming
+continues unfinished work without resetting history or repeating completed tasks.
+Round/finding links connect problems, repairs and later verification.
+
+A code-review PASS and complete delivery are distinct. The implementation workflow
+separately validates record completeness, links and fidelity to actual reports;
+missing records still prevent complete delivery. These two process records are
+withheld from fresh code reviewers to avoid carrying earlier conclusions into a
+new review. Every other selected file remains in scope. Publishing only genuine
+review results does not require another code review when other evidence is unchanged.
+
 <a id="specify-clarify-and-analyze"></a>
 
 ### specify, clarify, and analyze

@@ -833,12 +833,16 @@ def test_implement_tasks_falls_back_on_the_incremental_baseline_gap() -> None:
     assert "is a valid complete round" in loop
 
 
-def test_implement_tasks_ledger_has_a_per_run_lifecycle() -> None:
-    """Review round 5 SF-002: a new run never inherits an earlier run's ledger."""
+def test_implement_tasks_ledger_distinguishes_resumption_from_a_new_loop() -> None:
+    """Resume unfinished work without importing correctness claims into a new loop."""
     loop = _review_loop()
-    assert "Each run of this command starts a new ledger" in loop
-    assert "never inherits rounds, findings, refutations, or root-cause classes from an earlier run" in loop
-    assert "only to continue the same run" in loop
+    assert "Reuse a valid ledger to continue the same" in loop
+    assert "unfinished review loop after interruption" in loop
+    assert "A genuinely new review loop starts new" in loop
+    assert "runtime state and must not inherit prior correctness claims" in loop
+    assert "a new runtime ledger never resets its round IDs" in loop
+    assert "If runtime state is missing or incompatible" in loop
+    assert "use a fresh complete" in loop
 
 
 @pytest.mark.parametrize(

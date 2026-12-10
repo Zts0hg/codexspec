@@ -329,6 +329,23 @@ Also togglable via `/codexspec:config` or `codexspec config --auto-distill on|of
 
 **Implementation**: Edit `internal/command_templates/sources/{review-code,implement-tasks,debug,config}.md`, render with `uv run python internal/command_template_fragments.py --write`, regenerate the tracked `.claude/commands/codexspec/` and `.agents/skills/` copies, and confirm `--check-distribution`. The `review-code` `argument-hint` is localized in `templates/translations/*.json`. The config helpers live in `src/codexspec/__init__.py` and write through the shared surgical writer `write_config_scalar` in `src/codexspec/worktrees.py` (also used by `workflow.worktrees`).
 
+### Continuous Implementation Records
+
+`implement-tasks` maintains feature-local `implementation.md` and `review-code.md`
+as continuous human history, with current status at the top and linked implementation,
+repair and review evidence. A new command invocation resumes unfinished work; it does
+not reset human round IDs or replay completed tasks. Runtime cache state remains
+separate. Source instructions and the two `templates/docs/` record templates define
+writing, adoption, continuity and delivery checks.
+
+Only the resolved feature's two actual process records are withheld from fresh
+primary/specialist review input. `templates/review-code/change-review.md` defines
+full-inventory accounting, the domain-separated non-record evidence projection and
+no-leak search/diff/mirror handling. The implementation caller validates record
+fidelity/links/completeness and checks the non-record state after publication.
+Code PASS alone does not complete delivery or auto-dev; records must also be complete.
+The resolver and schema-v3 envelope are unchanged. Regenerate host entries normally.
+
 ### Applicable Review Standards and Maintenance
 
 The shipped `review-code` entry coordinates separately loaded runtime standards. Author shared/mode rules and checklists in `templates/review-code/`; `init` copies them to `.codexspec/review-code/` once for both hosts. The default gate and whole-code quality assessment share applicability and evidence discipline; their completion/reporting policies remain separate. The index stays lightweight, dimensions contain general checks, and each language/framework has one initial file with topic sections. Do not flatten these resources back into command fragments or split every topic into a file.

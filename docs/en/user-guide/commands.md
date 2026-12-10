@@ -439,6 +439,20 @@ After writing tasks, run `review-tasks`. A `PASS` or `PASS_WITH_WARNINGS` trigge
 
 Execute tasks, verify outcomes, review and repair.
 
+Implementation also maintains two files in the feature directory:
+`implementation.md` records significant work, verified repairs and actual checks;
+`review-code.md` preserves each formal review round and its verdict. Records
+accumulate throughout the same feature, with current status at the top. Resuming
+continues unfinished work without resetting history or repeating completed tasks.
+Round/finding links connect problems, repairs and later verification.
+
+A code-review PASS and complete delivery are distinct. The implementation workflow
+separately validates record completeness, links and fidelity to actual reports;
+missing records still prevent complete delivery. These two process records are
+withheld from fresh code reviewers to avoid carrying earlier conclusions into a
+new review. Every other selected file remains in scope. Publishing only genuine
+review results does not require another code review when other evidence is unchanged.
+
 ```text
 /codexspec:implement-tasks <feature-dir>
 ```
@@ -1198,7 +1212,7 @@ Every defect-gate form also accepts `--decided-by reviewer|ask`, which overrides
 
 The gate inventories every selected artifact, assesses applicable requirements, and runs five passes in order: Scope, System Contract, Behavior, Risk, and Verification. It records source-backed cross-module contracts and semantic review partitions, and every validated repeatable root cause triggers a bounded search for related occurrences before the round finishes. The six report sections are followed by one machine-readable `<review-code-result>` envelope using `schema_version: "3"`. The envelope carries target identity, coverage, and objective post-repair obligations; the caller retains those neutral obligations for a fresh complete review without passing repair reasoning or prior correctness conclusions. The verdict is exactly `PASS`, `FAIL`, or `INCONCLUSIVE`: every P0-P3 finding produces `FAIL`, while missing mandatory evidence or incomplete coverage produces `INCONCLUSIVE`.
 
-**Incremental rounds.** After a repair, `--incremental-from <fingerprint>` re-reviews only what changed since that earlier result: the changed files, the review partitions and contracts they touch, and the carried-over obligations. Coverage of unchanged, unaffected files is reused, and the reviewer may still report any defect it finds elsewhere. An incremental `PASS` never completes a feature: `implement-tasks` runs a complete review first, incremental reviews after each repair, and one fresh complete review as the final acceptance. Review records are written outside the repository, under your user cache directory (`~/.cache/codexspec/review/` or `%LOCALAPPDATA%\codexspec\review\`); only the report and the envelope appear in the conversation.
+**Incremental rounds.** After a repair, `--incremental-from <fingerprint>` re-reviews only what changed since that earlier result: the changed files, the review partitions and contracts they touch, and the carried-over obligations. Coverage of unchanged, unaffected files is reused, and the reviewer may still report any defect it finds elsewhere. An incremental `PASS` never completes a feature: `implement-tasks` runs a complete review first, incremental reviews after each repair, and one fresh complete review as the final acceptance. Review records are written outside the repository, under your user cache directory (`~/.cache/codexspec/review/` or `%LOCALAPPDATA%\codexspec\review\`); the report and envelope also appear in the conversation. During implementation, the caller preserves a human archive in the feature's `review-code.md` and treatment in `implementation.md`; these are separate from the external runtime cache.
 
 **Decision mode.** `review.decided_by` in `.codexspec/config.yml` decides who rules on a finding whose trigger lies outside the project's real operating context, such as an input the project never receives. With the default `reviewer`, the review behaves exactly as before. With `ask`, the review reports such an item as a pending scenario decision instead of failing on it, and `implement-tasks` asks you once: fix it, or accept that the scenario is out of scope. Your answer is recorded in `requirements.md` as a confirmed `CON` or `OUT` entry, so later rounds do not raise it again.
 

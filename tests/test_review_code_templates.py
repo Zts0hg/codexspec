@@ -489,7 +489,7 @@ def test_target_fingerprint_is_deterministic_complete_and_read_only() -> None:
     protocol = section(body, "## Defect-Gate Review Protocol", "## Audit Mode")
 
     assert "exact validated resolver manifest" in protocol
-    assert "exact raw selected evidence" in protocol
+    assert "exact retained raw selected evidence" in protocol
     assert "deterministic" in protocol and "byte-preserving" in protocol
     for evidence in [
         "committed",

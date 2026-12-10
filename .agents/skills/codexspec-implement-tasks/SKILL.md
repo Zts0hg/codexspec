@@ -172,6 +172,74 @@ discussion cannot be verified.
 
 You are an **autonomous implementation agent**. Your responsibility is to execute all tasks in the task list systematically until completion.
 
+## Continuous Feature Records
+
+After resolving the feature and checking authoritative inputs, read existing
+implementation.md and review-code.md before appending. Use the installed
+implementation-template.md and review-code-template.md under
+.codexspec/templates/docs/ for missing files; in a plugin-only invocation use
+host-resolved ${CLAUDE_PLUGIN_ROOT}/templates/docs/ when available. If templates
+are unavailable, follow this section's complete content contract, never discard
+existing records or write outside the resolved feature directory.
+
+These are human process records, not the external review runtime ledger. Keep one
+continuous feature history. Do not group history by command invocation. Do not
+repeat completed implementation solely because the command is invoked again:
+reconcile task progress with current code and verified evidence, then resume
+unfinished work. New requirements, defects or changed code may require targeted
+work and re-verification. Retain the highest existing round and event identifiers;
+continue from them without renumbering or duplicating an already recorded event.
+Disclose missing pre-adoption or interrupted history; no bulk backfill is required.
+Never invent findings, attempts, verification or verdicts.
+
+Keep current delivery status and attributed review/verification summaries at the
+top of implementation.md. Keep latest review round, complete/incremental scope,
+reviewed code state and actual verdict at the top of review-code.md. Until a
+review occurs, say not performed; do not populate a guessed PASS. Later changes
+make an older result historical, not proof of current acceptance.
+
+Record initial implementation and subsequent repair batches chronologically.
+Initial work may use existing task groups; optional task/feature indexes contain
+links rather than duplicate evidence. Repair batches and review rounds are not
+one-to-one. Identify a problem by round plus original finding ID, not the local
+finding ID alone. Independently verify repeated-problem relationships before
+linking later IDs to the original; distinguish newly discovered problems and
+attribute a regression to a repair only with evidence.
+
+Use unique stable ASCII anchors and relative Markdown links between source
+round/finding, implementation treatment and later re-review. Keep problem summary,
+action and outcome readable in implementation.md. A formal report may carry
+separate archival navigation outside its preserved report body; do not edit the
+reviewer's conclusion to add a response or retroactively change FAIL to PASS.
+
+Persist significant events as they happen:
+
+- initial work and important deviations: affected tasks, actual changes,
+  technical basis and authoritative decision links;
+- each review attempt: continuous round identity, scope, code-state identity,
+  actual report and validated result/maintenance evidence; retain unavailable,
+  interrupted or malformed attempts as such, without fabricating a formal verdict;
+- each treatment: source problem, independent verification, actual repair,
+  significant failed repairs, actual verification and outcomes, refutation evidence,
+  maintenance dispositions, pending decisions and later re-review links;
+- verification milestones and stops: actual commands/checks, covered scenarios,
+  skips/unavailable checks and reasons, remaining work and recovery context.
+
+Archive the human report and validated result evidence in review-code.md so key
+facts do not depend on a local cache. Heading nesting may be adapted for Markdown,
+but preserve the report's facts and verdict; retain the exact validated JSON
+result and maintenance companion in fenced blocks when available. Validate the
+current invocation's returned blocks before archiving; never parse the accumulating
+multi-round document as if it were a single fresh result. Do not use an old archive
+as a substitute for fresh code-review evidence.
+
+Keep requirement/design changes in their owning artifacts and reference them.
+Continue task checkboxes in tasks.md and link existing issues.md for detailed
+blockers. Do not copy the architecture, complete task list or every command/edit.
+If records are unreadable, redirected or inconsistent, do not overwrite them to
+restart; preserve available evidence, report the specific gap and keep delivery
+incomplete. Obey the workspace path/link checks on every write.
+
 ## Instructions
 
 ### 1. Prerequisites
@@ -214,7 +282,7 @@ For **each task**, determine the workflow based on task type:
 
 5. **Mark Complete**
    - Update `tasks.md`: change `[ ]` to `[x]`
-   - Record any important notes or decisions
+   - Record important notes or decisions and the event evidence in implementation.md
    - Continue to next task (respect dependencies)
 
 #### Non-Testable Tasks (docs, config, assets)
@@ -296,7 +364,10 @@ staged, unstaged, and untracked non-ignored changes. Never pass `--decided-by`:
 Do not filter by extension or artifact class. Source, tests, documentation and
 configuration, schemas, scripts, workflows, dependency files, generated
 artifacts, renames, deletions, binaries, and CodexSpec artifacts all remain in
-scope. An empty Git target does not skip confirmed-obligation assessment.
+scope. The only exception to fresh reviewer input is the current feature's two
+process records under the review protocol's Process Record Boundary: retain their
+inventory descriptors and validate delivery separately in 7.7. An empty Git target
+does not skip confirmed-obligation assessment.
 
 #### 7.2 Validate the Result Before Acting
 
@@ -531,11 +602,15 @@ sessions and context compaction. It holds the round list (fingerprint,
 findings with their `root_cause_class`, retained follow-up obligations, and
 pending scenario decisions, the maintenance policy, suggestion dispositions and separately retained unfinished maintenance obligations. A `root_cause_class` is a short, normalized cause
 statement that this implementer assigns from the reviewer's root-cause
-description and its own 7.3 verification. Each run of this command starts a new ledger
-for the feature, replacing any earlier one, so a run never inherits rounds, findings,
-refutations, or root-cause classes from an earlier run; read an existing ledger only
-to continue the same run (for example after a 7.3c question or context compaction).
-Do not create repository-local review-state files.
+description and its own 7.3 verification. Reuse a valid ledger to continue the same
+unfinished review loop after interruption. A genuinely new review loop starts new
+runtime state and must not inherit prior correctness claims. Preserve the human
+feature history independently: a new runtime ledger never resets its round IDs or
+replays completed tasks. If runtime state is missing or incompatible, re-establish
+obligations from authoritative inputs and current evidence, use a fresh complete
+review, and disclose the gap; do not infer success or drop unfinished work from
+archive claims. Do not create repository-local runtime review-state files; the two
+human process records are the explicit separate archival outputs.
 
 Continue while substantive progress occurs: verified defects or substantiated enabled incremental maintenance are repaired, or a fresh review identifies new actionable work that can be verified. Stop once applicable current obligations are complete; do not invent future requirements or unrelated cleanup. Maintain
 stable finding identities and per-round records so these exact guards can be
@@ -563,7 +638,8 @@ review (`review_scope.kind: complete`) with no pending scenario decision, with c
 searches, received follow-up verification, and deterministic verification;
 isolated required reviewer topology; zero P0-P3 counts; no open or unresolved
 follow-up; no blocking coverage gaps; no uncovered enumerated test scenario
-from `tasks.md` (per 7.3a); completed applicable maintenance assessment and validated companion; no unfinished independently verified maintenance when automatic application is enabled; and a still-green baseline.
+from `tasks.md` (per 7.3a); completed applicable maintenance assessment and validated companion; no unfinished independently verified maintenance when automatic application is enabled; and a still-green baseline. Complete implementation delivery additionally requires
+the Record Delivery Check in 7.7; its failure does not change the code-review verdict.
 
 Any `FAIL`, persistent `INCONCLUSIVE`, unresolved verified defect, repeated
 refuted finding, decision requirement, or no-progress guard is blocking. Preserve
@@ -571,11 +647,44 @@ the report, envelope, reproduction/refutation evidence, attempted repairs, and
 test state. It must not be converted to success by prose, score, elapsed effort,
 or a commit.
 
+#### 7.7 Record Delivery Check
+
+After validating each actual review result, archive it and record its treatment
+under Continuous Feature Records. On completion or a controlled stop, reconcile
+the two current summaries and check:
+
+- all significant events since adoption, attempted rounds and every reported
+  finding/maintenance disposition are present; historical gaps are explicit;
+- source-result fidelity: report facts, verdict, target, scope and validated JSON
+  match the actual returned evidence; earlier conclusions have not been rewritten;
+- unique continuous round/event anchors and no broken links; origin, treatment and
+  later re-review can be followed in both directions;
+- actual verification is tied to the appropriate code state, including skipped or
+  unavailable checks, scenario coverage and unresolved obligations;
+- current delivery status is consistent with remaining work and the final
+  complete code review; no placeholders or invented evidence imply completion.
+
+Before review, freeze and retain the non-record evidence identity defined by the
+review protocol's Process Record Boundary. Compare the same non-record projection
+after publication of the report and summaries. Only genuine process-record updates
+may be accepted without another code review. Any other change requires applicable
+verification and re-review; preserve the old verdict as historical. Never claim
+that result publication itself proves acceptance of changed implementation.
+
+Report delivery_status: complete | incomplete separately from the code verdict.
+A code-review PASS remains that review's result when recording fails; delivery is
+incomplete, with the exact missing evidence or failed check. Fix recording from
+genuine evidence and recheck it rather than inventing a defect verdict. Complete
+delivery requires both the code gate in 7.6 and this record check. Auto-dev must
+receive both results; a code-review PASS alone cannot authorize feature completion.
+
 ### 8. Auto-Dev Delegation
 
 When the invocation context explicitly contains `CODEXSPEC_AUTO_DEV_DELEGATION`, execute the full
 implementation, verification, scenario self-check, and final code-review gate normally. Return the
-terminal PASS/FAIL/INCONCLUSIVE result and evidence to `auto-dev` exactly once. Auto-dev owns any
+terminal PASS/FAIL/INCONCLUSIVE result, delivery_status and record-check evidence
+to `auto-dev` exactly once. Include paths to implementation.md and review-code.md;
+only delivery_status: complete permits completion even when the code verdict is PASS. Auto-dev owns any
 later stage or blueprint transition; do not inspect or invoke `workflow.auto_next`. Direct invocations are unchanged.
 
 ### 9. Final Report and Commit
@@ -583,8 +692,10 @@ later stage or blueprint transition; do not inspect or invoke `workflow.auto_nex
 - Report completed tasks, files changed, verification commands and outcomes,
   review rounds, verified repairs, refuted findings, retained and resolved
   follow-up obligations, unresolved evidence, and the final envelope verdict.
-- Report success only under 7.6. Otherwise report `FAIL` or `INCONCLUSIVE` and
-  the exact blocking evidence.
+- Report success only when 7.6 and 7.7 both pass. Always report the actual code
+  verdict and delivery_status separately, with both record paths and exact blocking
+  evidence. A record-only failure with code PASS is incomplete delivery, not a
+  fabricated code FAIL or INCONCLUSIVE.
 - Commits remain outside verdict logic. If the surrounding workflow calls for
   a commit, create it only after the applicable checks are green; a commit must
   never alter, replace, or imply the review verdict. Generate its full message
