@@ -1,0 +1,404 @@
+"""Closed marketplace-source proof: real Git and adverse Actions evidence."""
+
+import copy
+import http.client
+import json
+from pathlib import Path
+
+import pytest
+
+from internal import ci_policy as policy
+from tests.automation_test_support import git, make_repo
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def commit(repo):
+    git(repo, "add", "-A")
+    git(repo, "commit", "-m", "test: fixture")
+    return git(repo, "rev-parse", "HEAD").stdout.strip()
+
+
+@pytest.fixture
+def release_repo(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    files = [
+        "pyproject.toml",
+        "src/codexspec/__init__.py",
+        "src/codexspec/commit_runtime.py",
+        ".claude-plugin/marketplace.json",
+        ".github/workflows/ci.yml",
+    ]
+    for directory in (
+        "templates/commands",
+        "templates/review-code",
+        ".claude/commands/codexspec",
+        "scripts/bash",
+        "scripts/powershell",
+    ):
+        files.extend(str(p.relative_to(ROOT)) for p in (ROOT / directory).rglob("*") if p.is_file())
+    for name in files:
+        target = repo / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((ROOT / name).read_bytes())
+    data = json.loads((repo / policy.MARKETPLACE).read_text())
+    version = data["plugins"][0]["version"]
+    data["plugins"][0]["source"]["ref"] = "v0.7.0"
+    data["plugins"][0]["version"] = "0.7.0"
+    (repo / policy.MARKETPLACE).write_text(json.dumps(data))
+    base = commit(repo)
+    git(repo, "tag", "v" + version)
+    data["plugins"][0]["source"]["ref"] = "v" + version
+    data["plugins"][0]["version"] = version
+    (repo / policy.MARKETPLACE).write_text(json.dumps(data))
+    head = commit(repo)
+    return repo, base, head, version
+
+
+def evidence(sha):
+    run = {
+        "id": 123,
+        "html_url": "https://github.com/Zts0hg/codexspec/actions/runs/123",
+        "head_sha": sha,
+        "head_branch": "main",
+        "event": "push",
+        "path": ".github/workflows/ci.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "repository": {"full_name": "Zts0hg/codexspec"},
+        "head_repository": {"full_name": "Zts0hg/codexspec"},
+    }
+    # Freeze actual Actions shape independently of the production obligation map.
+    jobs = json.loads((ROOT / "tests/fixtures/ci-full-success.json").read_text())["jobs"]
+    return run, jobs
+
+
+def client_for(run, jobs):
+    def get(path):
+        if "/jobs?" in path:
+            return {"total_count": len(jobs), "jobs": jobs}
+        return {"total_count": 1, "workflow_runs": [run]}
+
+    return get
+
+
+def test_closed_pointer_update_records_full_source_proof(release_repo):
+    repo, base, head, version = release_repo
+    run, jobs = evidence(base)
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))
+    assert result["mode"] == "marketplace"
+    assert result["proof"]["run_id"] == 123
+    assert result["tag_commit"] == base
+    assert result["tag"] == "v" + version
+    assert policy.validate_reference(repo, head, "Zts0hg/codexspec")["tag_commit"] == base
+
+
+@pytest.mark.parametrize(
+    "path,content",
+    [
+        ("src/code.py", "changed"),
+        ("uv.lock", "changed"),
+        (".github/workflows/ci.yml", "changed"),
+        ("README.md", "changed"),
+    ],
+)
+def test_mixed_changes_cannot_reuse(release_repo, path, content):
+    repo, base, head, _ = release_repo
+    target = repo / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content)
+    head = commit(repo)
+    run, jobs = evidence(base)
+    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("head_sha", "0" * 40),
+        ("event", "pull_request"),
+        ("head_branch", "feature"),
+        ("path", ".github/workflows/other.yml"),
+        ("conclusion", "failure"),
+        ("status", "in_progress"),
+        ("repository", {"full_name": "evil/repo"}),
+        ("head_repository", {"full_name": "evil/repo"}),
+    ],
+)
+def test_untrusted_run_falls_back(release_repo, field, value):
+    repo, base, head, _ = release_repo
+    run, jobs = evidence(base)
+    run[field] = value
+    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+
+
+@pytest.mark.parametrize(
+    "defect",
+    [
+        "missing-job",
+        "failed-job",
+        "cancelled-job",
+        "skipped-test",
+        "missing-native",
+        "missing-native-312",
+        "skipped-build",
+        "duplicate-job",
+        "malformed",
+    ],
+)
+def test_incomplete_full_evidence_falls_back(release_repo, defect):
+    repo, base, head, _ = release_repo
+    run, jobs = evidence(base)
+    if defect == "missing-job":
+        jobs.pop()
+    elif defect == "duplicate-job":
+        jobs.append(copy.deepcopy(jobs[0]))
+    elif defect == "failed-job":
+        jobs[0]["conclusion"] = "failure"
+    elif defect == "cancelled-job":
+        jobs[0]["conclusion"] = "cancelled"
+    elif defect == "malformed":
+        jobs[0]["steps"] = None
+    else:
+        wanted = {
+            "skipped-test": "Run tests with coverage",
+            "missing-native": "Verify native Windows junction protection",
+            "missing-native-312": "Verify native Windows junction protection",
+            "skipped-build": "Build package",
+        }[defect]
+        candidates = jobs
+        if defect.startswith("missing-native"):
+            version = "3.12" if defect.endswith("312") else "3.11"
+            candidates = [job for job in jobs if job["name"] == f"Test (Python {version}, windows-latest)"]
+        step = next(step for job in candidates for step in job["steps"] if step["name"] == wanted)
+        assert step["status"] == "completed" and step["conclusion"] == "success"
+        step["conclusion"] = "skipped"
+    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+
+
+@pytest.mark.parametrize(
+    "payload", ['{"plugins": [], "plugins": []}', '{"plugins": NaN}', '{"plugins": 1e999}', "{", '{"plugins": []}']
+)
+def test_bad_marketplace_blocks_reference(release_repo, payload):
+    repo, base, _, _ = release_repo
+    (repo / policy.MARKETPLACE).write_text(payload)
+    head = commit(repo)
+    with pytest.raises(policy.PolicyError):
+        policy.validate_reference(repo, head, "Zts0hg/codexspec")
+    assert policy.assess(repo, base, head, "Zts0hg/codexspec", lambda _: None)["mode"] == "full"
+
+
+@pytest.mark.parametrize("defect", ["command", "hook", "helper", "resource", "version", "repo", "ref", "tag-moved"])
+def test_reference_contract_rejects_invalid_target(release_repo, defect):
+    repo, base, head, version = release_repo
+    if defect == "tag-moved":
+        git(repo, "tag", "-f", "v" + version, head)
+    else:
+        data = json.loads((repo / policy.MARKETPLACE).read_text())
+        entry = data["plugins"][0]
+        if defect == "command":
+            entry["commands"].append("./.claude/commands/codexspec/release.md")
+        elif defect == "repo":
+            entry["source"]["repo"] = "evil/repo"
+        elif defect == "ref":
+            entry["source"]["ref"] = "main"
+        elif defect == "version":
+            entry["version"] = "999.0.0"
+        else:
+            path = {
+                "hook": ".claude/commands/codexspec/hooks/hooks.json",
+                "helper": ".claude/commands/codexspec/commit-staged-helper.py",
+                "resource": "templates/review-code/index.md",
+            }[defect]
+            git(repo, "rm", path)
+            broken = commit(repo)
+            git(repo, "tag", "-f", "v" + version, broken)
+        (repo / policy.MARKETPLACE).write_text(json.dumps(data))
+        head = (
+            commit(repo)
+            if defect in {"command", "repo", "ref", "version"}
+            else git(repo, "rev-parse", "HEAD").stdout.strip()
+        )
+    with pytest.raises(policy.PolicyError):
+        policy.validate_reference(repo, head, "Zts0hg/codexspec")
+
+
+@pytest.mark.parametrize("error", [OSError, http.client.IncompleteRead, RuntimeError])
+def test_api_unavailable_is_full_not_pass(release_repo, error):
+    repo, base, head, _ = release_repo
+
+    def unavailable(_):
+        raise error(b"API unavailable")
+
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", unavailable)
+    assert result["mode"] == "full" and result["marketplace_changed"]
+
+
+def test_pagination_must_complete():
+    calls = []
+
+    def pages(path):
+        calls.append(path)
+        return {"total_count": 101, "jobs": [{}] * (100 if "page=1&" in path else 1)}
+
+    assert len(policy.pages(pages, "/jobs", "jobs")) == 101
+    assert len(calls) == 2
+    with pytest.raises(policy.PolicyError):
+        policy.pages(lambda _: {"total_count": 2, "jobs": []}, "/jobs", "jobs")
+
+
+@pytest.mark.parametrize("mode", ["full", "marketplace"])
+def test_aggregate_gate_accepts_only_complete_expected_profile(mode):
+    results = {
+        "assess": {"result": "success", "outputs": {"mode": mode, "marketplace_changed": "true"}},
+        "reference": {"result": "success"},
+        **{name: {"result": "success" if mode == "full" else "skipped"} for name in ("lint", "test", "build")},
+        "marketplace": {"result": "success" if mode == "marketplace" else "skipped"},
+    }
+    policy.verify_gate(results)
+    for job in results:
+        for outcome in ("failure", "cancelled", "skipped"):
+            if outcome == results[job]["result"]:
+                continue
+            broken = copy.deepcopy(results)
+            broken[job]["result"] = outcome
+            with pytest.raises(policy.PolicyError):
+                policy.verify_gate(broken)
+    for mode in ("", "unknown"):
+        results["assess"]["outputs"]["mode"] = mode
+        with pytest.raises(policy.PolicyError):
+            policy.verify_gate(results)
+
+
+def test_workflow_retains_platform_native_and_archive_obligations():
+    import yaml
+
+    data = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    jobs = data["jobs"]
+    assert "assess" in jobs and "gate" in jobs and "reference" in jobs and "marketplace" in jobs
+    assert jobs["test"]["strategy"]["matrix"] == {
+        "os": ["ubuntu-latest", "macos-latest", "windows-latest"],
+        "python-version": ["3.11", "3.12"],
+    }
+    steps = {step["name"]: step for step in jobs["test"]["steps"]}
+    assert "-n 2" in steps["Run tests with coverage"]["run"]
+    assert "--junitxml=" in steps["Run tests with coverage"]["run"]
+    assert "--cov=codexspec" in steps["Run tests with coverage"]["run"]
+    assert "cases.Count -ne 3" in steps["Verify native Windows junction protection"]["run"]
+    assert "unsuccessful.Count -ne 0" in steps["Verify native Windows junction protection"]["run"]
+    assert any(step.get("env", {}).get("CODEXSPEC_DIST_DIR") == "dist" for step in jobs["build"]["steps"])
+    assert "pre-commit run --all-files" in next(
+        s["run"] for s in jobs["lint"]["steps"] if s["name"] == "Run pre-commit"
+    )
+    assert jobs["gate"]["if"] == "always()"
+    assert set(jobs["gate"]["needs"]) == {"assess", "reference", "lint", "test", "build", "marketplace"}
+    assert data["concurrency"]["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}"
+    triggers = data.get("on", data.get(True))
+    for event in ("push", "pull_request"):
+        assert "internal/ci_policy.py" in triggers[event]["paths"]
+        assert "uv.lock" in triggers[event]["paths"]
+
+
+@pytest.mark.parametrize("defect", ["source", "mode", "other-field", "json-type", "unmerged", "tag-race"])
+def test_equivalence_requires_all_inputs_and_stable_ancestor(release_repo, defect):
+    repo, base, head, version = release_repo
+    run, jobs = evidence(base)
+    get = client_for(run, jobs)
+    if defect in {"source", "mode"}:
+        git(repo, "reset", "--hard", base)
+        if defect == "source":
+            (repo / "README.md").write_text("unverified change")
+        else:
+            git(repo, "update-index", "--chmod=+x", "README.md")
+        # Base already contains an unverified change, so the final diff alone is insufficient.
+        if defect == "mode":
+            git(repo, "commit", "-m", "test: executable mode")
+            base = git(repo, "rev-parse", "HEAD").stdout.strip()
+            git(repo, "config", "core.filemode", "false")
+        else:
+            base = commit(repo)
+        data = json.loads((repo / policy.MARKETPLACE).read_text())
+        data["plugins"][0]["version"] = version
+        data["plugins"][0]["source"]["ref"] = "v" + version
+        (repo / policy.MARKETPLACE).write_text(json.dumps(data))
+        head = commit(repo)
+        assert git(repo, "diff", "--name-only", base, head).stdout.splitlines() == [policy.MARKETPLACE]
+    elif defect in {"other-field", "json-type"}:
+        if defect == "json-type":
+            git(repo, "reset", "--hard", base)
+            data = json.loads((repo / policy.MARKETPLACE).read_text())
+            data["number"] = 1
+            (repo / policy.MARKETPLACE).write_text(json.dumps(data))
+            base = commit(repo)
+        data = json.loads((repo / policy.MARKETPLACE).read_text())
+        data["plugins"][0]["version"] = version
+        data["plugins"][0]["source"]["ref"] = "v" + version
+        if defect == "other-field":
+            data["owner"]["name"] = "changed"
+        else:
+            data["number"] = True
+        (repo / policy.MARKETPLACE).write_text(json.dumps(data))
+        head = commit(repo)
+    elif defect == "unmerged":
+        git(repo, "checkout", "--detach", base)
+        (repo / "README.md").write_text("other history")
+        other = commit(repo)
+        git(repo, "tag", "-f", "v" + version, other)
+        git(repo, "checkout", "main")
+        with pytest.raises(policy.PolicyError):
+            policy.validate_reference(repo, head, "Zts0hg/codexspec")
+    else:
+        original = get
+
+        def get(path):
+            git(repo, "tag", "-f", "v" + version, head)
+            return original(path)
+
+    assert policy.assess(repo, base, head, "Zts0hg/codexspec", get)["mode"] == "full"
+
+
+def test_full_reference_checks_immutable_tag_not_unreleased_resources(release_repo):
+    repo, base, head, _ = release_repo
+    (repo / "templates/review-code/future.md").write_text("unreleased resource")
+    head = commit(repo)
+    assert policy.validate_reference(repo, head, "Zts0hg/codexspec")["tag_commit"] == base
+    run, jobs = evidence(base)
+    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Lint (Pre-commit)",
+        "Build Package",
+        "Test (Python 3.11, ubuntu-latest)",
+        "Test (Python 3.12, ubuntu-latest)",
+        "Test (Python 3.11, macos-latest)",
+        "Test (Python 3.12, macos-latest)",
+        "Test (Python 3.11, windows-latest)",
+        "Test (Python 3.12, windows-latest)",
+    ],
+)
+def test_each_existing_full_job_is_mandatory(name):
+    sha = "a" * 40
+    run, jobs = evidence(sha)
+    assert len([job for job in jobs if job["name"] == name]) == 1
+    jobs = [job for job in jobs if job["name"] != name]
+    assert policy.full_proof(client_for(run, jobs), "Zts0hg/codexspec", sha) is None
+
+
+def test_decimal_precision_change_outside_ref_never_reuses(release_repo):
+    repo, tag_source, _, version = release_repo
+    git(repo, "reset", "--hard", tag_source)
+    data = json.loads((repo / policy.MARKETPLACE).read_text())
+    data["extra"] = "NUMBER_PLACEHOLDER"
+    raw = json.dumps(data).replace('"NUMBER_PLACEHOLDER"', "1.0000000000000001")
+    (repo / policy.MARKETPLACE).write_text(raw)
+    base = commit(repo)
+    data["plugins"][0]["source"]["ref"] = "v" + version
+    data["plugins"][0]["version"] = version
+    data["extra"] = 1.0
+    (repo / policy.MARKETPLACE).write_text(json.dumps(data))
+    head = commit(repo)
+    run, jobs = evidence(tag_source)
+    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"

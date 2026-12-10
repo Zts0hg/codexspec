@@ -72,10 +72,17 @@ An existing release is inspected for continuation/completion; never replace it.
    exists. Public command selections and hook/helper paths must remain valid for the
    tag they currently reference.
 5. Run applicable local gates: maintainer `--check`, command
-   `--check-distribution`, full tests, lint/hooks, strict docs build, package build,
-   package-content tests and twine check. The standard repository gates remain binding;
-   do not invent success for a skipped/failed gate. Build verification archives in a
-   dedicated directory and retain the actual upload attempt's archives separately.
+   `--check-distribution`, static lint/security hooks, strict docs build, package build,
+   package-content tests and twine check. Prepare static hooks with
+   `uv run --locked --extra dev pre-commit run --all-files --hook-stage manual`.
+   The full suite belongs to the ordinary native pre-commit hook in the guarded
+   commit below; do not run it again as an identical preparation gate. Diagnostic
+   experiments have their own purpose and are recorded separately. Never use SKIP,
+   disable hooks or accept stale results. If no native hook is installed, install
+   it before committing (`uv run --locked --extra dev pre-commit install`).
+   The standard repository gates remain binding; a skipped/failed required gate
+   is not success. Build verification archives in a dedicated directory and retain
+   the actual upload attempt's archives separately. See [CI verification](ci.md).
 
 The publisher does not edit versions, CHANGELOG, the index or marketplace metadata.
 It never makes a Git commit. Version agreement is executable in `internal.release.versions`.
@@ -101,6 +108,14 @@ not a passing version gate. Repair failures normally, run local checks, commit t
 commit-staged, push and verify the new SHA. Never publish a previous or failed target
 by mistake. A concurrent main change requires inspection and renewed preparation/checks,
 not a force push. Record every applicable run URL and terminal result.
+
+For confirmed runner-capacity or API/network failures, preserve the target SHA,
+run IDs, successful results and archive identities. Continue automatic waiting
+and retry of unpassed work until all applicable verification succeeds; there is
+no automatic retry-stop budget. Inspect actual logs/annotations before classifying
+an external fault. A code/test failure requires diagnosis and repair. Retry only
+failed jobs when the retained successes still apply, and re-list all jobs after
+recovery; carried successful records are not new executions.
 
 ## Publish packages and tag
 

@@ -101,7 +101,7 @@ repos:
     hooks:
       - id: pytest
         name: pytest
-        entry: python -m tests.run_pytest -x --tb=short
+        entry: python -m tests.run_pytest -x --tb=short --durations=40 --junitxml=dist/test-results/pytest-hooks.xml
         language: system
         pass_filenames: false
         files: \.py$

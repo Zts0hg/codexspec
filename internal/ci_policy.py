@@ -1,0 +1,396 @@
+"""Conservative maintainer CI selection; unknown proof always executes the full profile."""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import math
+import os
+import re
+import subprocess
+import tomllib
+import urllib.parse
+import urllib.request
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Callable
+
+MARKETPLACE = ".claude-plugin/marketplace.json"
+WORKFLOW = ".github/workflows/ci.yml"
+API = Callable[[str], Any]
+LOCAL_ENV = {
+    "GIT_CONFIG",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_COUNT",
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_IMPLICIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_GRAFT_FILE",
+    "GIT_NO_REPLACE_OBJECTS",
+    "GIT_REPLACE_REF_BASE",
+    "GIT_PREFIX",
+    "GIT_INTERNAL_SUPER_PREFIX",
+    "GIT_SHALLOW_FILE",
+}
+
+
+class PolicyError(ValueError):
+    """Evidence does not establish the requested contract."""
+
+
+def strict_json(raw: bytes | str) -> Any:
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise PolicyError("Duplicate JSON key")
+            result[key] = value
+        return result
+
+    def constant(_):
+        raise PolicyError("Non-finite JSON value")
+
+    def finite(value):
+        number = float(value)
+        if not math.isfinite(number):
+            raise PolicyError("Non-finite JSON number")
+        return Decimal(value)
+
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=constant, parse_float=finite)
+
+
+class Objects:
+    def __init__(self, root: Path):
+        self.root = root
+        self.env = os.environ.copy()
+        for key in LOCAL_ENV:
+            self.env.pop(key, None)
+        discovered = subprocess.run(
+            ["git", "rev-parse", "--local-env-vars"],
+            env=self.env,
+            capture_output=True,
+            check=True,
+            timeout=30,
+        )
+        for key in discovered.stdout.decode().split():
+            self.env.pop(key, None)
+
+    def git(self, *args: str) -> bytes:
+        result = subprocess.run(
+            ["git", "--no-replace-objects", "-C", str(self.root), *args],
+            env=self.env,
+            capture_output=True,
+            check=True,
+            timeout=60,
+        )
+        return result.stdout
+
+    def commit(self, value: str) -> str:
+        if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", value):
+            raise PolicyError("Explicit object ID required")
+        return self.git("rev-parse", "--verify", value + "^{commit}").decode().strip()
+
+    def inventory(self, commit: str) -> dict[bytes, tuple[bytes, bytes, bytes]]:
+        result = {}
+        for record in self.git("ls-tree", "-rz", "--full-tree", commit).split(b"\0"):
+            if record:
+                metadata, name = record.split(b"\t", 1)
+                mode, kind, oid = metadata.split()
+                result[name] = mode, kind, oid
+        return result
+
+    def file(self, inventory, path: str) -> bytes:
+        mode, kind, oid = inventory.get(path.encode(), (None, None, None))
+        if mode not in {b"100644", b"100755"} or kind != b"blob":
+            raise PolicyError("Missing regular resource: " + path)
+        return self.git("cat-file", "blob", oid.decode())
+
+
+def entry_from(raw):
+    data = strict_json(raw)
+    entries = [item for item in data["plugins"] if item["name"] == "codexspec"]
+    if len(entries) != 1:
+        raise PolicyError("Exactly one CodexSpec entry required")
+    return data, entries[0]
+
+
+def reference(objects: Objects, head: str, repository: str) -> dict:
+    current = objects.inventory(head)
+    _, entry = entry_from(objects.file(current, MARKETPLACE))
+    version = entry["version"]
+    if not isinstance(version, str) or not re.fullmatch(
+        r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", version
+    ):
+        raise PolicyError("Canonical release version required")
+    tag = "v" + version
+    if entry["source"] != {"source": "github", "repo": repository, "ref": tag}:
+        raise PolicyError("Marketplace must reference the repository root at the version tag")
+    commit = objects.git("rev-parse", "--verify", "refs/tags/" + tag + "^{commit}").decode().strip()
+    if commit == head:
+        raise PolicyError("Release source must precede the marketplace update")
+    objects.git("merge-base", "--is-ancestor", commit, head)
+    target = objects.inventory(commit)
+    project = tomllib.loads(objects.file(target, "pyproject.toml").decode())["project"]
+    cli = objects.file(target, "src/codexspec/__init__.py").decode()
+    if project["version"] != version or not re.search(r'(?m)^__version__ = "' + re.escape(version) + r'"$', cli):
+        raise PolicyError("Tag package/CLI version mismatch")
+    names = {
+        name.decode().removeprefix("templates/commands/")
+        for name in target
+        if name.startswith(b"templates/commands/") and name.endswith(b".md")
+    }
+    if not names or any("/" in name for name in names):
+        raise PolicyError("Invalid public command layout")
+    names.update({"review-python-code.md", "review-react-code.md"})
+    expected = {"./.claude/commands/codexspec/" + name for name in names}
+    commands = entry["commands"]
+    if not isinstance(commands, list) or len(commands) != len(expected) or set(commands) != expected:
+        raise PolicyError("Only public/compatibility commands may be exposed")
+    for path in expected:
+        objects.file(target, path.removeprefix("./"))
+    if entry["hooks"] != "./.claude/commands/codexspec/hooks/hooks.json" or entry["strict"] is not False:
+        raise PolicyError("Invalid root plugin hooks/layout")
+    hooks = strict_json(objects.file(target, entry["hooks"].removeprefix("./")))
+    if not isinstance(hooks["hooks"]["SessionStart"], list) or not hooks["hooks"]["SessionStart"]:
+        raise PolicyError("SessionStart hook is missing")
+    helper = objects.file(target, ".claude/commands/codexspec/commit-staged-helper.py")
+    if helper != objects.file(target, "src/codexspec/commit_runtime.py"):
+        raise PolicyError("Plugin commit helper differs from source")
+    for path in (
+        "templates/review-code/index.md",
+        "templates/review-code/common.md",
+        "templates/review-code/change-review.md",
+        "scripts/bash/review-context.sh",
+        "scripts/powershell/review-context.ps1",
+    ):
+        objects.file(target, path)
+    # Validate the referenced release's resource graph. Unreleased current files
+    # do not change that contract; narrow reuse separately requires inventory equality.
+    index = objects.file(target, "templates/review-code/index.md").decode()
+    indexed = re.findall(r"(?m)^\|[^|]+\|\s*([^|]+?\.md)\s*\|", index)
+    if not indexed:
+        raise PolicyError("Review resource index is empty")
+    for path in indexed:
+        objects.file(target, "templates/review-code/" + path.strip())
+    for name in target:
+        if name.startswith(b"templates/review-code/"):
+            objects.file(target, name.decode())
+    return {"tag": tag, "tag_commit": commit}
+
+
+def validate_reference(root: Path, head: str, repository: str) -> dict:
+    try:
+        objects = Objects(root)
+        return reference(objects, objects.commit(head), repository)
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        raise PolicyError("Reference contract failed: " + str(exc)) from exc
+
+
+def required_steps() -> dict[str, set[str]]:
+    result = {
+        "Lint (Pre-commit)": {"Checkout", "Setup Python", "Install uv", "Install dependencies", "Run pre-commit"},
+        "Build Package": {
+            "Checkout",
+            "Setup Python",
+            "Install build tools",
+            "Verify command distribution state",
+            "Build package",
+            "Inspect package contents",
+            "Check package",
+        },
+    }
+    for system in ("ubuntu", "macos", "windows"):
+        for version in ("3.11", "3.12"):
+            steps = {"Checkout", "Setup Python " + version, "Install dependencies", "Run tests with coverage"}
+            if system == "windows":
+                steps.add("Verify native Windows junction protection")
+            result[f"Test (Python {version}, {system}-latest)"] = steps
+    return result
+
+
+def pages(get: API, path: str, key: str) -> list:
+    items = []
+    total = None
+    page = 1
+    while total is None or len(items) < total:
+        data = get(path + ("&" if "?" in path else "?") + f"page={page}&per_page=100")
+        count, batch = data["total_count"], data[key]
+        if type(count) is not int or count < 0 or not isinstance(batch, list) or len(batch) > 100:
+            raise PolicyError("Malformed API page")
+        if total is not None and count != total:
+            raise PolicyError("API collection changed during pagination")
+        total = count
+        if not batch and len(items) != total:
+            raise PolicyError("Incomplete API pagination")
+        items.extend(batch)
+        if len(items) > total:
+            raise PolicyError("Inconsistent API total")
+        page += 1
+    return items
+
+
+def full_proof(get: API, repository: str, commit: str) -> dict | None:
+    prefix = "/repos/" + repository
+    runs = pages(get, prefix + "/actions/workflows/ci.yml/runs?event=push&head_sha=" + commit, "workflow_runs")
+    for run in runs:
+        if not (
+            run["head_sha"] == commit
+            and run["head_branch"] == "main"
+            and run["event"] == "push"
+            and run["path"] == WORKFLOW
+            and run["status"] == "completed"
+            and run["conclusion"] == "success"
+            and run["repository"]["full_name"] == repository
+            and run["head_repository"]["full_name"] == repository
+            and type(run["id"]) is int
+            and run["id"] > 0
+            and run["html_url"] == f"https://github.com/{repository}/actions/runs/{run['id']}"
+        ):
+            continue
+        jobs = pages(get, prefix + f"/actions/runs/{run['id']}/jobs?filter=latest", "jobs")
+        expected = required_steps()
+        for name, mandatory in expected.items():
+            matches = [job for job in jobs if job["name"] == name]
+            if len(matches) != 1:
+                break
+            job = matches[0]
+            if job["status"] != "completed" or job["conclusion"] != "success":
+                break
+            successful = {
+                step["name"]
+                for step in job["steps"]
+                if step["status"] == "completed" and step["conclusion"] == "success"
+            }
+            if not mandatory <= successful:
+                break
+        else:
+            return {"run_id": run["id"], "url": run["html_url"], "scope": "full-released-source"}
+    return None
+
+
+def github_api(path: str):
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    request = urllib.request.Request("https://api.github.com" + path, headers=headers)
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return strict_json(response.read())
+
+
+def assess(root: Path, base: str, head: str, repository: str, get: API = github_api) -> dict:
+    result = {
+        "schema_version": 1,
+        "base": base,
+        "head": head,
+        "mode": "full",
+        "marketplace_changed": True,
+        "reason": "unproved-inputs",
+        "proof": None,
+    }
+    try:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+            raise PolicyError("Invalid repository")
+        objects = Objects(root)
+        base, head = objects.commit(base), objects.commit(head)
+        before, after = objects.inventory(base), objects.inventory(head)
+        marker = MARKETPLACE.encode()
+        changed = {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}
+        result["marketplace_changed"] = marker in changed
+        if (
+            changed != {marker}
+            or before[marker][:2] != (b"100644", b"blob")
+            or after[marker][:2] != (b"100644", b"blob")
+        ):
+            result["reason"] = "full-change-scope"
+            return result
+        old_data, old_entry = entry_from(objects.file(before, MARKETPLACE))
+        new_data, new_entry = entry_from(objects.file(after, MARKETPLACE))
+        normalized = copy.deepcopy(new_data)
+        for item in normalized["plugins"]:
+            if item["name"] == "codexspec":
+                item["version"] = old_entry["version"]
+                item["source"]["ref"] = old_entry["source"]["ref"]
+        try:
+            equal_metadata = json.dumps(normalized, sort_keys=True) == json.dumps(old_data, sort_keys=True)
+        except TypeError:
+            # Decimal retains exact numeric input. Floating metadata is outside
+            # this closed proof; never coerce it into an apparent equality.
+            result["reason"] = "unsupported-metadata-number"
+            return result
+        if not equal_metadata or new_entry["source"]["ref"] == old_entry["source"]["ref"]:
+            return result
+        ref = reference(objects, head, repository)
+        tagged = objects.inventory(ref["tag_commit"])
+        if {k: v for k, v in after.items() if k != marker} != {k: v for k, v in tagged.items() if k != marker}:
+            return result
+        proof = full_proof(get, repository, ref["tag_commit"])
+        # A tag change during the assessment invalidates the whole proof.
+        if proof and reference(objects, head, repository) == ref:
+            result.update(mode="marketplace", reason="proved-release-pointer", proof=proof, **ref)
+    except Exception as exc:
+        # Selection is an optimization boundary. Any unavailable or unexpected
+        # evidence must run full verification; cancellation still propagates.
+        result.update(reason="evidence-error", error=type(exc).__name__)
+    return result
+
+
+def verify_gate(needs: dict) -> None:
+    assessment = needs["assess"]
+    outputs = assessment["outputs"]
+    mode, changed = outputs.get("mode"), outputs.get("marketplace_changed")
+    if assessment["result"] != "success" or mode not in {"full", "marketplace"} or changed not in {"true", "false"}:
+        raise PolicyError("Assessment must complete with a known profile")
+    if mode == "marketplace" and changed != "true":
+        raise PolicyError("Marketplace profile requires a changed reference")
+    expected = {
+        "assess": "success",
+        "reference": "success" if changed == "true" else "skipped",
+        "marketplace": "success" if mode == "marketplace" else "skipped",
+        **{job: "success" if mode == "full" else "skipped" for job in ("lint", "test", "build")},
+    }
+    if set(needs) != set(expected) or any(needs[job]["result"] != result for job, result in expected.items()):
+        raise PolicyError("Required profile verification did not complete successfully")
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("assess", "reference", "gate"))
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--base")
+    parser.add_argument("--head")
+    parser.add_argument("--repository")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "gate":
+            verify_gate(strict_json(os.environ["NEEDS_JSON"]))
+            print("All required profile verification passed")
+            return 0
+        result = (
+            assess(args.root, args.base, args.head, args.repository)
+            if args.command == "assess"
+            else validate_reference(args.root, args.head, args.repository)
+        )
+    except (PolicyError, KeyError, TypeError, ValueError) as exc:
+        print(str(exc))
+        return 1
+    text = json.dumps(result, indent=2)
+    print(text)
+    if args.output:
+        args.output.write_text(text + "\n", encoding="utf-8")
+    if args.command == "assess" and os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            output.write(
+                f"mode={result['mode']}\nmarketplace_changed={str(result['marketplace_changed']).lower()}\nreason={result['reason']}\n"
+            )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

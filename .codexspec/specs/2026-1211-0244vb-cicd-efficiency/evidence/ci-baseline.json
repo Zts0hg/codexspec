@@ -1,0 +1,1183 @@
+{
+  "source_baseline": "e74b0ae4871ff4403f02fc38805321933b960fd1",
+  "collection_date": "2026-12-11",
+  "method": "Run elapsed is created_at to updated_at. Reused successful job records with identical runner/start/end/steps are not counted as new executions. Empty-runner cancellations have no test execution. Durations are not added across parallel jobs.",
+  "runs": [
+    {
+      "run_id": 48555134879,
+      "label": "PR #90 before merge",
+      "event": "pull_request",
+      "head_sha": "7f79217e82d5e036818e15a54da96116e42628ef",
+      "attempts": 1,
+      "elapsed_minutes_including_queue_retry_and_gaps": 33.27,
+      "observed_full_suite_executions_after_excluding_carried_results": 7,
+      "url": "https://github.com/Zts0hg/codexspec/actions/runs/48555134879",
+      "jobs": [
+        {
+          "job_id": 149182214947,
+          "name": "Lint (Pre-commit)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003287",
+          "minutes": 6.68,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python": 0.05,
+            "Install uv": 0.02,
+            "Install dependencies": 0.08,
+            "Run pre-commit": 6.42,
+            "Post Install uv": 0.02,
+            "Post Setup Python": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149182215288,
+          "name": "Test (Python 3.11, macos-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003290",
+          "minutes": 12.22,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.07,
+            "Setup Python 3.11": 0.05,
+            "Install dependencies": 0.15,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 11.82,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.02,
+            "Post Checkout": 0.02,
+            "Complete job": 0.03
+          }
+        },
+        {
+          "job_id": 149182215343,
+          "name": "Test (Python 3.11, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003292",
+          "minutes": 32.78,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.1,
+            "Setup Python 3.11": 0.1,
+            "Install dependencies": 0.52,
+            "Verify native Windows junction protection": 0.12,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 31.83,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.02,
+            "Post Checkout": 0.03,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149182215345,
+          "name": "Test (Python 3.12, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003291",
+          "minutes": 23.43,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.1,
+            "Setup Python 3.12": 0.05,
+            "Install dependencies": 0.33,
+            "Verify native Windows junction protection": 0.07,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 22.78,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.03,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149182215384,
+          "name": "Test (Python 3.11, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003289",
+          "minutes": 5.82,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.05,
+            "Setup Python 3.11": 0.03,
+            "Install dependencies": 0.13,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 5.45,
+            "Upload coverage to Codecov": 0.07,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149182215415,
+          "name": "Test (Python 3.12, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003288",
+          "minutes": 7.38,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.03,
+            "Setup Python 3.12": 0.05,
+            "Install dependencies": 0.17,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 7.03,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149182216115,
+          "name": "Test (Python 3.12, macos-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003293",
+          "minutes": 12.73,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.07,
+            "Setup Python 3.12": 0.03,
+            "Install dependencies": 0.18,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 12.37,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.02,
+            "Complete job": 0.02
+          }
+        },
+        {
+          "job_id": 149203921640,
+          "name": "Build Package",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003294",
+          "minutes": 0.38,
+          "steps_minutes": {
+            "Set up job": 0.0,
+            "Checkout": 0.02,
+            "Setup Python": 0.07,
+            "Install build tools": 0.15,
+            "Verify command distribution state": 0.02,
+            "Build package": 0.02,
+            "Inspect package contents": 0.05,
+            "Check package": 0.0,
+            "Post Setup Python": 0.0,
+            "Post Checkout": 0.02,
+            "Complete job": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "run_id": 48562147731,
+      "label": "PR #90 after merge",
+      "event": "push",
+      "head_sha": "54414b5e989dfa4ac1df916614a31e0df3dbeada",
+      "attempts": 1,
+      "elapsed_minutes_including_queue_retry_and_gaps": 27.93,
+      "observed_full_suite_executions_after_excluding_carried_results": 7,
+      "url": "https://github.com/Zts0hg/codexspec/actions/runs/48562147731",
+      "jobs": [
+        {
+          "job_id": 149207089381,
+          "name": "Lint (Pre-commit)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003295",
+          "minutes": 4.43,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python": 0.03,
+            "Install uv": 0.03,
+            "Install dependencies": 0.07,
+            "Run pre-commit": 4.2,
+            "Post Install uv": 0.02,
+            "Post Setup Python": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149207090076,
+          "name": "Test (Python 3.12, macos-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003301",
+          "minutes": 11.73,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.07,
+            "Setup Python 3.12": 0.05,
+            "Install dependencies": 0.15,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 11.33,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.02,
+            "Post Checkout": 0.0,
+            "Complete job": 0.03
+          }
+        },
+        {
+          "job_id": 149207090255,
+          "name": "Test (Python 3.11, macos-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003300",
+          "minutes": 9.13,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.05,
+            "Setup Python 3.11": 0.03,
+            "Install dependencies": 0.12,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 8.83,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.02,
+            "Complete job": 0.02
+          }
+        },
+        {
+          "job_id": 149207090275,
+          "name": "Test (Python 3.11, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003297",
+          "minutes": 5.35,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python 3.11": 0.03,
+            "Install dependencies": 0.13,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 5.05,
+            "Upload coverage to Codecov": 0.07,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149207090390,
+          "name": "Test (Python 3.12, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003298",
+          "minutes": 6.87,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.02,
+            "Setup Python 3.12": 0.07,
+            "Install dependencies": 0.22,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 6.5,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149207090393,
+          "name": "Test (Python 3.11, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003303",
+          "minutes": 23.7,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.1,
+            "Setup Python 3.11": 0.07,
+            "Install dependencies": 0.4,
+            "Verify native Windows junction protection": 0.08,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 22.93,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.03,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149207090405,
+          "name": "Test (Python 3.12, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003302",
+          "minutes": 27.45,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.1,
+            "Setup Python 3.12": 0.12,
+            "Install dependencies": 0.45,
+            "Verify native Windows junction protection": 0.08,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 26.58,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.03,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149226378278,
+          "name": "Build Package",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003305",
+          "minutes": 0.4,
+          "steps_minutes": {
+            "Set up job": 0.0,
+            "Checkout": 0.05,
+            "Setup Python": 0.02,
+            "Install build tools": 0.18,
+            "Verify command distribution state": 0.0,
+            "Build package": 0.03,
+            "Inspect package contents": 0.05,
+            "Check package": 0.0,
+            "Post Setup Python": 0.02,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "run_id": 47131762340,
+      "label": "PR #88 final pre-merge run",
+      "event": "pull_request",
+      "head_sha": "3165a7c848f8f5a906d48599adbd37439b9fd7db",
+      "attempts": 2,
+      "elapsed_minutes_including_queue_retry_and_gaps": 50.98,
+      "observed_full_suite_executions_after_excluding_carried_results": 7,
+      "url": "https://github.com/Zts0hg/codexspec/actions/runs/47131762340",
+      "jobs": [
+        {
+          "job_id": 144343068452,
+          "name": "Lint (Pre-commit)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003227",
+          "minutes": 5.88,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.08,
+            "Setup Python": 0.05,
+            "Install uv": 0.03,
+            "Install dependencies": 0.05,
+            "Run pre-commit": 5.57,
+            "Post Install uv": 0.0,
+            "Post Setup Python": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 144343069103,
+          "name": "Test (Python 3.11, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003228",
+          "minutes": 5.8,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.05,
+            "Setup Python 3.11": 0.05,
+            "Install dependencies": 0.13,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 5.42,
+            "Upload coverage to Codecov": 0.07,
+            "Post Setup Python 3.11": 0.02,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 144343069373,
+          "name": "Test (Python 3.12, macos-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003236",
+          "minutes": 13.8,
+          "steps_minutes": {
+            "Set up job": 0.05,
+            "Checkout": 0.07,
+            "Setup Python 3.12": 0.03,
+            "Install dependencies": 0.12,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 13.37,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.02,
+            "Post Checkout": 0.02,
+            "Complete job": 0.1
+          }
+        },
+        {
+          "job_id": 144343069473,
+          "name": "Test (Python 3.11, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003231",
+          "minutes": 26.37,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.1,
+            "Setup Python 3.11": 0.08,
+            "Install dependencies": 0.33,
+            "Verify native Windows junction protection": 0.12,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 25.63,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.03,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 144343069505,
+          "name": "Test (Python 3.11, macos-latest)",
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "runner": "",
+          "minutes": 15.02,
+          "steps_minutes": {}
+        },
+        {
+          "job_id": 144343069621,
+          "name": "Test (Python 3.12, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003232",
+          "minutes": 27.55,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.1,
+            "Setup Python 3.12": 0.08,
+            "Install dependencies": 0.42,
+            "Verify native Windows junction protection": 0.1,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 26.73,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.03,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 144343069678,
+          "name": "Test (Python 3.12, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003233",
+          "minutes": 5.5,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python 3.12": 0.02,
+            "Install dependencies": 0.13,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 5.25,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 144362819363,
+          "name": "Build Package",
+          "attempt": 1,
+          "conclusion": "skipped",
+          "runner": null,
+          "minutes": 0.0,
+          "steps_minutes": {}
+        },
+        {
+          "job_id": 144364791778,
+          "name": "Test (Python 3.11, macos-latest)",
+          "attempt": 2,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003239",
+          "minutes": 15.13,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.1,
+            "Setup Python 3.11": 0.07,
+            "Install dependencies": 0.13,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 14.68,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.02,
+            "Complete job": 0.03
+          }
+        },
+        {
+          "job_id": 144379368826,
+          "name": "Build Package",
+          "attempt": 2,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003240",
+          "minutes": 0.47,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python": 0.05,
+            "Install build tools": 0.17,
+            "Verify command distribution state": 0.02,
+            "Build package": 0.03,
+            "Inspect package contents": 0.07,
+            "Check package": 0.0,
+            "Post Setup Python": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.02
+          }
+        }
+      ]
+    },
+    {
+      "run_id": 47152723131,
+      "label": "PR #88 after merge",
+      "event": "push",
+      "head_sha": "9a08d21e612f3fe98fb4c39fc60d8dde2bd462b1",
+      "attempts": 1,
+      "elapsed_minutes_including_queue_retry_and_gaps": 31.78,
+      "observed_full_suite_executions_after_excluding_carried_results": 7,
+      "url": "https://github.com/Zts0hg/codexspec/actions/runs/47152723131",
+      "jobs": [
+        {
+          "job_id": 144418288038,
+          "name": "Lint (Pre-commit)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003241",
+          "minutes": 5.87,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python": 0.1,
+            "Install uv": 0.03,
+            "Install dependencies": 0.07,
+            "Run pre-commit": 5.53,
+            "Post Install uv": 0.0,
+            "Post Setup Python": 0.0,
+            "Post Checkout": 0.02,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 144418288247,
+          "name": "Test (Python 3.12, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003243",
+          "minutes": 31.2,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.12,
+            "Setup Python 3.12": 0.08,
+            "Install dependencies": 0.4,
+            "Verify native Windows junction protection": 0.12,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 30.38,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.03,
+            "Complete job": 0.02
+          }
+        },
+        {
+          "job_id": 144418288492,
+          "name": "Test (Python 3.11, macos-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003248",
+          "minutes": 14.38,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.05,
+            "Setup Python 3.11": 0.08,
+            "Install dependencies": 0.15,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 13.95,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.02,
+            "Complete job": 0.05
+          }
+        },
+        {
+          "job_id": 144418288631,
+          "name": "Test (Python 3.11, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003244",
+          "minutes": 25.48,
+          "steps_minutes": {
+            "Set up job": 0.08,
+            "Checkout": 0.13,
+            "Setup Python 3.11": 0.07,
+            "Install dependencies": 0.37,
+            "Verify native Windows junction protection": 0.08,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 24.67,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.02,
+            "Complete job": 0.02
+          }
+        },
+        {
+          "job_id": 144418288654,
+          "name": "Test (Python 3.11, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003246",
+          "minutes": 4.72,
+          "steps_minutes": {
+            "Set up job": 0.05,
+            "Checkout": 0.13,
+            "Setup Python 3.11": 0.12,
+            "Install dependencies": 0.15,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 4.13,
+            "Upload coverage to Codecov": 0.07,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 144418288663,
+          "name": "Test (Python 3.12, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003245",
+          "minutes": 5.08,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python 3.12": 0.03,
+            "Install dependencies": 0.15,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 4.78,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 144418288927,
+          "name": "Test (Python 3.12, macos-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003247",
+          "minutes": 12.38,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.07,
+            "Setup Python 3.12": 0.07,
+            "Install dependencies": 0.15,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 11.97,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.02,
+            "Complete job": 0.03
+          }
+        },
+        {
+          "job_id": 144440555913,
+          "name": "Build Package",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003260",
+          "minutes": 0.48,
+          "steps_minutes": {
+            "Set up job": 0.0,
+            "Checkout": 0.05,
+            "Setup Python": 0.05,
+            "Install build tools": 0.18,
+            "Verify command distribution state": 0.02,
+            "Build package": 0.03,
+            "Inspect package contents": 0.07,
+            "Check package": 0.0,
+            "Post Setup Python": 0.0,
+            "Post Checkout": 0.02,
+            "Complete job": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "run_id": 48593326913,
+      "label": "v0.7.32 version preparation",
+      "event": "push",
+      "head_sha": "4f8f330603f7891ab24aabca2a097074985a9122",
+      "attempts": 2,
+      "elapsed_minutes_including_queue_retry_and_gaps": 53.83,
+      "observed_full_suite_executions_after_excluding_carried_results": 8,
+      "url": "https://github.com/Zts0hg/codexspec/actions/runs/48593326913",
+      "jobs": [
+        {
+          "job_id": 149319003098,
+          "name": "Lint (Pre-commit)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003306",
+          "minutes": 6.0,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python": 0.03,
+            "Install uv": 0.03,
+            "Install dependencies": 0.08,
+            "Run pre-commit": 5.63,
+            "Post Install uv": 0.02,
+            "Post Setup Python": 0.0,
+            "Post Checkout": 0.02,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149319003524,
+          "name": "Test (Python 3.11, windows-latest)",
+          "attempt": 1,
+          "conclusion": "failure",
+          "runner": "GitHub Actions 1000003307",
+          "minutes": 27.18,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.1,
+            "Setup Python 3.11": 0.08,
+            "Install dependencies": 0.38,
+            "Verify native Windows junction protection": 0.08,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 26.43,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.03,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149319003715,
+          "name": "Test (Python 3.12, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003308",
+          "minutes": 23.93,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.1,
+            "Setup Python 3.12": 0.08,
+            "Install dependencies": 0.37,
+            "Verify native Windows junction protection": 0.08,
+            "Upload native Windows test report": 0.03,
+            "Run tests with coverage": 23.1,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.05,
+            "Post Checkout": 0.02,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149319003828,
+          "name": "Test (Python 3.11, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003309",
+          "minutes": 5.7,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.07,
+            "Setup Python 3.11": 0.05,
+            "Install dependencies": 0.13,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 5.08,
+            "Upload coverage to Codecov": 0.05,
+            "Post Setup Python 3.11": 0.02,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149319003880,
+          "name": "Test (Python 3.12, macos-latest)",
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "runner": "",
+          "minutes": 15.02,
+          "steps_minutes": {}
+        },
+        {
+          "job_id": 149319003906,
+          "name": "Test (Python 3.11, macos-latest)",
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "runner": "",
+          "minutes": 15.02,
+          "steps_minutes": {}
+        },
+        {
+          "job_id": 149319004203,
+          "name": "Test (Python 3.12, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003313",
+          "minutes": 4.58,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python 3.12": 0.02,
+            "Install dependencies": 0.12,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 4.32,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.03,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149339666607,
+          "name": "Build Package",
+          "attempt": 1,
+          "conclusion": "skipped",
+          "runner": null,
+          "minutes": 0.0,
+          "steps_minutes": {}
+        },
+        {
+          "job_id": 149340335351,
+          "name": "Test (Python 3.11, macos-latest)",
+          "attempt": 2,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003324",
+          "minutes": 8.03,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.05,
+            "Setup Python 3.11": 0.03,
+            "Install dependencies": 0.1,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 7.77,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.03,
+            "Post Checkout": 0.0,
+            "Complete job": 0.02
+          }
+        },
+        {
+          "job_id": 149340335956,
+          "name": "Test (Python 3.11, windows-latest)",
+          "attempt": 2,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003320",
+          "minutes": 25.15,
+          "steps_minutes": {
+            "Set up job": 0.07,
+            "Checkout": 0.13,
+            "Setup Python 3.11": 0.07,
+            "Install dependencies": 1.53,
+            "Verify native Windows junction protection": 0.12,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 23.1,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.05,
+            "Post Checkout": 0.02,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149340336329,
+          "name": "Test (Python 3.12, macos-latest)",
+          "attempt": 2,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003323",
+          "minutes": 10.2,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.05,
+            "Setup Python 3.12": 0.03,
+            "Install dependencies": 0.15,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 9.8,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.05,
+            "Post Checkout": 0.02,
+            "Complete job": 0.03
+          }
+        },
+        {
+          "job_id": 149355138755,
+          "name": "Build Package",
+          "attempt": 2,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003325",
+          "minutes": 0.35,
+          "steps_minutes": {
+            "Set up job": 0.0,
+            "Checkout": 0.05,
+            "Setup Python": 0.02,
+            "Install build tools": 0.13,
+            "Verify command distribution state": 0.02,
+            "Build package": 0.03,
+            "Inspect package contents": 0.03,
+            "Check package": 0.0,
+            "Post Setup Python": 0.02,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "run_id": 48605603962,
+      "label": "v0.7.32 marketplace update",
+      "event": "push",
+      "head_sha": "e74b0ae4871ff4403f02fc38805321933b960fd1",
+      "attempts": 3,
+      "elapsed_minutes_including_queue_retry_and_gaps": 64.13,
+      "observed_full_suite_executions_after_excluding_carried_results": 7,
+      "url": "https://github.com/Zts0hg/codexspec/actions/runs/48605603962",
+      "jobs": [
+        {
+          "job_id": 149363537960,
+          "name": "Lint (Pre-commit)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003326",
+          "minutes": 6.28,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python": 0.05,
+            "Install uv": 0.03,
+            "Install dependencies": 0.07,
+            "Run pre-commit": 6.0,
+            "Post Install uv": 0.0,
+            "Post Setup Python": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149363538547,
+          "name": "Test (Python 3.11, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003332",
+          "minutes": 31.68,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.1,
+            "Setup Python 3.11": 0.1,
+            "Install dependencies": 0.45,
+            "Verify native Windows junction protection": 0.1,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 30.82,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.03,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149363538574,
+          "name": "Test (Python 3.11, macos-latest)",
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "runner": "",
+          "minutes": 15.02,
+          "steps_minutes": {}
+        },
+        {
+          "job_id": 149363538599,
+          "name": "Test (Python 3.12, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003327",
+          "minutes": 6.35,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python 3.12": 0.05,
+            "Install dependencies": 0.15,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 6.02,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149363538622,
+          "name": "Test (Python 3.11, ubuntu-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003328",
+          "minutes": 6.33,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.03,
+            "Setup Python 3.11": 0.05,
+            "Install dependencies": 0.17,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 5.93,
+            "Upload coverage to Codecov": 0.07,
+            "Post Setup Python 3.11": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149363538685,
+          "name": "Test (Python 3.12, windows-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003331",
+          "minutes": 29.15,
+          "steps_minutes": {
+            "Set up job": 0.02,
+            "Checkout": 0.12,
+            "Setup Python 3.12": 0.05,
+            "Install dependencies": 0.4,
+            "Verify native Windows junction protection": 0.1,
+            "Upload native Windows test report": 0.02,
+            "Run tests with coverage": 28.37,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.0,
+            "Post Checkout": 0.03,
+            "Complete job": 0.0
+          }
+        },
+        {
+          "job_id": 149363538756,
+          "name": "Test (Python 3.12, macos-latest)",
+          "attempt": 1,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003334",
+          "minutes": 13.53,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.07,
+            "Setup Python 3.12": 0.03,
+            "Install dependencies": 0.2,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 13.12,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.12": 0.02,
+            "Post Checkout": 0.02,
+            "Complete job": 0.03
+          }
+        },
+        {
+          "job_id": 149386419283,
+          "name": "Build Package",
+          "attempt": 1,
+          "conclusion": "skipped",
+          "runner": null,
+          "minutes": 0.0,
+          "steps_minutes": {}
+        },
+        {
+          "job_id": 149386869018,
+          "name": "Test (Python 3.11, macos-latest)",
+          "attempt": 2,
+          "conclusion": "cancelled",
+          "runner": "",
+          "minutes": 15.0,
+          "steps_minutes": {}
+        },
+        {
+          "job_id": 149397605546,
+          "name": "Build Package",
+          "attempt": 2,
+          "conclusion": "skipped",
+          "runner": null,
+          "minutes": 0.0,
+          "steps_minutes": {}
+        },
+        {
+          "job_id": 149399072909,
+          "name": "Test (Python 3.11, macos-latest)",
+          "attempt": 3,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003339",
+          "minutes": 14.23,
+          "steps_minutes": {
+            "Set up job": 0.03,
+            "Checkout": 0.08,
+            "Setup Python 3.11": 0.08,
+            "Install dependencies": 0.15,
+            "Verify native Windows junction protection": 0.0,
+            "Upload native Windows test report": 0.0,
+            "Run tests with coverage": 13.77,
+            "Upload coverage to Codecov": 0.0,
+            "Post Setup Python 3.11": 0.02,
+            "Post Checkout": 0.0,
+            "Complete job": 0.03
+          }
+        },
+        {
+          "job_id": 149409259449,
+          "name": "Build Package",
+          "attempt": 3,
+          "conclusion": "success",
+          "runner": "GitHub Actions 1000003340",
+          "minutes": 0.45,
+          "steps_minutes": {
+            "Set up job": 0.0,
+            "Checkout": 0.03,
+            "Setup Python": 0.05,
+            "Install build tools": 0.18,
+            "Verify command distribution state": 0.02,
+            "Build package": 0.05,
+            "Inspect package contents": 0.05,
+            "Check package": 0.02,
+            "Post Setup Python": 0.0,
+            "Post Checkout": 0.0,
+            "Complete job": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}

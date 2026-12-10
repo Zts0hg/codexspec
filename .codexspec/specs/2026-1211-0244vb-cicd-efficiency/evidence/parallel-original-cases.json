@@ -1,0 +1,11 @@
+{
+  "original_cases": 3028,
+  "found_original": 3028,
+  "missing_original": [],
+  "executed_total": 3080,
+  "result_counts": {
+    "skipped": 106,
+    "passed": 2974
+  },
+  "method": "Exact baseline collection node IDs mapped to pytest JUnit classname/name; no original case omitted"
+}
