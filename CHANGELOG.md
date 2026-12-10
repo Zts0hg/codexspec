@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.32] - 2026-12-10
+
+### Added
+
+- Feature-local `implementation.md` and `review-code.md` records preserve significant
+  implementation work, repair attempts, verification and formal review rounds, with
+  current status at the top and links between findings, treatments and re-review.
+- New implementation and review record templates are installed for Claude, Codex
+  and combined projects.
+
+### Changed
+
+- Resuming implementation continues unfinished work and preserves feature history,
+  round identifiers and completed tasks across command invocations. Missing runtime
+  state requires fresh review evidence and explicit disclosure of historical gaps.
+- Implementation and auto-dev require complete, faithful and linked process records
+  as well as a passing code review before reporting complete delivery. Code verdicts
+  and delivery status are reported separately.
+- Fresh code reviewers exclude only the selected feature's two validated process
+  records from their evidence while retaining their inventory entries. Other selected
+  files remain in scope. Publishing genuine review records avoids another code review
+  only when all other review evidence is unchanged.
+
+### For contributors
+
+- Added installation and instruction regressions for continuous records, review
+  isolation and delivery checks, with implementation and review evidence.
+- Updated English workflow documentation and marketplace metadata for the preceding
+  v0.7.31 release.
+
 ## [0.7.31] - 2026-12-04
 
 ### Fixed
