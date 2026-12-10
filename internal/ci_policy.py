@@ -178,6 +178,41 @@ def validate_startup_hook(raw: bytes) -> None:
             raise PolicyError("Invalid startup hook history guidance")
 
 
+def validate_cli_version(source: str, version: str) -> None:
+    """Check the tag-owned literal declaration without executing release code."""
+    try:
+        module = ast.parse(source)
+        declarations = [
+            node
+            for node in module.body
+            if isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == "__version__"
+        ]
+        bindings = []
+        for node in ast.walk(module):
+            name = None
+            if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+                name = node.id
+            elif isinstance(
+                node,
+                (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler, ast.MatchAs, ast.MatchStar),
+            ):
+                name = node.name
+            elif isinstance(node, ast.MatchMapping):
+                name = node.rest
+            elif isinstance(node, ast.alias):
+                # A wildcard cannot prove which module names it will replace.
+                name = "__version__" if node.name == "*" else node.asname or node.name.split(".")[0]
+            if name == "__version__":
+                bindings.append(node)
+        if len(declarations) != 1 or len(bindings) != 1 or ast.literal_eval(declarations[0].value) != version:
+            raise PolicyError("Tag CLI version declaration mismatch")
+    except (SyntaxError, ValueError, TypeError) as exc:
+        raise PolicyError("Tag CLI version declaration invalid: " + str(exc)) from exc
+
+
 def reference(objects: Objects, head: str, repository: str) -> dict:
     current = objects.inventory(head)
     _, entry = entry_from(objects.file(current, MARKETPLACE))
@@ -196,25 +231,7 @@ def reference(objects: Objects, head: str, repository: str) -> dict:
     target = objects.inventory(commit)
     project = tomllib.loads(objects.file(target, "pyproject.toml").decode())["project"]
     cli = objects.file(target, "src/codexspec/__init__.py").decode()
-    try:
-        module = ast.parse(cli)
-        declarations = [
-            node
-            for node in module.body
-            if isinstance(node, ast.Assign)
-            and len(node.targets) == 1
-            and isinstance(node.targets[0], ast.Name)
-            and node.targets[0].id == "__version__"
-        ]
-        bindings = [
-            node
-            for node in ast.walk(module)
-            if isinstance(node, ast.Name) and node.id == "__version__" and isinstance(node.ctx, (ast.Store, ast.Del))
-        ]
-        if len(declarations) != 1 or len(bindings) != 1 or ast.literal_eval(declarations[0].value) != version:
-            raise PolicyError("Tag CLI version declaration mismatch")
-    except (SyntaxError, ValueError, TypeError) as exc:
-        raise PolicyError("Tag CLI version declaration invalid: " + str(exc)) from exc
+    validate_cli_version(cli, version)
     if project["version"] != version:
         raise PolicyError("Tag package/CLI version mismatch")
     names = {

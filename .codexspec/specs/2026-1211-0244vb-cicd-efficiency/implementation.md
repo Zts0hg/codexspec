@@ -6,7 +6,7 @@
 - **Current work / blockers**: T01–T07 complete. Referenced-tag and report-ownership repairs require new exact-head remote verification (T08) and fresh independent re-review (T09).
 - **Latest code review**: round 1 — FAIL, SF-001 (P2)
 - **Final complete review**: round 1 — FAIL; acceptance blocked
-- **Verification**: Commit 2b444c1 passed the complete native hook: 3,000 passed, 106 existing skips, 60 subtests; every original case and baseline covered line is retained. CLI declaration repair remains subject to a new complete native gate. All six prior platform Actions suites passed in run 48646461313; that run predates these repairs.
+- **Verification**: Commit 9ada4d5 passed the complete native hook: 3,004 passed, 106 existing skips, 60 subtests; every original case and baseline covered line is retained. The exact head was pushed to draft PR #91 for new remote verification. All six prior platform Actions suites passed in run 48646461313; that run predates these repairs.
 - **Record checks**: Round 1 schema/source archive reconciled; non-record identity and final delivery checks continue.
 - **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
 - **Review history**: [review-code.md](review-code.md)
@@ -260,3 +260,33 @@ is closed. No new remote push has occurred.
 - **Action**: Parse tag source without import or execution. Require one module-level literal assignment and exactly one assignment/deletion binding of that name, equal to the package/marketplace version. Syntax or declaration uncertainty blocks reference validation even when the current target takes the full profile.
 - **Verification**: Three independent-tag regressions failed with DID NOT RAISE before the repair; the correct-tag/different-current-source positive control passed. All 73 CI policy checks passed (76.97 seconds), including the three negative cases and the independent-current-source positive control. Complete native and new remote gates remain required. No invalid tag was published.
 - **Disposition**: T08 and T09 remain incomplete; no new formal verdict is inferred from self-checks.
+
+<a id="event-13"></a>
+
+### Event 13 — Current native source verified and pushed for exact-head Actions
+
+Guarded commit 9ada4d52705d0f4480303850df1e7f8ebd095dc0 has analyzed tree
+246eb4378e4c62bfdebc131faa6541097b00f24e. Its full native hook passed 3,004
+cases, with 106 existing skips and 60 successful subtests, in 752.336 seconds.
+The immediate immutable XML copy has SHA-256
+f7c13beaa4fedea4ed10693e2cb10a6c8fa64ed31d24d2366068d1eea81c9a8a.
+All 3,028 original outcomes and baseline executed product lines are retained;
+current coverage is 5,830/6,795 across 38 files. Stable all-file manual checks
+also passed after accepting their Markdown formatting corrections. Automatic
+distill found no new reusable delta after the report-ownership capture.
+
+Unauthenticated historical replay returned full after an HTTP evidence error;
+the separately retained authenticated Git/API replay selected the proved
+marketplace profile for actual v0.7.32. These are distinct recorded results,
+not a substituted success. Main was still e74b0ae with successful CI 48605603962
+before the clean-index push. Draft PR #91 now targets this exact feature head;
+remote completion and fresh review remain outstanding. No merge or release occurred.
+
+<a id="repair-7"></a>
+
+### Repair 7 — Complete the version declaration binding check
+
+- **Origin / relationship**: Follow-up to [Repair 6](#repair-6), identified by independently exercising the same tag/current-source boundary. The first AST change counted Name(Store/Del) only; this was an incomplete repair rather than a newly introduced previously passing behavior.
+- **Independent verification**: Three new real-Git tag cases append a function definition, import alias or exception-handler target named `__version__`, then restore current source. All three incorrectly passed reference validation at 9ada4d5; regression tests failed with DID NOT RAISE.
+- **Action**: Isolate the tag-owned declaration validator. Include names carried directly by definition, import, exception and pattern nodes, as well as Name assignment/deletion nodes. Wildcard imports leave the name set unknown and block the proof. No tag code is executed, and valid-tag validation remains independent of current-source text.
+- **Verification / state**: All 145 policy/environment/report/network controls passed in 47.88 seconds. The full native gate for this amended repair is pending. Automatic distill captured the verified AST binding pitfall in separate private-index commit e4c317a; the transaction is closed. The already pushed 9ada4d5 run remains historical verification of its own source; it cannot establish acceptance of this changed source. Formal round 1 remains FAIL until fresh independent review.

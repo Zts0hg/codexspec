@@ -501,7 +501,9 @@ def test_version_preparation_keeps_previous_marketplace_pointer(tmp_path, monkey
     assert result["tag"] == "v" + prepared
 
 
-@pytest.mark.parametrize("defect", ["later-assignment", "docstring", "syntax-error"])
+@pytest.mark.parametrize(
+    "defect", ["later-assignment", "docstring", "syntax-error", "definition", "import-alias", "exception-name"]
+)
 def test_bad_tag_cli_version_blocks_full_fallback(release_repo, defect):
     repo, base, _, version = release_repo
     git(repo, "checkout", "--detach", base)
@@ -512,6 +514,12 @@ def test_bad_tag_cli_version_blocks_full_fallback(release_repo, defect):
         broken_source = original + '\n__version__ = "9.9.9"\n'
     elif defect == "docstring":
         broken_source = original.replace(declaration, '\n"""\n' + declaration + '\n"""\n')
+    elif defect == "definition":
+        broken_source = original + "\ndef __version__():\n    pass\n"
+    elif defect == "import-alias":
+        broken_source = original + "\nfrom enum import Enum as __version__\n"
+    elif defect == "exception-name":
+        broken_source = original + "\ntry:\n    raise ValueError()\nexcept ValueError as __version__:\n    pass\n"
     else:
         broken_source = original + "\ndef invalid(:\n"
     cli.write_text(broken_source, encoding="utf-8")

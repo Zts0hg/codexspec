@@ -1,0 +1,37 @@
+{
+  "commit": "9ada4d52705d0f4480303850df1e7f8ebd095dc0",
+  "tree": "246eb4378e4c62bfdebc131faa6541097b00f24e",
+  "native_junit": "native-9ada4d52705d0f4480303850df1e7f8ebd095dc0.xml",
+  "junit_sha256": "f7c13beaa4fedea4ed10693e2cb10a6c8fa64ed31d24d2366068d1eea81c9a8a",
+  "unique_cases": 3110,
+  "outcomes": {
+    "passed": 3004,
+    "skipped": 106
+  },
+  "suite_attributes": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "106",
+    "tests": "3170",
+    "time": "752.336",
+    "timestamp": "2026-12-11T06:58:20.174273+08:00",
+    "hostname": "XMing.local"
+  },
+  "original_cases": 3028,
+  "missing_original_cases": [],
+  "original_outcome_changes": [],
+  "baseline_product_lines_missing": {},
+  "coverage": {
+    "covered_lines": 5830,
+    "num_statements": 6795,
+    "percent_covered": 85.79838116261958,
+    "percent_covered_display": "86",
+    "missing_lines": 965,
+    "excluded_lines": 40,
+    "percent_statements_covered": 85.79838116261958,
+    "percent_statements_covered_display": "86"
+  },
+  "product_files": 38,
+  "comparison_method": "Original cases come from the retained initial complete parallel XML, excluding only the two feature-added policy/cache modules. Coverage comparison requires every initially executed product line to remain executed; new covered lines are permitted."
+}

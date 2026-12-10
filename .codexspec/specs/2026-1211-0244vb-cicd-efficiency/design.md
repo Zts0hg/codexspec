@@ -52,7 +52,10 @@ records including paths, modes and object IDs, including submodules. This binds
 source, dependencies, tests, workflow/environment declarations and policy files.
 The CLI version is one unambiguous module-level literal assignment in parsed tag
 source; comments, docstrings, repeated bindings or invalid syntax do not establish
-that declaration. No tag code is imported or executed for this check.
+that declaration. Count definition, import, exception and pattern binding fields
+as well as Name assignment/deletion nodes; wildcard imports leave the name set
+unknown. This proves a source declaration, not arbitrary runtime Python behavior.
+No tag code is imported or executed for this check.
 
 Validate the tag's package/CLI version, exposed public/compatibility commands,
 hook/helper/review resources and repository-root layout. SessionStart must contain

@@ -2,6 +2,11 @@
 
 ## Current Verification Scope
 
+The latest completed local native gate at 9ada4d5 passed 3,004 cases with 106 existing
+skips and 60 successful subtests; all 3,028 original cases and every baseline
+executed product line remain verified ([current local evidence](evidence/native-current.json)).
+The amended version-binding validator still requires a new complete native and exact-head remote gate.
+
 The initial implementation at f010c8f passed the complete local native serial
 hook and targeted parallel controls; head 1a8b217 passed all six native Actions
 combinations. Measurements below retain those explicit source identities.
