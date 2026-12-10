@@ -3,10 +3,10 @@
 ## Current Status
 
 - **Delivery status**: incomplete
-- **Current work / blockers**: T01 baseline retained; T02–T07 implemented with boundary verification in progress; T08–T09 pending.
+- **Current work / blockers**: T01–T07 implemented. Current native/local evidence complete; exact-head native Actions and independent review pending (T08–T09).
 - **Latest code review**: not performed
 - **Final complete review**: not performed
-- **Verification**: Discovery baseline and 14-case serial profile recorded in discovery-evidence.md; implementation checks pending.
+- **Verification**: Current code commit f010c8f passed the complete native hook: 2,988 passed, 106 skips, 60 subtests. Serial and parallel executed product lines are identical; actual platform Actions pending.
 - **Record checks**: Initial records created; final reconciliation pending.
 - **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
 - **Review history**: [review-code.md](review-code.md)
@@ -94,3 +94,13 @@ profile passed in 125.10 s versus 136.83 s; discovery subprocesses are 288 → 1
 and overall parent subprocess calls 1,368 → 1,081. See [the profiles](evidence/git-profile.json).
 Independent built-wheel installation passed and default installation excludes
 xdist. Native Windows/remote observation and independent code review remain pending.
+
+<a id="event-3"></a>
+
+### Event 3 — Current native gate and separate automatic knowledge commit
+
+- **Code state**: Guarded helper committed f010c8ffb859f33371668f8685a4edcb61e2163f from analyzed tree a1dcdeb25b169abcd0a5b69c9483411fe6a295fb, after the actual native hook passed.
+- **Verification**: Current native JUnit records 3,094 unique cases: 2,988 passed, 106 platform/opt-in skips; 60 successful subtests; 980.540 seconds. Both complete runs contain all original 3,028 cases with identical outcomes. Executed product-line sets match across 38 files (5,828 / 6,795 statements). [Comparison](evidence/serial-parallel-comparison.json).
+- **Knowledge**: Automatic distill created three candidate cross-feature records in a separate helper-owned commit 4587b278892c14d8d6b74488e684a3f84b00de27, preserving caller staging. Its native hooks passed; no Python files were selected, so the pytest hook was inapplicable. The capture transaction was closed.
+- **Report boundary**: The audit presents current behavior and measurements. Repair narratives remain in these process records, withheld from fresh code review.
+- **Remaining work**: Exact-head feature CI and native Windows execution, final scenario accounting, independent review and record delivery.
