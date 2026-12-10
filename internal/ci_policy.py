@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import copy
 import json
 import math
@@ -195,7 +196,26 @@ def reference(objects: Objects, head: str, repository: str) -> dict:
     target = objects.inventory(commit)
     project = tomllib.loads(objects.file(target, "pyproject.toml").decode())["project"]
     cli = objects.file(target, "src/codexspec/__init__.py").decode()
-    if project["version"] != version or not re.search(r'(?m)^__version__ = "' + re.escape(version) + r'"$', cli):
+    try:
+        module = ast.parse(cli)
+        declarations = [
+            node
+            for node in module.body
+            if isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == "__version__"
+        ]
+        bindings = [
+            node
+            for node in ast.walk(module)
+            if isinstance(node, ast.Name) and node.id == "__version__" and isinstance(node.ctx, (ast.Store, ast.Del))
+        ]
+        if len(declarations) != 1 or len(bindings) != 1 or ast.literal_eval(declarations[0].value) != version:
+            raise PolicyError("Tag CLI version declaration mismatch")
+    except (SyntaxError, ValueError, TypeError) as exc:
+        raise PolicyError("Tag CLI version declaration invalid: " + str(exc)) from exc
+    if project["version"] != version:
         raise PolicyError("Tag package/CLI version mismatch")
     names = {
         name.decode().removeprefix("templates/commands/")

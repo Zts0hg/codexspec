@@ -50,6 +50,10 @@ in the current history, and the current and tag Git inventories are identical
 apart from the exact marketplace blob. Compare byte-preserving recursive leaf
 records including paths, modes and object IDs, including submodules. This binds
 source, dependencies, tests, workflow/environment declarations and policy files.
+The CLI version is one unambiguous module-level literal assignment in parsed tag
+source; comments, docstrings, repeated bindings or invalid syntax do not establish
+that declaration. No tag code is imported or executed for this check.
+
 Validate the tag's package/CLI version, exposed public/compatibility commands,
 hook/helper/review resources and repository-root layout. SessionStart must contain
 one unfiltered exec-form native Git handler with the supported single quoted

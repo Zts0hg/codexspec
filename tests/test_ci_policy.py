@@ -499,3 +499,41 @@ def test_version_preparation_keeps_previous_marketplace_pointer(tmp_path, monkey
     result = policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))
     assert result["mode"] == "marketplace"
     assert result["tag"] == "v" + prepared
+
+
+@pytest.mark.parametrize("defect", ["later-assignment", "docstring", "syntax-error"])
+def test_bad_tag_cli_version_blocks_full_fallback(release_repo, defect):
+    repo, base, _, version = release_repo
+    git(repo, "checkout", "--detach", base)
+    cli = repo / "src/codexspec/__init__.py"
+    original = cli.read_text(encoding="utf-8")
+    declaration = f'__version__ = "{version}"'
+    if defect == "later-assignment":
+        broken_source = original + '\n__version__ = "9.9.9"\n'
+    elif defect == "docstring":
+        broken_source = original.replace(declaration, '\n"""\n' + declaration + '\n"""\n')
+    else:
+        broken_source = original + "\ndef invalid(:\n"
+    cli.write_text(broken_source, encoding="utf-8")
+    broken = commit(repo)
+    git(repo, "tag", "-f", "v" + version, broken)
+    cli.write_text(original, encoding="utf-8")
+    marketplace = repo / policy.MARKETPLACE
+    data = json.loads(marketplace.read_text(encoding="utf-8"))
+    data["plugins"][0]["version"] = version
+    data["plugins"][0]["source"]["ref"] = "v" + version
+    marketplace.write_text(json.dumps(data), encoding="utf-8")
+    head = commit(repo)
+    assert policy.assess(repo, broken, head, "Zts0hg/codexspec", lambda _: None)["mode"] == "full"
+    with pytest.raises(policy.PolicyError, match="CLI version"):
+        policy.validate_reference(repo, head, "Zts0hg/codexspec")
+
+
+def test_tag_cli_version_is_independent_of_current_source(release_repo):
+    repo, base, _, version = release_repo
+    cli = repo / "src/codexspec/__init__.py"
+    cli.write_text(
+        cli.read_text(encoding="utf-8").replace(f'__version__ = "{version}"', '__version__ = "9.9.9"'), encoding="utf-8"
+    )
+    head = commit(repo)
+    assert policy.validate_reference(repo, head, "Zts0hg/codexspec")["tag_commit"] == base

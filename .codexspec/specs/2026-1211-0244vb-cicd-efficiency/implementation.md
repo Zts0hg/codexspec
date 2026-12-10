@@ -3,10 +3,10 @@
 ## Current Status
 
 - **Delivery status**: incomplete
-- **Current work / blockers**: T01–T08 historical implementation/verification complete. SF-001 needs repair, fresh current-tree verification and independent re-review (T09).
+- **Current work / blockers**: T01–T07 complete. Referenced-tag and report-ownership repairs require new exact-head remote verification (T08) and fresh independent re-review (T09).
 - **Latest code review**: round 1 — FAIL, SF-001 (P2)
 - **Final complete review**: round 1 — FAIL; acceptance blocked
-- **Verification**: Current code commit f010c8f passed the complete native hook: 2,988 passed, 106 skips, 60 subtests. Serial and parallel executed product lines are identical locally; all six actual platform Actions suites passed in run 48646461313.
+- **Verification**: Commit 2b444c1 passed the complete native hook: 3,000 passed, 106 existing skips, 60 subtests; every original case and baseline covered line is retained. CLI declaration repair remains subject to a new complete native gate. All six prior platform Actions suites passed in run 48646461313; that run predates these repairs.
 - **Record checks**: Round 1 schema/source archive reconciled; non-record identity and final delivery checks continue.
 - **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
 - **Review history**: [review-code.md](review-code.md)
@@ -235,3 +235,28 @@ that invariant before acceptance; no unexplained rerun-to-green is used.
 - **Action**: Build synthetic tags from the copied package version, preserving actual CLI-version validation and the old published pointer. An explicit factory supports the two real-Git source stages without nesting pytest or executing tag commands.
 - **Verification**: The regression and ordinary closed-pointer positive control both passed (2 cases, 7.98 seconds). All 138 policy/cache/launcher/HTTP controls then passed in 44.71 seconds; Ruff and the earlier applicable static gates passed. A fresh stable all-file gate and native commit suite follow for this changed test tree.
 - **Scope**: Test data and verification only; no real version, published pointer or production runtime changed. The latest independent code result remains round 1 FAIL pending re-review.
+
+<a id="event-12"></a>
+
+### Event 12 — Full native report preservation and coverage reconciliation
+
+Guarded commit 2b444c1be9e60f1c668ef9efa5eda31681d94659 matches analyzed tree
+42ea3f2dcad796dc74934d971402b6a258d03db4. Its complete native hook passed:
+3,106 unique cases, 3,000 passed, 106 existing skips, 60 successful subtests,
+724.971 seconds. The immediately copied native-2b444c1be9e60f1c668ef9efa5eda31681d94659.xml
+has SHA-256 3439d26bea0fcd69cb3062950d16ff70912a512897e20ad2e9c0840d62f27d1c.
+All 3,028 original cases retain their outcomes. All baseline executed product
+lines remain covered: 5,830 of 6,795 statements across 38 files. Automatic distill
+then recorded report ownership and marked the related temporary-directory record
+for human consolidation in separate private-index commit d3703ae; its transaction
+is closed. No new remote push has occurred.
+
+<a id="repair-6"></a>
+
+### Repair 6 — Referenced CLI version requires a source declaration
+
+- **Origin / independent reproduction**: A real temporary Git tag retained the expected first version line but appended a different assignment. The correct current source was restored; validate_reference still accepted the inconsistent tag. This is a separate scalar-version proof gap in the same immutable-source boundary as C2, discovered during verification self-check.
+- **Root cause**: An anchored text match established that a line existed, rather than that the tag contained one actual Python version declaration. It also accepted a matching line inside a docstring and syntactically invalid source.
+- **Action**: Parse tag source without import or execution. Require one module-level literal assignment and exactly one assignment/deletion binding of that name, equal to the package/marketplace version. Syntax or declaration uncertainty blocks reference validation even when the current target takes the full profile.
+- **Verification**: Three independent-tag regressions failed with DID NOT RAISE before the repair; the correct-tag/different-current-source positive control passed. All 73 CI policy checks passed (76.97 seconds), including the three negative cases and the independent-current-source positive control. Complete native and new remote gates remain required. No invalid tag was published.
+- **Disposition**: T08 and T09 remain incomplete; no new formal verdict is inferred from self-checks.
