@@ -186,8 +186,14 @@ content. Keep auto-dev heartbeat renewal active across the analysis step.
 Use the blueprint analysis/finalization protocol for this transition too; a
 prepared response alone never marks the requirement completed.
 
-Only after all reused pass conditions, project checks, tests, final code review, and required repairs
-pass, send `_blueprint-helper prepare --auto-dev-token <token>` this exact status operation using a
+Require implement-tasks to return delivery_status: complete, including separately
+validated implementation.md and review-code.md. A code-review PASS alone does not
+complete a feature with missing, inconsistent or incomplete process records. Preserve
+continuous feature history on resumption and keep code-review verdict distinct from
+delivery status; the existing stop/recovery behavior applies to incomplete delivery.
+
+Only after all reused pass conditions, project checks, tests, final code review, required repairs,
+and complete record delivery pass, send `_blueprint-helper prepare --auto-dev-token <token>` this exact status operation using a
 fresh blueprint hash:
 
 ```json

@@ -160,6 +160,12 @@ Any missing resolver, non-zero exit, invalid JSON, unsupported schema, incomplet
 
 Use `/codexspec:review-code --audit {paths}` for explicit path quality assessment. Interpret shared-resource command examples with the current host's invocation syntax.
 
+Apply the selected change-review.md Process Record Boundary before constructing
+fresh-reviewer input, broad diffs/searches or verification mirrors. The two selected
+feature process records are withheld from primary and specialist reviewers; do not
+paste them into otherwise allowed feature context. Preserve full inventory accounting
+and the unchanged resolver/envelope schemas as that protocol requires.
+
 ## Runtime Standards Loading
 
 The maintainer source tree is `templates/review-code/`; initialized projects share `.codexspec/review-code/` across Claude and Codex. Select one resource root per invocation:
