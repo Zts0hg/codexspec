@@ -51,8 +51,12 @@ apart from the exact marketplace blob. Compare byte-preserving recursive leaf
 records including paths, modes and object IDs, including submodules. This binds
 source, dependencies, tests, workflow/environment declarations and policy files.
 Validate the tag's package/CLI version, exposed public/compatibility commands,
-hook/helper/review resources and repository-root layout. No internal maintenance
-command becomes exposed.
+hook/helper/review resources and repository-root layout. SessionStart must contain
+one unfiltered exec-form native Git handler with the supported single quoted
+printf payload and managed commit guidance; validate its nested shape, command,
+arguments and any history block without executing tag-owned commands. This
+reference contract applies in both modes and reads tag-owned content, including
+when the current checkout differs. No internal maintenance command becomes exposed.
 
 The reused proof is a successful **full verification of that immutable released
 source**, not a general certificate for a new environment. Read trusted Actions

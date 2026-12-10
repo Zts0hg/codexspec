@@ -16,7 +16,11 @@ lock file, workflow, tests, executable modes, symlinks and gitlinks. Strict JSON
 rejects duplicate keys and nonfinite values. Floating-point metadata keeps its
 exact parsed value and conservatively selects full verification; binary rounding
 cannot establish equality for the narrow proof. The reference check is independent:
-full fallback cannot hide a broken requested reference.
+full fallback cannot hide a broken requested reference. The referenced tag's
+SessionStart must have one unfiltered native Git command handler with the
+supported quoted printf invocation and managed guidance. Missing, malformed or
+nonworking nested handlers fail independently of current-checkout test success;
+tag-owned commands are never executed by this validation.
 
 Reuse additionally requires successful full source CI from the same repository,
 workflow path, push-to-main event and exact tag commit. Lint, all six matrix jobs,

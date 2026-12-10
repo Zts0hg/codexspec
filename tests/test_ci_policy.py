@@ -3,6 +3,7 @@
 import copy
 import http.client
 import json
+import shlex
 from pathlib import Path
 
 import pytest
@@ -402,3 +403,68 @@ def test_decimal_precision_change_outside_ref_never_reuses(release_repo):
     head = commit(repo)
     run, jobs = evidence(tag_source)
     assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+
+
+@pytest.mark.parametrize(
+    "defect",
+    [
+        "missing-inner",
+        "empty-inner",
+        "wrong-inner-type",
+        "nonexistent-command",
+        "no-guidance-args",
+        "no-op-alias",
+        "restricted-matcher",
+        "missing-guidance",
+        "extra-shell-command",
+    ],
+)
+def test_bad_tag_hook_blocks_full_fallback(release_repo, defect):
+    repo, base, _, version = release_repo
+    git(repo, "checkout", "--detach", base)
+    hook_path = repo / ".claude/commands/codexspec/hooks/hooks.json"
+    original = hook_path.read_bytes()
+    data = json.loads(original)
+    event = data["hooks"]["SessionStart"][0]
+    handler = event["hooks"][0]
+    if defect == "missing-inner":
+        event.pop("hooks")
+    elif defect == "empty-inner":
+        event["hooks"] = []
+    elif defect == "wrong-inner-type":
+        handler["type"] = "prompt"
+    elif defect == "nonexistent-command":
+        handler["command"] = "codexspec-nonexistent-startup-command"
+    elif defect == "no-guidance-args":
+        handler["args"] = ["--version"]
+    elif defect == "no-op-alias":
+        handler["args"][1] = "alias.codexspec-commit-guidance=!true"
+    elif defect == "restricted-matcher":
+        event["matcher"] = "startup"
+    elif defect == "missing-guidance":
+        handler["args"][1] = "alias.codexspec-commit-guidance=!printf '%s\\n' " + shlex.quote("missing guidance")
+    elif defect == "extra-shell-command":
+        handler["args"][1] += " ; exit 0"
+    hook_path.write_text(json.dumps(data))
+    broken = commit(repo)
+    git(repo, "tag", "-f", "v" + version, broken)
+    # Full current-source verification sees the restored handler, not this tag.
+    hook_path.write_bytes(original)
+    marketplace = repo / policy.MARKETPLACE
+    entry = json.loads(marketplace.read_text())
+    entry["plugins"][0]["version"] = version
+    entry["plugins"][0]["source"]["ref"] = "v" + version
+    marketplace.write_text(json.dumps(entry))
+    head = commit(repo)
+    assert policy.assess(repo, broken, head, "Zts0hg/codexspec", lambda _: None)["mode"] == "full"
+    with pytest.raises(policy.PolicyError, match="hook"):
+        policy.validate_reference(repo, head, "Zts0hg/codexspec")
+
+
+def test_valid_tag_hook_does_not_depend_on_current_hook(release_repo):
+    repo, base, _, _ = release_repo
+    (repo / ".claude/commands/codexspec/hooks/hooks.json").write_text('{"hooks":{}}')
+    head = commit(repo)
+    # The current source is separately checked by full CI. Tag validation must
+    # retain the released tag's own contract rather than compare current bytes.
+    assert policy.validate_reference(repo, head, "Zts0hg/codexspec")["tag_commit"] == base

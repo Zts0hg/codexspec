@@ -8,6 +8,7 @@ import json
 import math
 import os
 import re
+import shlex
 import subprocess
 import tomllib
 import urllib.parse
@@ -119,6 +120,63 @@ def entry_from(raw):
     return data, entries[0]
 
 
+def validate_startup_hook(raw: bytes) -> None:
+    """Validate the tag-owned exec-form hook without executing tag commands."""
+    config = strict_json(raw)
+    if not isinstance(config, dict) or set(config) != {"hooks"}:
+        raise PolicyError("Invalid startup hook configuration")
+    events = config["hooks"]
+    if not isinstance(events, dict) or set(events) != {"SessionStart"}:
+        raise PolicyError("Invalid startup hook events")
+    handlers = events["SessionStart"]
+    if not isinstance(handlers, list) or len(handlers) != 1:
+        raise PolicyError("Invalid SessionStart hook handlers")
+    event = handlers[0]
+    if (
+        not isinstance(event, dict)
+        or not {"hooks"} <= set(event) <= {"hooks", "matcher"}
+        or event.get("matcher", "") != ""
+    ):
+        raise PolicyError("Startup hook must cover every session")
+    actions = event["hooks"]
+    if not isinstance(actions, list) or len(actions) != 1:
+        raise PolicyError("Missing startup hook action")
+    action = actions[0]
+    if not isinstance(action, dict) or set(action) != {"type", "command", "args"}:
+        raise PolicyError("Invalid startup hook action")
+    if action["type"] != "command" or action["command"] != "git":
+        raise PolicyError("Startup hook must use native Git")
+    args = action["args"]
+    if not isinstance(args, list) or len(args) != 3 or not all(isinstance(item, str) for item in args):
+        raise PolicyError("Invalid startup hook arguments")
+    prefix = "alias.codexspec-commit-guidance=!printf '%s\\n' "
+    if args[0] != "-c" or args[2] != "codexspec-commit-guidance" or not args[1].startswith(prefix):
+        raise PolicyError("Invalid startup hook invocation")
+    try:
+        payload = shlex.split(args[1][len(prefix) :])
+    except ValueError as exc:
+        raise PolicyError("Invalid startup hook quoting") from exc
+    if len(payload) != 1 or args[1] != prefix + shlex.quote(payload[0]):
+        raise PolicyError("Startup hook must print one quoted guidance payload")
+    guidance = payload[0]
+    start, end = "<!-- CODEXSPEC COMMITS START -->", "<!-- CODEXSPEC COMMITS END -->"
+    if not guidance.startswith(start + "\n") or guidance.count(start) != 1 or guidance.count(end) != 1:
+        raise PolicyError("Startup hook commit guidance is missing")
+    commit, tail = guidance.split(end)
+    if "/codexspec:commit-staged" not in commit:
+        raise PolicyError("Startup hook commit invocation is missing")
+    # Validate the tag's optional history block, never unreleased current text.
+    if tail:
+        first, last = "<!-- CODEXSPEC SPECS START -->", "<!-- CODEXSPEC SPECS END -->"
+        if (
+            not tail.startswith("\n\n" + first + "\n")
+            or not tail.endswith(last)
+            or tail.count(first) != 1
+            or tail.count(last) != 1
+        ):
+            raise PolicyError("Invalid startup hook history guidance")
+
+
 def reference(objects: Objects, head: str, repository: str) -> dict:
     current = objects.inventory(head)
     _, entry = entry_from(objects.file(current, MARKETPLACE))
@@ -155,9 +213,7 @@ def reference(objects: Objects, head: str, repository: str) -> dict:
         objects.file(target, path.removeprefix("./"))
     if entry["hooks"] != "./.claude/commands/codexspec/hooks/hooks.json" or entry["strict"] is not False:
         raise PolicyError("Invalid root plugin hooks/layout")
-    hooks = strict_json(objects.file(target, entry["hooks"].removeprefix("./")))
-    if not isinstance(hooks["hooks"]["SessionStart"], list) or not hooks["hooks"]["SessionStart"]:
-        raise PolicyError("SessionStart hook is missing")
+    validate_startup_hook(objects.file(target, entry["hooks"].removeprefix("./")))
     helper = objects.file(target, ".claude/commands/codexspec/commit-staged-helper.py")
     if helper != objects.file(target, "src/codexspec/commit_runtime.py"):
         raise PolicyError("Plugin commit helper differs from source")
