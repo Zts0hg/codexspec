@@ -186,3 +186,52 @@ were selected, so pytest was inapplicable. Caller changes were preserved and the
 capture transaction was closed. The earlier three knowledge records are not
 repeated. This commit was not pushed by distill. T08 is reopened for the changed
 repair tree; T09 and current delivery remain incomplete.
+
+<a id="event-10"></a>
+
+### Event 10 — Guarded native repair commit and retained case proof
+
+Commit d4693901f82c106ae989113c7f74f12a0fcb2844 matches analyzed tree
+94cb3dfa6be55f23f0bb1ed0abbd98c506e5d117. Native hooks passed: 3,104 unique
+cases, 2,998 passed, 106 existing skips, 60 successful subtests, 791.684 seconds.
+The full XML was immediately copied to native-d469390.xml. Every original 3,028
+case appears with identical outcome; the earlier complete parallel XML is the
+retained raw bridge. One newly added API control was later expanded into typed
+variants, rather than removing an original case. Main remains e74b0ae and green.
+No repair commit has been pushed yet; new evidence concerns below are resolved
+before batching a single new remote verification target.
+
+<a id="repair-4"></a>
+
+### Repair 4 — Nested launcher probe must preserve the caller's full report
+
+- **Origin / independent reproduction**: Verification self-check found that the file presumed to hold f010c8f's full native XML instead described one nested Git probe. A new byte-preservation assertion reproduced the overwrite as an expected failure before any fix.
+- **Root cause**: The subprocess test reused the actual pre-commit entry's fixed JUnit destination while adding a one-test selector. Running that test after a full hook replaced the caller's report with the probe's one-case XML.
+- **Action**: Keep the exact hook entry and all original Git/index assertions; append a private tmp_path JUnit destination, assert caller report bytes are unchanged, and parse the private XML to require its one actual successful probe. No production or launcher behavior is changed.
+- **Verification**: Report-ownership and native-socket controls both passed (2 cases, 0.94 seconds). All 137 broader policy/cache/launcher/HTTP controls passed in 43.24 seconds. A fresh guarded native suite remains required before push.
+- **Historical gap**: The raw f010c8f full XML cannot be recovered from that mutable path. Its extracted counts/comparison and coverage data remain; the complete original parallel XML/log plus the immediately preserved d469390 native XML re-establish every original case. The misattributed one-case copy was renamed nested-probe-report-before-native-d469.xml, not presented as a full run.
+
+<a id="event-11"></a>
+
+### Event 11 — Deterministic native deadline/disconnect coverage
+
+The d469390 native product coverage has the same totals but server.py executes
+113/114 instead of 141/142 as its real deadline/read/write threads interleave.
+The original real HTTP integration tests remain unchanged. A new real socketpair
+control expires the request immediately after real headers are flushed; it
+asserts EOF, preserved headers and no body transmission or uncaught write error.
+It deterministically executes all four lines without sleeps, replacing no
+integration behavior with mocks. Current full-run coverage plus this control has
+no missing baseline executed line. A fresh single full run must still confirm
+that invariant before acceptance; no unexplained rerun-to-green is used.
+
+<a id="repair-5"></a>
+
+### Repair 5 — Version preparation must not make policy fixtures invalid
+
+- **Origin**: Self-check of the required version-preparation flow and source-bound data fixtures before the single next push.
+- **Independent reproduction**: A real temporary source prepared the next package/CLI version while retaining its published marketplace pointer. The new regression failed: the positive pointer proof became full because fixture tag/version were taken from old marketplace metadata.
+- **Root cause**: Release ordering intentionally lets package version and published marketplace version differ. Test fixture construction incorrectly assumed equality and produced a tag whose package/CLI version did not match its name.
+- **Action**: Build synthetic tags from the copied package version, preserving actual CLI-version validation and the old published pointer. An explicit factory supports the two real-Git source stages without nesting pytest or executing tag commands.
+- **Verification**: The regression and ordinary closed-pointer positive control both passed (2 cases, 7.98 seconds). All 138 policy/cache/launcher/HTTP controls then passed in 44.71 seconds; Ruff and the earlier applicable static gates passed. A fresh stable all-file gate and native commit suite follow for this changed test tree.
+- **Scope**: Test data and verification only; no real version, published pointer or production runtime changed. The latest independent code result remains round 1 FAIL pending re-review.

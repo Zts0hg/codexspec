@@ -4,6 +4,8 @@ import copy
 import http.client
 import json
 import shlex
+import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -20,8 +22,7 @@ def commit(repo):
     return git(repo, "rev-parse", "HEAD").stdout.strip()
 
 
-@pytest.fixture
-def release_repo(tmp_path):
+def make_release_repo(tmp_path):
     repo = make_repo(tmp_path / "repo")
     files = [
         "pyproject.toml",
@@ -43,7 +44,7 @@ def release_repo(tmp_path):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((ROOT / name).read_bytes())
     data = json.loads((repo / policy.MARKETPLACE).read_text())
-    version = data["plugins"][0]["version"]
+    version = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     data["plugins"][0]["source"]["ref"] = "v0.7.0"
     data["plugins"][0]["version"] = "0.7.0"
     (repo / policy.MARKETPLACE).write_text(json.dumps(data))
@@ -54,6 +55,11 @@ def release_repo(tmp_path):
     (repo / policy.MARKETPLACE).write_text(json.dumps(data))
     head = commit(repo)
     return repo, base, head, version
+
+
+@pytest.fixture
+def release_repo(tmp_path):
+    return make_release_repo(tmp_path)
 
 
 def evidence(sha):
@@ -468,3 +474,28 @@ def test_valid_tag_hook_does_not_depend_on_current_hook(release_repo):
     # The current source is separately checked by full CI. Tag validation must
     # retain the released tag's own contract rather than compare current bytes.
     assert policy.validate_reference(repo, head, "Zts0hg/codexspec")["tag_commit"] == base
+
+
+def test_version_preparation_keeps_previous_marketplace_pointer(tmp_path, monkeypatch):
+    source, _, _, _ = make_release_repo(tmp_path)
+    run, jobs = evidence("pending")
+    project = source / "pyproject.toml"
+    current = tomllib.loads(project.read_text(encoding="utf-8"))["project"]["version"]
+    major, minor, patch = current.split(".")
+    prepared = f"{major}.{minor}.{int(patch) + 1}"
+    for path, prefix in ((project, "version"), (source / "src/codexspec/__init__.py", "__version__")):
+        text = path.read_text(encoding="utf-8")
+        old = f'{prefix} = "{current}"'
+        assert text.count(old) == 1
+        path.write_text(text.replace(old, f'{prefix} = "{prepared}"'), encoding="utf-8", newline="\n")
+    # Release ordering deliberately keeps the published pointer unchanged while
+    # the next version is prepared and its source is verified before publication.
+    assert json.loads((source / policy.MARKETPLACE).read_text(encoding="utf-8"))["plugins"][0]["version"] != prepared
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", source)
+    next_root = tmp_path / "version-preparation"
+    next_root.mkdir()
+    repo, base, head, _ = make_release_repo(next_root)
+    run["head_sha"] = base
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))
+    assert result["mode"] == "marketplace"
+    assert result["tag"] == "v" + prepared

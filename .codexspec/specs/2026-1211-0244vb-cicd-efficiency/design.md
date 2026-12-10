@@ -70,7 +70,10 @@ A missing, stale, failed, malformed, inaccessible or non-applicable proof select
 full current-target execution rather than silently skipping it. Independent
 reference-contract failures remain blocking; selecting full must not hide an
 invalid requested ref. Changes in any relevant environment/dependency declaration
-or unknown scope select full. This closed, typed pointer-update proof is the only
+or unknown scope select full. Policy-test release fixtures derive the synthetic tag version from the copied
+package under test, independently of the still-published marketplace pointer.
+The version-preparation case exercises that deliberate release-order mismatch.
+This closed, typed pointer-update proof is the only
 cross-commit runtime-result reuse introduced by this feature.
 
 ### C3 — Workflow routing and current-target aggregation
@@ -115,6 +118,11 @@ removes the catalogue plus the conservative fallback set, protecting hostile
 caller indexes/configuration. Retain explicit per-repository fixture identities.
 This extends the existing GitRunner pattern of retaining names while rebuilding
 the environment, without changing the shipped runtime.
+
+Nested launcher probes use a private JUnit output and assert the caller's hook
+report remains byte-identical. Retain the original real HTTP integration tests;
+a native socket control forces deadline expiration after headers to verify EOF
+and harmless late-write failure without depending on a timer race.
 
 Two workers use independent process and pytest temporary roots. No inherited
 fixed PYTEST_ADDOPTS basetemp is introduced. Failures/crashes remain failures;

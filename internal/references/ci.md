@@ -46,7 +46,9 @@ uv run --locked --extra dev pre-commit run --all-files --hook-stage manual
 
 Then let the authorized commit-staged operation run the ordinary native hooks
 and complete serial suite once. Keep its JUnit report at
-`dist/test-results/pytest-hooks.xml`. Do not bypass hooks or immediately duplicate
+`dist/test-results/pytest-hooks.xml`. Retain an immutable copy with the actual
+source and collection scope before later checks; nested launcher probes must
+write private reports and preserve caller-owned report bytes. Do not bypass hooks or immediately duplicate
 the full suite as preparation. Fresh profiling/parallel comparisons are distinct
 experiments and must be labeled. Never inherit a fixed pytest --basetemp through
 PYTEST_ADDOPTS; nested pytest processes need independent temporary directories.

@@ -48,7 +48,7 @@ reported as live deployment results. Hosted queueing is not a completion-time SL
 
 | Check | Actual result | Evidence |
 | --- | --- | --- |
-| Current native serial hook | 2,988 passed, 106 platform/opt-in skips, 60 successful subtests; 980.540 s | Guarded code commit f010c8ffb859f33371668f8685a4edcb61e2163f; native JUnit/coverage |
+| Initial native serial hook | 2,988 passed, 106 platform/opt-in skips, 60 successful subtests; 980.540 s | Guarded code commit f010c8ffb859f33371668f8685a4edcb61e2163f; native JUnit/coverage |
 | Initial complete parallel suite | 2,974 passed, 106 skips, 60 subtests; 2,264.211 s under contention | 3,080 unique JUnit cases; every original case present |
 | Initial policy/fixture/launcher controls | 71 passed | Actual Git repositories, API boundary controls and launcher probes |
 | Original collection | 3,028 original IDs present in both complete runs; identical outcomes | [Case/line comparison](evidence/serial-parallel-comparison.json) |
@@ -63,6 +63,23 @@ The initial full parallel run predates 14 policy-only controls; the initial
 71-control run and complete native f010c8f run include them. The six-combination
 Actions execution passed for head 1a8b217 as recorded below. Local serial/parallel elapsed times
 have different resource/hook contexts and are not a scheduling speed ratio.
+
+## Retained Report Scope
+
+The original f010c8f native XML is no longer available: a later nested probe
+replaced the mutable default hook report. Its counts and original-case comparison
+were extracted at completion; the source-bound coverage JSON and complete initial
+parallel XML/log remain. The raw original collection plus that complete parallel
+report establishes the 3,028 original identities. Native d469390 contains all
+3,028 with identical outcomes and is retained as an immediate immutable XML copy.
+Future retained execution reports are captured before any later probe can run.
+
+The d469390 full native run completed 3,104 cases (2,998 successes, 106 existing skips,
+60 successful subtests) in 791.684 seconds. Product totals match the earlier run,
+but its response/deadline interleaving executes two different lines. A separate
+native socket control deterministically executes both deadline shutdown and
+late-write denial paths. Full current execution and final delivery remain gated
+by the source-bound process records; matching percentages alone are not proof.
 
 ## Profile Measurements
 
@@ -123,8 +140,8 @@ platform/optional skips are 55 on macOS, 85 on Linux and 227 on Windows. The flo
 dev-only environment's existing module-level mkdocs skip replaces two separately
 collected docs tests with one module record; local dev+docs collected 3,094 cases.
 Pytest 9.2 also renders several parameter IDs differently from locked local
-pytest 9.0.2; raw string inequality is not reported as a dropped test. Existing
-test bodies/assertions remain unchanged. The local same-environment comparison
+pytest 9.0.2; raw string inequality is not reported as a dropped test. Original assertions remain; the launcher probe also asserts private report
+ownership, and a native socket control checks deadline/disconnect interleaving. The local same-environment comparison
 still proves every original case; actual Windows 3.11 missing-line sets match
 the serial baseline exactly across all 32 nonempty product files.
 
@@ -132,7 +149,7 @@ the serial baseline exactly across all 32 nonempty product files.
 
 | Obligations | Verification |
 | --- | --- |
-| T02/T03 S1–S5; spec S04/S05/S07 | 68 real-Git/API/reference/aggregate controls; strict parsing, provenance and full fallback; source-bound marketplace replay |
+| T02/T03 S1–S5; spec S04/S05/S07 | 69 real-Git/API/reference/aggregate controls; strict parsing, provenance and full fallback; source-bound marketplace replay |
 | T04/T05 S1–S4; spec S08 | Eight cache/environment controls, unchanged original cases/lines and isolated 14-case profile |
 | T06 S1/S3/S5; T08 S1–S3 | Six actual full matrix suites, locked lint, negative aggregate controls, serial native sentinels, hashed per-job JUnit/coverage; local archives/install/docs |
 | T06 S2; spec S04 | Historical actual-object/API replay; no new live marketplace publication claimed |
