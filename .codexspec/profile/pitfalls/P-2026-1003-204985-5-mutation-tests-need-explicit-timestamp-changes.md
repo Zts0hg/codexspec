@@ -10,3 +10,4 @@
 - evidence.state: Reproduced during feature 2026-1003-204985 CI investigation; the fragment module passes locally with the deterministic fixture.
 - provenance: distill during PR CI investigation, 2026-10-04; derivation: inferred; confidence: high
 - status: candidate
+- consolidation: candidate; cluster: filesystem-identity-observations
