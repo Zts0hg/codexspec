@@ -218,11 +218,19 @@ recycled-identity and vanished-reservation controls. A raw line-number compariso
 across edited code is not evidence of preserved or lost coverage. This method
 keeps all other product source byte-identical and rejects unaccounted source edits.
 
-The final ownership-corrected runtime also passed the same 14 original profile
-IDs in 56.47 seconds, with 1081 parent subprocess calls and one catalogue
-discovery. This is a separately retained observation, not a causal claim that
-the cache explains the entire elapsed difference. Agent-owned heavy work was
-serialized; host/filesystem warmth and noncontemporaneous sampling remain limits.
+The earlier b2f030 runtime passed the same 14 original profile IDs in 56.47
+seconds, with 1081 parent subprocess calls and one catalogue discovery. Its
+retained JSON reports python=3.9.6 without establishing that field's interpreter
+role. The producing pytest log reports Python 3.11.13 at .venv/bin/python. Both
+observations are retained; the metadata value is not assigned to a profiler or
+collector without evidence.
+
+The later fa0040 runtime has a separate 14-case observation: 73.89 seconds,
+1081 parent subprocess calls and one catalogue discovery. Its pytest session log
+confirms Python 3.11.13. These samples retain distinct runtime sources and do not
+establish equivalent complete environments or a causal speed ratio. Agent-owned
+heavy work was serialized; host/filesystem warmth and noncontemporaneous sampling
+remain limits.
 
 ## Packaged ownership verification and historical capture
 

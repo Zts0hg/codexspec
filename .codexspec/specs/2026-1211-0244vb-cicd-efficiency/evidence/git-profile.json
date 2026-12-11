@@ -158,7 +158,15 @@
     ],
     "profile_sha256": "f8aa1c6118a360d7a580c75cd4be366ff118280dcf2752454d5caf67f38f3dca",
     "junit_sha256": "5012ef8ebe72e5ca60945b295bebdc320a775e87d5d69ca03f5afddbde52a478",
-    "limitations": "Agent-owned heavy checks were serialized. Noncontemporaneous hosted/local samples and filesystem/host warmth prevent attributing the entire wall-time delta to the cache or promising a fixed speed ratio."
+    "limitations": "Agent-owned heavy checks were serialized. Noncontemporaneous hosted/local samples and filesystem/host warmth prevent attributing the entire wall-time delta to the cache or promising a fixed speed ratio.",
+    "sample_context": "Earlier b2f030 runtime before the separate fa0040 atomic-reservation sample.",
+    "python_field_role": "Not established by the retained metadata. Preserve the original value without identifying it as the pytest, profiler or collector interpreter.",
+    "pytest_environment_from_log": {
+      "python": "3.11.13",
+      "executable": ".venv/bin/python",
+      "log": "final-isolated-git-hooks.log",
+      "log_sha256": "7dc91bf1f38241762af9703c0a7adb6fd30f761c29cef8cd58b05bdfdb8ab9ee"
+    }
   },
   "final_atomic_runtime_isolated": {
     "runtime_source_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
@@ -218,6 +226,12 @@
     ],
     "profile_sha256": "84ee646d79dab4f43f78a9dd8a19a4dea37a07f4d8a13ed608805f51e622428b",
     "junit_sha256": "5fe860cb79aebab0be92b74c0b6fff1c69aec012dff07fc21e7a8384df9abbb3",
-    "limitations": "Agent-owned heavy checks serialized; noncontemporaneous host/filesystem warmth prevents causal fixed speed-ratio claims."
+    "limitations": "Agent-owned heavy checks serialized; noncontemporaneous host/filesystem warmth prevents causal fixed speed-ratio claims.",
+    "sample_context": "Later fa0040 runtime with a separate 14-case observation.",
+    "python_field_role": "Pytest process version confirmed by the retained session log; no complete environment equivalence with earlier samples is implied.",
+    "pytest_log": {
+      "path": "profile-atomic-isolated.log",
+      "sha256": "bbd8a68756cc80e876f8b0bf776f80ba0f2272da9ca30e95d8acde679434e58b"
+    }
   }
 }
