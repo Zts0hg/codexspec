@@ -364,9 +364,8 @@ def test_automatic_git_maintenance_completes_before_snapshot(repo, tmp_path, mon
     assert started <= finished
     assert not (repo / ".git/gc.pid").exists()
     assert not (repo / ".git/objects/maintenance.lock").exists()
-    before = snapshot(repo)
     (repo / ".codexspec/scripts/common.sh").unlink()
-    before.pop(".codexspec/scripts/common.sh")
+    before = snapshot(repo)
     with pytest.raises(ValueError):
         preflight(plan(repo))
     assert snapshot(repo) == before

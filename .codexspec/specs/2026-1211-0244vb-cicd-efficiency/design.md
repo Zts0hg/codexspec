@@ -146,8 +146,14 @@ contract rather than weakening its test. Keep a random marker in the native
 index.lock reservation and the candidate index in a private directory on the
 original index filesystem. Validate identity and marker before publication and
 cleanup; flush the candidate, retain mode 0600 and atomically replace the index.
-Keep the writer-close boundary required by Windows. The native reservation
-remains held until cleanup; foreign or unknown ownership remains untouched.
+Prepare and fsync the complete marker privately before atomically claiming the
+native reservation. POSIX uses a no-clobber hard link and retains its private
+alias to pin the inode; Windows uses exclusive rename. Validate the expected
+platform link count. Retain raw-descriptor ownership until stream construction
+succeeds, closing it once if construction fails. Keep the real writer-close
+boundary required by Windows. Publish only after complete ownership proof;
+foreign or unknown reservations remain untouched. Initialization failure before
+acquisition leaves no native lock, so an ordinary retry can recover.
 
 This is a correctness repair under REQ-006/NFR-001 and the confirmed distill
 caller-state requirements, not a speed exemption or new public API. Preserve

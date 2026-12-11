@@ -3,10 +3,10 @@
 ## Current Status
 
 - **Delivery status**: incomplete
-- **Current work / blockers**: T01–T07 complete. A reproduced shared index-reservation race has been repaired; product native/package/install validation passes. Run 48689700817 exposes a GC-task premise in the added regression; its explicit-task correction requires full gates (T08) and independent re-review (T09).
+- **Current work / blockers**: T01–T07 complete. Reservation initialization recovery and the Windows GC snapshot are repaired in the worktree; targeted/native Linux and fresh package/install validation pass. Current full native/Actions (T08) and independent re-review (T09) remain required.
 - **Latest code review**: round 1 — FAIL, SF-001 (P2)
 - **Final complete review**: round 1 — FAIL; acceptance blocked
-- **Verification**: Head 72ec94e passes local Git 2.39.5 full native verification (3,010 passed, 106 existing skips), but run 48689700817 rejects its new regression because Git 2.56.1 does not enable GC under the default strategy. Explicit task enablement preserves all assertions and passes 49 focused cases; refreshed full gates remain required. Product inputs retain the successful 8a62210 six-platform/package/install proof.
+- **Verification**: Head bcaa616 passes complete native verification (3,010 passed, 106 existing skips, 60 subtests), including explicit GC execution and every original outcome/covered unchanged product line. Run 48692809735 fails the added Windows snapshot key access; original outcomes/unchanged covered lines remain intact. New runtime fa0040 and portable snapshot require fresh complete native and exact-head Actions. Failed predecessor evidence is preserved.
 - **Record checks**: Round 1 schema/source archive reconciled; non-record identity and final delivery checks continue.
 - **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
 - **Review history**: [review-code.md](review-code.md)
@@ -450,3 +450,57 @@ Git 2.39.5 environment; it does not establish this newer Git behavior.
 - **Action**: Add only command-local maintenance.gc.enabled=true to the new regression commit. Original tests, full snapshots, existing regression assertions and both synchronous fixture settings remain intact; maintenance is not disabled.
 - **Verification**: With repository GC disabled, the corrected test observes actual GC in both controls. Detached maintenance is still rejected; synchronous maintenance completes and the entire repository snapshot survives rejected preflight unchanged. All 49 module cases pass in 11.22 seconds. Current full native and supported-platform checks remain mandatory before re-review.
 - **Knowledge / state**: Separate automatic profile commit 30196db715eba88306f64a7506f3b0756d028546 records only this verified task-selection delta and primary source; the private-index transaction is closed. Evidence is in evidence/maintenance-repair.json. Formal round 1 remains FAIL; T08/T09 and delivery remain incomplete.
+
+<a id="event-20"></a>
+
+### Event 20 — Complete explicit-GC native gate and preserve failed predecessor
+
+Guarded commit bcaa616cfe4e0da7f7564d9f549a1400aabf8a29 publishes exactly analyzed
+tree a46f3507dd7264f52e4689968e540229fe9ed062. All native hooks pass; the full
+serial suite passes 3,010 cases, 106 existing skips and 60 subtests in 745.741
+seconds. The immediate immutable XML and source-aware comparison retain every
+original outcome and covered unchanged product line. The explicit-GC case passes
+without a skip. No additional reusable delta beyond the captured task-selection
+lesson is found. Main remains e74b0ae with successful CI before pushing. Current
+run 48692809735 verifies this exact head and remains pending.
+
+Predecessor run 48689700817 completes as failure. All six 3,115-case reports
+retain the 3,027 original outcomes; each fails only the new GC precondition.
+Nine completed non-skipped job logs are retained. Source checkout/API binds
+merge 8534a55bc269fe1397b8cc1f373d82ef79cb4850 to e74b0ae and 72ec94e with
+identical 8c2fd996f0b265ae5333f6e9628eb77249cb3ad0 tree. Build is skipped and
+aggregate fails, as required. No rerun of that source or fabricated successful
+result replaces the failure. T08 awaits current Actions and T09 awaits fresh
+review; formal round 1 remains FAIL and delivery remains incomplete.
+
+<a id="event-21"></a>
+
+### Event 21 — Preserve Windows failure and reproduce initialization recovery loss
+
+Run 48692809735 completes as failure. All six 3,115-case reports retain every
+original outcome and covered unchanged product line; four Unix jobs pass, while
+both Windows jobs fail only the new GC test's slash-key dictionary pop. Native
+Windows sentinel reports each pass three cases with zero skips. Lint passes;
+build is skipped and aggregate fails. Nine completed job logs and checkout/API
+proof remain retained. No blind rerun replaces this failure.
+
+Separate real-Git fault injection shows zero/partial ownership-marker writes
+leave a native lock and block recovery; stream construction failure also leaks
+its raw descriptor. Baseline e74b0ae releases its own reservation. These are
+existing caller-state/recovery contract regressions, not an optimization waiver.
+
+<a id="repair-11"></a>
+
+### Repair 11 — Prepare ownership before exclusive reservation acquisition
+
+- **Action**: Prepare, flush and fsync the complete random marker privately. POSIX atomic no-clobber linking retains a private inode pin; Windows exclusive rename refuses existing destinations. Validate identity, canonical path, expected link count and marker before publication and cleanup. Retain descriptor ownership until stream construction succeeds; close once on failure. Keep the real close boundary, separate flushed candidate, original index and foreign reservation protections.
+- **Verification**: The initial six-case red run contains three actual initialization regressions and three acquisition controls absent from the prior implementation. The first focused green attempt passes eight cases but its recovery observation fails; identifying the descriptor before complete ownership proof resolves that failure without changing any assertion. All 77 commit-module cases then pass in 139.95 seconds; the expanded six acquisition cases and GC control pass seven cases in 19.30 seconds. Six native Linux/Git 2.54.1 write, constructor, replacement and recovery trials pass with partial staging retained and no duplicate commits. Diagnostic Python 3.15.2 does not replace supported Python checks.
+- **Distribution / state**: Source and both normally initialized helper copies share SHA-256 fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297. Fresh build, 18 actual archive cases, both Twine archives, old-wheel upgrade, fresh installation and installed standalone replay pass. Only runtime and RECORD wheel bytes differ; member list and dependency metadata remain unchanged. Full native, supported matrix and fresh review remain pending. Evidence: evidence/atomic-reservation-repair.json and evidence/current-consumer.json.
+
+<a id="repair-12"></a>
+
+### Repair 12 — Snapshot the complete intended state using native path keys
+
+- **Action**: Take the complete snapshot after the deliberate managed-file deletion; remove the new test's slash-key pop. Preserve every original upgrade assertion, snapshot helper, actual GC trace assertion and synchronous fixture setting.
+- **Verification**: A real-Git Windows-key-format control reproduces the old KeyError and passes the corrected complete snapshot. All 49 upgrade cases pass in 15.59 seconds. Native Windows remains required; the model is supplemental.
+- **Knowledge / process**: Automatic distill commits only the two profile deltas as e5c15e2a3a59fee23bfccf21845ccfd7381a41c8 and closes its private-index transaction. An initial finalizer invocation used system Python 3.9 and stopped before commit at unsupported write_text(newline=); retry with verified workspace Python 3.11 succeeds through native hooks. Caller staging is preserved. Formal review remains round 1 FAIL with SFO-001 open; T08/T09 and delivery remain incomplete.

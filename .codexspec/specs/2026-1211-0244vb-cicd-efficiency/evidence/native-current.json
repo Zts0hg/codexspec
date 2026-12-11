@@ -1,12 +1,12 @@
 {
-  "commit": "72ec94e20fccf7b9573ecec1381b22351d29feaa",
-  "tree": "8c2fd996f0b265ae5333f6e9628eb77249cb3ad0",
-  "native_junit": "native-72ec94e20fccf7b9573ecec1381b22351d29feaa.xml",
-  "junit_sha256": "f5e0c4df069d793f828876689f4dd7e64ca2ab77de3d225b40e0afab95dffa95",
+  "commit": "bcaa616cfe4e0da7f7564d9f549a1400aabf8a29",
+  "tree": "a46f3507dd7264f52e4689968e540229fe9ed062",
+  "native_junit": "native-bcaa616cfe4e0da7f7564d9f549a1400aabf8a29.xml",
+  "junit_sha256": "996a68942c0a8a208203cc935d1c37abb7c6bbfaadd2c821cfa1417281561145",
   "baseline_original_collection_bridge": "parallel.xml",
   "baseline_junit_sha256": "b44edfe95967cf69e94db739b2bb113521d8db0f6b8137c53beb33acc12d8f89",
   "baseline_coverage_sha256": "0037a021fa6256de191a362ae3189c50b02fe1c31e77ae84148ad962a56f2e37",
-  "coverage_sha256": "9871fbcdb2efede629ce9f14fdf74b9ff97e11f6e9933b03351c171ff09eeb4f",
+  "coverage_sha256": "31476db552b52ab5cd6db842e5cee265a01adc705af15d77c30be8acb243b206",
   "unique_cases": 3116,
   "outcomes": {
     "passed": 3010,
@@ -18,8 +18,8 @@
     "failures": "0",
     "skipped": "106",
     "tests": "3176",
-    "time": "847.843",
-    "timestamp": "2026-12-11T09:08:10.640440+08:00",
+    "time": "745.741",
+    "timestamp": "2026-12-11T09:32:43.483014+08:00",
     "hostname": "XMing.local"
   },
   "original_cases": 3028,
@@ -27,7 +27,7 @@
   "original_outcome_changes": [],
   "source_coverage_comparison": {
     "baseline_source_ref": "e74b0ae4871ff4403f02fc38805321933b960fd1",
-    "current_source_ref": "72ec94e20fccf7b9573ecec1381b22351d29feaa",
+    "current_source_ref": "bcaa616cfe4e0da7f7564d9f549a1400aabf8a29",
     "unchanged_baseline_product_lines_missing": {},
     "changed_contract_regions": [
       {

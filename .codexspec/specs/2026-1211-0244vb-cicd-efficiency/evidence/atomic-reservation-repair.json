@@ -1,0 +1,166 @@
+{
+  "runtime_source_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
+  "reason": "Restore existing distill caller-index ownership and recoverability; preserve original tests.",
+  "baseline": "e74b0ae4871ff4403f02fc38805321933b960fd1",
+  "red": {
+    "path": "reservation-initialization-red.xml",
+    "sha256": "9a912f8c8bec5325a6138ae976438e1a834cc27b124b754a28349fc54d6aeab8",
+    "unique_cases": 6,
+    "outcomes": {
+      "failure": 6
+    },
+    "suite_attributes": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "6",
+      "skipped": "0",
+      "tests": "6",
+      "time": "11.101",
+      "timestamp": "2026-12-11T10:12:01.602604+08:00",
+      "hostname": "XMing.local"
+    }
+  },
+  "red_interpretation": "Three actual zero/partial marker write and fdopen construction failures; three exclusive-acquisition controls also fail because the prior implementation lacks that boundary.",
+  "initial_focused": {
+    "path": "reservation-initialization-focused.xml",
+    "sha256": "7e9f7c9757004401fd70d899b07af60b9c001f884c07a08a4f79deac6baaf193",
+    "unique_cases": 9,
+    "outcomes": {
+      "passed": 8,
+      "failure": 1
+    },
+    "suite_attributes": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "1",
+      "skipped": "0",
+      "tests": "9",
+      "time": "30.598",
+      "timestamp": "2026-12-11T10:13:14.479392+08:00",
+      "hostname": "XMing.local"
+    }
+  },
+  "initial_focused_correction": "Retain all assertions; identify the opened descriptor before validating complete ownership so the controlled current-generation observation is established. No payload is written through the marker.",
+  "module": {
+    "path": "reservation-initialization-module.xml",
+    "sha256": "d06cbc5fc873b6f3dda22e8036769989da5f12b812bf35b3018cef4ef2981181",
+    "unique_cases": 77,
+    "outcomes": {
+      "passed": 77
+    },
+    "suite_attributes": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "77",
+      "time": "139.940",
+      "timestamp": "2026-12-11T10:14:58.079075+08:00",
+      "hostname": "XMing.local"
+    }
+  },
+  "expanded_controls": {
+    "path": "reservation-portability-focused.xml",
+    "sha256": "90485f4705c3ee5e6dda10d6fa60b02f3d26d21ed610b5ef9290668cfbf97306",
+    "unique_cases": 7,
+    "outcomes": {
+      "passed": 7
+    },
+    "suite_attributes": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "7",
+      "time": "19.299",
+      "timestamp": "2026-12-11T10:18:20.957644+08:00",
+      "hostname": "XMing.local"
+    }
+  },
+  "mechanism": [
+    "Prepare and fsync complete random marker privately before acquisition.",
+    "POSIX atomic no-clobber link retains private inode pin; Windows exclusive rename refuses existing destination.",
+    "Require canonical path, no symlink ancestors, exact identity/mode/link count and bounded marker proof.",
+    "Retain raw descriptor ownership until fdopen succeeds; close once on failure.",
+    "Retain real writer-close boundary; flush separate candidate and publish only with complete reservation proof; never remove foreign locks."
+  ],
+  "native_linux": {
+    "runtime_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
+    "python": "3.15.2 (main, Nov  5 2026, 19:22:03) [GCC 15.2.0]",
+    "git": "git version 2.54.1",
+    "rows": [
+      {
+        "kind": "write-0",
+        "failed": true,
+        "native_lock_visible_at_failed_write": false,
+        "error": 28,
+        "caller_index_and_partial_staging_preserved": true,
+        "retry_and_idempotent_replay": true,
+        "head_commits": 2,
+        "leftover_reservation": false
+      },
+      {
+        "kind": "write-8",
+        "failed": true,
+        "native_lock_visible_at_failed_write": false,
+        "error": 28,
+        "caller_index_and_partial_staging_preserved": true,
+        "retry_and_idempotent_replay": true,
+        "head_commits": 2,
+        "leftover_reservation": false
+      },
+      {
+        "kind": "constructor",
+        "error": 5,
+        "caller_index_and_partial_staging_preserved": true,
+        "retry_and_idempotent_replay": true,
+        "head_commits": 2,
+        "leftover_reservation": false
+      },
+      {
+        "kind": "foreign-text",
+        "old_inode_pinned": true,
+        "foreign_has_distinct_inode": true,
+        "error": "lost_distill_index_lock",
+        "caller_index_and_partial_staging_preserved": true,
+        "retry_and_idempotent_replay": true,
+        "head_commits": 2,
+        "leftover_reservation": false
+      },
+      {
+        "kind": "foreign-empty",
+        "old_inode_pinned": true,
+        "foreign_has_distinct_inode": true,
+        "error": "lost_distill_index_lock",
+        "caller_index_and_partial_staging_preserved": true,
+        "retry_and_idempotent_replay": true,
+        "head_commits": 2,
+        "leftover_reservation": false
+      },
+      {
+        "kind": "foreign-index",
+        "old_inode_pinned": true,
+        "foreign_has_distinct_inode": true,
+        "error": "lost_distill_index_lock",
+        "caller_index_and_partial_staging_preserved": true,
+        "retry_and_idempotent_replay": true,
+        "head_commits": 2,
+        "leftover_reservation": false
+      }
+    ],
+    "supported_matrix_substitute": false
+  },
+  "propagation": {
+    "src/codexspec/commit_runtime.py": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
+    ".codexspec/scripts/commit-staged-helper.py": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
+    ".claude/commands/codexspec/commit-staged-helper.py": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297"
+  },
+  "propagation_method": "Normal codexspec init . --ai both --force --no-git; installation metadata updated by init.",
+  "package_consumer": "current-consumer.json",
+  "profile_commit": "e5c15e2a3a59fee23bfccf21845ccfd7381a41c8",
+  "remaining": [
+    "Complete native guarded serial hook with case/source-aware coverage comparison",
+    "Exact-head six supported combinations, native Windows, lint/build/archive/aggregate",
+    "Fresh isolated independent review"
+  ]
+}

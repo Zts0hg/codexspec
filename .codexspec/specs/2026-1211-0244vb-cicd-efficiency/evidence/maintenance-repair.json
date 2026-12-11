@@ -34,19 +34,19 @@
   "new_control": "Force real automatic GC with 1200 loose objects; assert maintenance/gc trace completion, absent live reservations and unchanged full snapshot after rejected upgrade.",
   "product_source_sha256": "b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02",
   "remaining": [
-    "complete native gate for explicit-GC regression control",
-    "exact-head supported matrix",
+    "exact-head supported matrix run 48692809735",
     "fresh independent code review"
   ],
   "full_native": {
-    "commit": "72ec94e20fccf7b9573ecec1381b22351d29feaa",
+    "commit": "bcaa616cfe4e0da7f7564d9f549a1400aabf8a29",
     "unique_cases": 3116,
     "outcomes": {
       "passed": 3010,
       "skipped": 106
     },
-    "junit_sha256": "f5e0c4df069d793f828876689f4dd7e64ca2ab77de3d225b40e0afab95dffa95",
-    "seconds": 847.843
+    "junit_sha256": "996a68942c0a8a208203cc935d1c37abb7c6bbfaadd2c821cfa1417281561145",
+    "seconds": 745.741,
+    "new_gc_case": "passed without skip"
   },
   "gc_task_premise_correction": {
     "source_run": 48689700817,
@@ -78,5 +78,30 @@
     "green_log_sha256": "d45c2f0713b17e08dfe2e3837b28e57a074645fbd03c89ee2e7285e53f8f93dc",
     "green_junit_sha256": "956281955fc7852a285197dde27600bf8472bc623401c7b314b53ea2d0f9aabc",
     "probe_setup_gap": "The first standalone control used the macOS /var alias and was correctly refused by installation path protection; resolving the actual temporary path established the intended native reproduction."
+  },
+  "portable_snapshot_correction": {
+    "run": 48692809735,
+    "failure": "Both Windows jobs fail new GC test at slash-key before.pop; four Unix jobs and all original outcomes pass.",
+    "change": "Take complete before snapshot after deliberate common.sh deletion; remove dictionary pop. Preserve snapshot helper and original tests.",
+    "supplemental_model": "Real Git with Windows-formatted snapshot keys: previous pop raises KeyError, corrected complete snapshot passes. Does not substitute native Windows.",
+    "module": {
+      "path": "maintenance-portable-snapshot-module.xml",
+      "sha256": "81c66c511090e07b49206b719463ef5423eac06863411e000c16de3316008404",
+      "unique_cases": 49,
+      "outcomes": {
+        "passed": 49
+      },
+      "suite_attributes": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "49",
+        "time": "15.583",
+        "timestamp": "2026-12-11T10:20:33.093309+08:00",
+        "hostname": "XMing.local"
+      }
+    },
+    "native_windows_pending": true
   }
 }

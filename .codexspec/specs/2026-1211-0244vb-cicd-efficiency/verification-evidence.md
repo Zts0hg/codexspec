@@ -2,18 +2,25 @@
 
 ## Current Verification Scope
 
-The complete local native gate at 72ec94e20fccf7b9573ecec1381b22351d29feaa
-passes 3,010 cases with 106 existing skips and 60 subtests in 847.843 seconds.
-All 3,028 original case outcomes remain unchanged; every formerly covered
-unchanged product line across 38 files remains covered. The changed ownership
-function's coverage is reported separately ([local evidence](evidence/native-current.json)).
-The same corrected runtime passes actual archive/consumer checks. The maintenance
-fixture correction retains complete metadata assertions and passes its forced-GC
-regression and all 49 installation-upgrade cases
-([maintenance evidence](evidence/maintenance-repair.json)). Its exact-head Actions
-run 48689700817 fails the new regression's GC-execution premise on Git 2.56.1.
-The command-local GC task correction passes the same 49 cases in 11.22 seconds;
-its refreshed native and exact-head checks remain mandatory.
+The last completed local native gate at bcaa616cfe4e0da7f7564d9f549a1400aabf8a29
+passes 3,010 cases, 106 existing skips and 60 subtests in 745.741 seconds,
+preserving every original outcome and covered unchanged product line. Its
+exact-head run 48692809735 fails only the added Windows GC snapshot key access;
+four Unix suites, both native Windows reports and locked lint pass. Build is
+skipped and aggregate fails. This failed source is not accepted or blindly retried.
+
+The worktree corrects that snapshot while preserving complete metadata assertions
+and all original tests. All 49 upgrade cases pass in 15.59 seconds. A Windows-key
+format model supplements, but does not replace, the required native verification.
+Additional real-Git fault injection exposes marker initialization/descriptor
+recovery defects. The amended runtime prepares a complete private marker before
+exclusive acquisition and preserves ownership across close. The 77-case commit
+module, six expanded acquisition controls and six native Linux fault/recovery
+trials pass. Fresh archives pass 18 checks and Twine; actual old-wheel upgrade,
+fresh installation and standalone helper replay pass. See
+[reservation evidence](evidence/atomic-reservation-repair.json) and
+[consumer evidence](evidence/current-consumer.json). Full current-source native,
+supported-platform and independent review gates remain mandatory and pending.
 
 Earlier corrected-runtime head 8a62210 passes complete run 48686576879 attempt 1:
 all six suites report 3,114 cases, all 3,027 original CI outcomes are retained and
@@ -213,6 +220,5 @@ checks pass. Runtime/copies match the corrected source, public command counts
 remain 27 per host, and default installation excludes xdist. Wheel metadata and
 members are unchanged; only the corrected runtime and RECORD bytes differ. These
 are packaging observations for the identical current product inputs. The full
-native gate passes at 72ec94e. Its exact-head run exposes the GC-task premise;
-the corrected regression still requires fresh full native and matrix checks.
-Package smoke checks do not replace those obligations.
+native gate passes at bcaa616, including the explicit-GC regression. Its exact-head
+matrix remains pending; package smoke checks do not replace that obligation.
