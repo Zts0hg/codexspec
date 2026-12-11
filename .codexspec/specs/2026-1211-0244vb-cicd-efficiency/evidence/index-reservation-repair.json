@@ -1,0 +1,145 @@
+{
+  "source_sha256": "b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02",
+  "failed_source": "2f0235bb49e6ffc55f3da345425f3cc4bc1758e6",
+  "failed_run": 48674014542,
+  "native_identity_probe": {
+    "recycled_identity_count": 1000,
+    "attempts": 1000,
+    "examples": [
+      {
+        "attempt": 0,
+        "inode": 165731,
+        "before_size": 3300,
+        "after_size": 13,
+        "before_ctime_ns": 1796946259209369010,
+        "after_ctime_ns": 1796946259209369010
+      },
+      {
+        "attempt": 1,
+        "inode": 165731,
+        "before_size": 3300,
+        "after_size": 13,
+        "before_ctime_ns": 1796946259209369010,
+        "after_ctime_ns": 1796946259209369010
+      },
+      {
+        "attempt": 2,
+        "inode": 165731,
+        "before_size": 3300,
+        "after_size": 13,
+        "before_ctime_ns": 1796946259209369010,
+        "after_ctime_ns": 1796946259209369010
+      }
+    ]
+  },
+  "native_real_git_before": {
+    "native_linux_git_trials": [
+      {
+        "recycled_identity": true,
+        "allocations": 2,
+        "before_size": 365,
+        "after_size": 30,
+        "result": {
+          "state": "committed",
+          "commit": "e268dbc4fe1c4b3766c214b29b6cfeeeb9ea0ee9"
+        },
+        "trial": 0,
+        "original_index_preserved": false,
+        "foreign_lock_preserved": false,
+        "head_commits": 2
+      },
+      {
+        "recycled_identity": true,
+        "allocations": 2,
+        "before_size": 365,
+        "after_size": 30,
+        "result": {
+          "state": "committed",
+          "commit": "040c93e1f77741b88b2b23e6f3ae6e49cbfb8608"
+        },
+        "trial": 1,
+        "original_index_preserved": false,
+        "foreign_lock_preserved": false,
+        "head_commits": 2
+      },
+      {
+        "recycled_identity": true,
+        "allocations": 2,
+        "before_size": 365,
+        "after_size": 30,
+        "result": {
+          "state": "committed",
+          "commit": "040c93e1f77741b88b2b23e6f3ae6e49cbfb8608"
+        },
+        "trial": 2,
+        "original_index_preserved": false,
+        "foreign_lock_preserved": false,
+        "head_commits": 2
+      }
+    ]
+  },
+  "native_real_git_after": {
+    "runtime_sha256": "b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02",
+    "python": "3.15.2 (main, Nov  5 2026, 19:22:03) [GCC 15.2.0]",
+    "git": "git version 2.54.1",
+    "native_linux_git_trials": [
+      {
+        "mode": "text",
+        "recycled_identity": true,
+        "allocations": 3,
+        "before_size": 32,
+        "after_size": 30,
+        "error": "lost_distill_index_lock",
+        "original_index_preserved": true,
+        "foreign_lock_preserved": true,
+        "head_commits": 2,
+        "recovery_state": "committed",
+        "head_commits_after_recovery": 2,
+        "staged_readme": "staged\n",
+        "working_readme": "unstaged\n",
+        "remaining_lock": false
+      },
+      {
+        "mode": "empty",
+        "recycled_identity": true,
+        "allocations": 3,
+        "before_size": 32,
+        "after_size": 0,
+        "error": "lost_distill_index_lock",
+        "original_index_preserved": true,
+        "foreign_lock_preserved": true,
+        "head_commits": 2,
+        "recovery_state": "committed",
+        "head_commits_after_recovery": 2,
+        "staged_readme": "staged\n",
+        "working_readme": "unstaged\n",
+        "remaining_lock": false
+      },
+      {
+        "mode": "valid-original-index",
+        "recycled_identity": true,
+        "allocations": 3,
+        "before_size": 32,
+        "after_size": 118,
+        "error": "lost_distill_index_lock",
+        "original_index_preserved": true,
+        "foreign_lock_preserved": true,
+        "head_commits": 2,
+        "recovery_state": "committed",
+        "head_commits_after_recovery": 2,
+        "staged_readme": "staged\n",
+        "working_readme": "unstaged\n",
+        "remaining_lock": false
+      }
+    ]
+  },
+  "focused_suite": {
+    "file": "tests/test_distill_commits.py",
+    "passed": 71,
+    "seconds": 142.35,
+    "junit_sha256": "547a7a883b5e3df99b406842b6baef4f6befd3d97312014f7b719ef333a4f39e"
+  },
+  "distribution_check": "passed",
+  "normal_initialization": "both helper copies and installation hashes match source; no hand-edited derived files",
+  "required_supported_matrix": "pending"
+}

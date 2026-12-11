@@ -30,6 +30,13 @@ CodexSpec helps developers:
 - **Testing**: pytest
 - **Linting**: ruff
 
+## CI verification and release preparation
+
+See [the maintainer CI reference](internal/references/ci.md) for check selection,
+trusted source evidence, complete matrix obligations, test timing artifacts and
+continuous recovery from external failures. Static release preparation uses the
+manual hook stage; the native guarded commit owns its full serial suite once.
+
 ## Architecture
 
 ### CLI Architecture

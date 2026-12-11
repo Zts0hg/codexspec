@@ -10,3 +10,4 @@
 - evidence.state: At feature `2026-1129-1634js-remove-quick` on 2026-11-29, the subsequent full commit gate passed using an external `PYTEST_DEBUG_TEMPROOT` with numbered run directories. The guarded helper created commit `7dceb57f6d22cc24a6c70e445569fd2f74818487`; the staged tree was unchanged across the failed and successful attempts.
 - provenance: distill @commit-staged, 2026-11-29, source feature 2026-1129-1634js, derivation: inferred, confidence: high
 - status: candidate
+- consolidation: candidate; cluster: nested-pytest-output-ownership

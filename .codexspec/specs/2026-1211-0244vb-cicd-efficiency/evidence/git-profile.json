@@ -1,0 +1,237 @@
+{
+  "method": "same 14 real Git/hook cases under cProfile; optimized sample contended with parallel full suite, static checks and docs/build; do not compare elapsed as isolated speedup",
+  "baseline": [
+    {
+      "function": "_git_local_environment_variables",
+      "calls": 288,
+      "own_seconds": 0.0409,
+      "cumulative_seconds": 10.4905
+    },
+    {
+      "function": "sanitized_git_env",
+      "calls": 288,
+      "own_seconds": 0.0219,
+      "cumulative_seconds": 10.6071
+    },
+    {
+      "function": "git",
+      "calls": 264,
+      "own_seconds": 0.0309,
+      "cumulative_seconds": 59.1612
+    },
+    {
+      "function": "run",
+      "calls": 1368,
+      "own_seconds": 0.2236,
+      "cumulative_seconds": 134.0775
+    }
+  ],
+  "optimized_contended": [
+    {
+      "function": "sanitized_git_env",
+      "calls": 288,
+      "own_seconds": 0.0836,
+      "cumulative_seconds": 2.6726
+    },
+    {
+      "function": "git",
+      "calls": 264,
+      "own_seconds": 0.2849,
+      "cumulative_seconds": 120.4553
+    },
+    {
+      "function": "_git_catalogue_key",
+      "calls": 289,
+      "own_seconds": 0.2569,
+      "cumulative_seconds": 1.8211
+    },
+    {
+      "function": "_git_local_environment_variables",
+      "calls": 288,
+      "own_seconds": 0.0575,
+      "cumulative_seconds": 1.952
+    },
+    {
+      "function": "run",
+      "calls": 1081,
+      "own_seconds": 0.5807,
+      "cumulative_seconds": 508.7275
+    }
+  ],
+  "baseline_elapsed_seconds": 136.83,
+  "optimized_contended_elapsed_seconds": 528.13,
+  "outcomes": "14 passed in baseline, contended optimized and isolated optimized samples",
+  "optimized_isolated": {
+    "functions": [
+      {
+        "function": "sanitized_git_env",
+        "calls": 288,
+        "own_seconds": 0.0187,
+        "cumulative_seconds": 0.4632
+      },
+      {
+        "function": "git",
+        "calls": 264,
+        "own_seconds": 0.0217,
+        "cumulative_seconds": 35.6761
+      },
+      {
+        "function": "run",
+        "calls": 1081,
+        "own_seconds": 0.1136,
+        "cumulative_seconds": 121.9529
+      },
+      {
+        "function": "_git_catalogue_key",
+        "calls": 289,
+        "own_seconds": 0.0283,
+        "cumulative_seconds": 0.2907
+      },
+      {
+        "function": "_git_local_environment_variables",
+        "calls": 288,
+        "own_seconds": 0.0057,
+        "cumulative_seconds": 0.3332
+      }
+    ],
+    "catalogue_discovery_subprocesses": 1
+  },
+  "baseline_discovery": 288,
+  "optimized_isolated_elapsed_seconds": 125.1,
+  "isolated_elapsed_change_percent": -8.57,
+  "isolated_method": "Same 14 cases/command and locked environment, no concurrent full-suite/docs/build jobs; measures this sample, not a hosted CI SLA",
+  "final_owned_runtime_isolated": {
+    "runtime_source_sha256": "b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02",
+    "python": "3.9.6",
+    "same_14_original_ids": true,
+    "case_ids": [
+      "tests/test_hook_environment.py::test_automatic_merge_hook_environment_matches_native_git[False]",
+      "tests/test_hook_environment.py::test_automatic_merge_hook_environment_matches_native_git[True]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-False-fixed]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-False-ordinary]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-False-sync]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-True-fixed]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-True-ordinary]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-True-sync]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-False-fixed]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-False-ordinary]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-False-sync]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-True-fixed]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-True-ordinary]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-True-sync]"
+    ],
+    "passed": 14,
+    "pytest_elapsed_seconds": 56.47,
+    "parent_subprocess_run_calls": 1081,
+    "catalogue_discovery_subprocesses": 1,
+    "functions": [
+      {
+        "function": "_git_catalogue_key",
+        "calls": 289,
+        "own_seconds": 0.0117,
+        "cumulative_seconds": 0.1186
+      },
+      {
+        "function": "_git_local_environment_variables",
+        "calls": 288,
+        "own_seconds": 0.0028,
+        "cumulative_seconds": 0.1339
+      },
+      {
+        "function": "sanitized_git_env",
+        "calls": 288,
+        "own_seconds": 0.0087,
+        "cumulative_seconds": 0.2239
+      },
+      {
+        "function": "git",
+        "calls": 264,
+        "own_seconds": 0.0155,
+        "cumulative_seconds": 17.8158
+      },
+      {
+        "function": "run",
+        "calls": 1081,
+        "own_seconds": 0.0297,
+        "cumulative_seconds": 55.2187
+      }
+    ],
+    "profile_sha256": "f8aa1c6118a360d7a580c75cd4be366ff118280dcf2752454d5caf67f38f3dca",
+    "junit_sha256": "5012ef8ebe72e5ca60945b295bebdc320a775e87d5d69ca03f5afddbde52a478",
+    "limitations": "Agent-owned heavy checks were serialized. Noncontemporaneous hosted/local samples and filesystem/host warmth prevent attributing the entire wall-time delta to the cache or promising a fixed speed ratio.",
+    "sample_context": "Earlier b2f030 runtime before the separate fa0040 atomic-reservation sample.",
+    "python_field_role": "Not established by the retained metadata. Preserve the original value without identifying it as the pytest, profiler or collector interpreter.",
+    "pytest_environment_from_log": {
+      "python": "3.11.13",
+      "executable": ".venv/bin/python",
+      "log": "final-isolated-git-hooks.log",
+      "log_sha256": "7dc91bf1f38241762af9703c0a7adb6fd30f761c29cef8cd58b05bdfdb8ab9ee"
+    }
+  },
+  "final_atomic_runtime_isolated": {
+    "runtime_source_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
+    "python": "3.11.13",
+    "same_14_original_ids": true,
+    "case_ids": [
+      "tests/test_hook_environment.py::test_automatic_merge_hook_environment_matches_native_git[False]",
+      "tests/test_hook_environment.py::test_automatic_merge_hook_environment_matches_native_git[True]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-False-fixed]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-False-ordinary]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-False-sync]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-True-fixed]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-True-ordinary]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[False-True-sync]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-False-fixed]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-False-ordinary]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-False-sync]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-True-fixed]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-True-ordinary]",
+      "tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment[True-True-sync]"
+    ],
+    "passed": 14,
+    "pytest_elapsed_seconds": 73.89,
+    "parent_subprocess_run_calls": 1081,
+    "catalogue_discovery_subprocesses": 1,
+    "functions": [
+      {
+        "function": "run",
+        "calls": 1081,
+        "own_seconds": 0.0648,
+        "cumulative_seconds": 72.21
+      },
+      {
+        "function": "git",
+        "calls": 264,
+        "own_seconds": 0.0148,
+        "cumulative_seconds": 21.6473
+      },
+      {
+        "function": "sanitized_git_env",
+        "calls": 288,
+        "own_seconds": 0.0101,
+        "cumulative_seconds": 0.3092
+      },
+      {
+        "function": "_git_catalogue_key",
+        "calls": 289,
+        "own_seconds": 0.0152,
+        "cumulative_seconds": 0.1586
+      },
+      {
+        "function": "_git_local_environment_variables",
+        "calls": 288,
+        "own_seconds": 0.0041,
+        "cumulative_seconds": 0.1893
+      }
+    ],
+    "profile_sha256": "84ee646d79dab4f43f78a9dd8a19a4dea37a07f4d8a13ed608805f51e622428b",
+    "junit_sha256": "5fe860cb79aebab0be92b74c0b6fff1c69aec012dff07fc21e7a8384df9abbb3",
+    "limitations": "Agent-owned heavy checks serialized; noncontemporaneous host/filesystem warmth prevents causal fixed speed-ratio claims.",
+    "sample_context": "Later fa0040 runtime with a separate 14-case observation.",
+    "python_field_role": "Pytest process version confirmed by the retained session log; no complete environment equivalence with earlier samples is implied.",
+    "pytest_log": {
+      "path": "profile-atomic-isolated.log",
+      "sha256": "bbd8a68756cc80e876f8b0bf776f80ba0f2272da9ca30e95d8acde679434e58b"
+    }
+  }
+}

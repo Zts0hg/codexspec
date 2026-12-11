@@ -1,0 +1,117 @@
+{
+  "source_run": 48674014542,
+  "source_job": 149607249917,
+  "source_head": "2f0235bb49e6ffc55f3da345425f3cc4bc1758e6",
+  "source_log_sha256": "5e79bef07f1d8b9469bf7c575e8c3f62c34761adbd7267b022abdae6d9708824",
+  "failure": "Original full metadata snapshot loses .git/objects/maintenance.lock while detached Git maintenance finishes.",
+  "root_cause": "Real Git automatic maintenance can outlive its successful initiating commit.",
+  "native_git": "2.39.5 (Apple Git-154)",
+  "diagnostic_observation": {
+    "detached": {
+      "gc_pid_at_commit_return": true,
+      "descendant_trace_events_after_commit_exit": 10
+    },
+    "synchronous": {
+      "gc_pid_at_commit_return": false,
+      "descendant_trace_events_after_commit_exit": 0
+    }
+  },
+  "regression_initial_attempt": "Missing explicit fixture commit identity; failed before reaching lifecycle assertion. Retained, not counted as intended red.",
+  "red": {
+    "log": "maintenance-regression-red2.log",
+    "sha256": "8bae15fe12eb4e9a45ef8e24cf92df559af154c8815ab761135cf2925e6fe5cb",
+    "failure": ".git/gc.pid still exists after successful commit"
+  },
+  "green": {
+    "log": "maintenance-regression-green.log",
+    "sha256": "57d78425f80c8f1179005361f4f1bce2ed1d5bfdec620e0df73f4d60cb86d85e",
+    "junit_sha256": "719314f09a118f486ad0ccb9bf50c1c73f163e08b46effe242e7c73b96854fb2",
+    "cases": 49,
+    "outcome": "passed",
+    "seconds": 13.36
+  },
+  "change": "Only the installation-upgrade fixture sets both maintenance.autoDetach and gc.autoDetach false before its first commit. Maintenance remains enabled; no snapshot entry is filtered.",
+  "new_control": "Force real automatic GC with 1200 loose objects; assert maintenance/gc trace completion, absent live reservations and unchanged full snapshot after rejected upgrade.",
+  "product_source_sha256": "b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02",
+  "remaining": [
+    "exact-head supported matrix run 48692809735",
+    "fresh independent code review"
+  ],
+  "full_native": {
+    "commit": "bcaa616cfe4e0da7f7564d9f549a1400aabf8a29",
+    "unique_cases": 3116,
+    "outcomes": {
+      "passed": 3010,
+      "skipped": 106
+    },
+    "junit_sha256": "996a68942c0a8a208203cc935d1c37abb7c6bbfaadd2c821cfa1417281561145",
+    "seconds": 745.741,
+    "new_gc_case": "passed without skip"
+  },
+  "gc_task_premise_correction": {
+    "source_run": 48689700817,
+    "failed_lint_job": 149661680544,
+    "source_head": "72ec94e20fccf7b9573ecec1381b22351d29feaa",
+    "git_version": "2.56.1",
+    "failure": "Trace names contain commit and maintenance but no gc; GC was not enabled by the default geometric strategy.",
+    "source_reference": "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/gc.c",
+    "source_contract": "initialize_task_config defaults to geometric_strategy; per-task maintenance.gc.enabled overrides the strategy.",
+    "native_control_git": "2.39.5",
+    "native_negative_control": "With GC disabled in repository config, the pre-correction regression fails at the same missing-GC assertion.",
+    "correction": "Add command-local maintenance.gc.enabled=true to the regression commit; retain all existing assertions and synchronous fixture settings.",
+    "post_correction_controls": [
+      {
+        "detach": true,
+        "repository_gc_enabled": false,
+        "forced_gc_observed": true,
+        "regression_rejects": true
+      },
+      {
+        "detach": false,
+        "repository_gc_enabled": false,
+        "forced_gc_observed": true,
+        "full_snapshot_preserved": true
+      }
+    ],
+    "green_cases": 49,
+    "green_seconds": 11.22,
+    "green_log_sha256": "d45c2f0713b17e08dfe2e3837b28e57a074645fbd03c89ee2e7285e53f8f93dc",
+    "green_junit_sha256": "956281955fc7852a285197dde27600bf8472bc623401c7b314b53ea2d0f9aabc",
+    "probe_setup_gap": "The first standalone control used the macOS /var alias and was correctly refused by installation path protection; resolving the actual temporary path established the intended native reproduction."
+  },
+  "portable_snapshot_correction": {
+    "run": 48692809735,
+    "failure": "Both Windows jobs fail new GC test at slash-key before.pop; four Unix jobs and all original outcomes pass.",
+    "change": "Take complete before snapshot after deliberate common.sh deletion; remove dictionary pop. Preserve snapshot helper and original tests.",
+    "supplemental_model": "Real Git with Windows-formatted snapshot keys: previous pop raises KeyError, corrected complete snapshot passes. Does not substitute native Windows.",
+    "module": {
+      "path": "maintenance-portable-snapshot-module.xml",
+      "sha256": "81c66c511090e07b49206b719463ef5423eac06863411e000c16de3316008404",
+      "unique_cases": 49,
+      "outcomes": {
+        "passed": 49
+      },
+      "suite_attributes": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "49",
+        "time": "15.583",
+        "timestamp": "2026-12-11T10:20:33.093309+08:00",
+        "hostname": "XMing.local"
+      }
+    },
+    "native_windows_pending": false,
+    "full_native": {
+      "commit": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "unique_cases": 3125,
+      "passed": 3019,
+      "skipped": 106,
+      "seconds": 927.323,
+      "gc_regression": "passed without skip"
+    },
+    "supported_source_run": 48703437857,
+    "new_gc_case": "Passed without skip on all six supported combinations"
+  }
+}

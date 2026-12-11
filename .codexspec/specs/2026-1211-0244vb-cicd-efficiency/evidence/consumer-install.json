@@ -1,0 +1,9 @@
+{
+  "version": "0.7.32",
+  "module": "/private/var/folders/km/2hlzbxcj4d39bwq69wrxm9_c0000gp/T/codexspec-ci-install-yjq9cjua/venv/lib/python3.11/site-packages/codexspec/__init__.py",
+  "xdist_present": false,
+  "claude_commands": 27,
+  "codex_skills": 27,
+  "maintainer_commands_excluded": true,
+  "record_templates_present": true
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "historical real-Git/API replay; not a live new marketplace run",
+  "jobs_view": "final run attempt, including carried successes, equivalent to filter=latest",
+  "decision": {
+    "schema_version": 1,
+    "base": "4f8f330603f7891ab24aabca2a097074985a9122",
+    "head": "e74b0ae4871ff4403f02fc38805321933b960fd1",
+    "mode": "marketplace",
+    "marketplace_changed": true,
+    "reason": "proved-release-pointer",
+    "proof": {
+      "run_id": 48593326913,
+      "url": "https://github.com/Zts0hg/codexspec/actions/runs/48593326913",
+      "scope": "full-released-source"
+    },
+    "tag": "v0.7.32",
+    "tag_commit": "4f8f330603f7891ab24aabca2a097074985a9122"
+  }
+}

@@ -1018,3 +1018,227 @@ def test_prepared_tree_rejects_hidden_unowned_gitlink(repo, monkeypatch):
     monkeypatch.setattr(GitRunner, "run", introduce_unowned_path)
     with pytest.raises(AutomationError, match="prepared tree changes unowned paths"):
         prepare(repo, transaction)
+
+
+def test_recycled_index_lock_preserves_foreign_bytes_and_recovers(repo, monkeypatch):
+    """Model native Linux inode reuse while retaining every real-Git assertion."""
+    import codexspec.commit_runtime as runtime
+
+    lock = repo / ".git/index.lock"
+    fstat = runtime.os.fstat
+    lstat = Path.lstat
+    owner = {}
+    observations = []
+
+    def remember_owner(descriptor):
+        info = fstat(descriptor)
+        try:
+            actual = lstat(lock)
+        except FileNotFoundError:
+            return info
+        if (info.st_dev, info.st_ino) == (actual.st_dev, actual.st_ino):
+            owner["identity"] = (info.st_dev, info.st_ino)
+        return info
+
+    def recycled_identity(path, *args, **kwargs):
+        info = lstat(path, *args, **kwargs)
+        if path == lock and "identity" in owner:
+            values = list(info)
+            values[2], values[1] = owner["identity"]
+            observations.append(True)
+            return os.stat_result(values)
+        return info
+
+    monkeypatch.setattr(runtime.os, "fstat", remember_owner)
+    monkeypatch.setattr(Path, "lstat", recycled_identity)
+    # Only the observed identity is controlled; Git, files, lock replacement,
+    # partial staging, commit creation and recovery all use the original case.
+    test_replaced_index_lock_preserves_foreign_bytes_and_recovers(repo, monkeypatch)
+    assert observations
+
+
+def test_removed_index_lock_preserves_original_index_and_recovers(repo, monkeypatch):
+    """A vanished reservation blocks publication and retains commit recovery."""
+    import codexspec.commit_runtime as runtime
+
+    transaction = start()
+    write(repo)
+    prepared = prepare(repo, transaction)
+    original_index = (repo / ".git/index").read_bytes()
+    lock = repo / ".git/index.lock"
+    fdopen = runtime.os.fdopen
+    first = True
+
+    @contextmanager
+    def remove_after_close(*args, **kwargs):
+        nonlocal first
+        with fdopen(*args, **kwargs) as stream:
+            is_lock = first
+            first = False
+            yield stream
+        if is_lock:
+            assert stream.closed
+            lock.unlink()
+
+    monkeypatch.setattr(runtime.os, "fdopen", remove_after_close)
+    with pytest.raises(AutomationError, match="lost_distill_index_lock"):
+        commit(transaction, prepared)
+    assert (repo / ".git/index").read_bytes() == original_index
+    assert not lock.exists()
+    assert git(repo, "rev-list", "--count", "HEAD").stdout.strip() == "2"
+    assert (repo / RECORD).read_text() == "knowledge\n"
+
+    monkeypatch.setattr(runtime.os, "fdopen", fdopen)
+    assert commit(transaction, prepared)["state"] == "committed"
+    assert git(repo, "rev-list", "--count", "HEAD").stdout.strip() == "2"
+    assert git(repo, "status", "--porcelain").stdout == ""
+    assert not lock.exists()
+
+
+def _prepare_reservation_fault(repo):
+    (repo / "README.md").write_text("staged\n")
+    git(repo, "add", "README.md")
+    (repo / "README.md").write_text("unstaged\n")
+    transaction = start()
+    write(repo)
+    prepared = prepare(repo, transaction)
+    return transaction, prepared, (repo / ".git/index").read_bytes(), git(repo, "rev-parse", "HEAD").stdout
+
+
+def _assert_reservation_recovery(repo, transaction, prepared):
+    assert commit(transaction, prepared)["state"] == "committed"
+    assert commit(transaction, prepared)["state"] == "committed"
+    assert git(repo, "rev-list", "--count", "HEAD").stdout.strip() == "2"
+    assert git(repo, "diff", "--cached", "--name-only").stdout.splitlines() == ["README.md"]
+    assert git(repo, "show", ":README.md").stdout == "staged\n"
+    assert (repo / "README.md").read_text() == "unstaged\n"
+    assert not (repo / ".git/index.lock").exists()
+
+
+@pytest.mark.parametrize("prefix_bytes", [0, 8])
+def test_marker_write_failure_releases_reservation_and_recovers(repo, monkeypatch, prefix_bytes):
+    import errno
+    import io
+    import stat
+
+    transaction, prepared, original_index, head = _prepare_reservation_fault(repo)
+    lock = repo / ".git/index.lock"
+    opened = io.open
+    failed = False
+
+    class FailedWriter:
+        def __init__(self, stream):
+            self.stream = stream
+
+        def __enter__(self):
+            self.stream.__enter__()
+            return self
+
+        def __exit__(self, *args):
+            return self.stream.__exit__(*args)
+
+        def __getattr__(self, name):
+            return getattr(self.stream, name)
+
+        def write(self, data):
+            if prefix_bytes:
+                self.stream.write(data[:prefix_bytes])
+            raise OSError(errno.ENOSPC, "controlled reservation initialization failure")
+
+    def fail_first_owned_writer(file, mode="r", *args, **kwargs):
+        nonlocal failed
+        stream = opened(file, mode, *args, **kwargs)
+        owned = False
+        if any(flag in mode for flag in ("w", "x")):
+            if isinstance(file, int):
+                info = os.fstat(file)
+                owned = stat.S_ISREG(info.st_mode) and lock.exists() and os.path.samestat(info, lock.stat())
+            else:
+                owned = Path(file).is_relative_to(repo / ".git")
+        if owned and not failed:
+            failed = True
+            return FailedWriter(stream)
+        return stream
+
+    monkeypatch.setattr(io, "open", fail_first_owned_writer)
+    with pytest.raises(OSError) as error:
+        commit(transaction, prepared)
+    assert error.value.errno == errno.ENOSPC and failed
+    assert (repo / ".git/index").read_bytes() == original_index
+    assert git(repo, "rev-parse", "HEAD").stdout == head
+    assert (repo / RECORD).read_text() == "knowledge\n"
+    assert not lock.exists()
+    monkeypatch.setattr(io, "open", opened)
+    _assert_reservation_recovery(repo, transaction, prepared)
+
+
+def test_writer_initialization_failure_closes_descriptor_and_recovers(repo, monkeypatch):
+    import errno
+
+    import codexspec.commit_runtime as runtime
+
+    transaction, prepared, original_index, head = _prepare_reservation_fault(repo)
+    fdopen = runtime.os.fdopen
+    descriptors = []
+
+    def reject_writer(descriptor, *args, **kwargs):
+        descriptors.append(descriptor)
+        raise OSError(errno.EIO, "controlled writer construction failure")
+
+    monkeypatch.setattr(runtime.os, "fdopen", reject_writer)
+    with pytest.raises(OSError) as error:
+        commit(transaction, prepared)
+    assert error.value.errno == errno.EIO and len(descriptors) == 1
+    try:
+        assert (repo / ".git/index").read_bytes() == original_index
+        assert git(repo, "rev-parse", "HEAD").stdout == head
+        assert not (repo / ".git/index.lock").exists()
+        with pytest.raises(OSError) as closed:
+            os.fstat(descriptors[0])
+        assert closed.value.errno == errno.EBADF
+    finally:
+        try:
+            os.fstat(descriptors[0])
+        except OSError:
+            pass
+        else:
+            os.close(descriptors[0])
+    monkeypatch.setattr(runtime.os, "fdopen", fdopen)
+    _assert_reservation_recovery(repo, transaction, prepared)
+
+
+@pytest.mark.parametrize("phase", ["before", "after"])
+@pytest.mark.parametrize("payload", ["text", "empty", "index"])
+def test_foreign_writer_wins_atomic_reservation_without_mutation(repo, monkeypatch, payload, phase):
+    import codexspec.commit_runtime as runtime
+
+    transaction, prepared, original_index, head = _prepare_reservation_fault(repo)
+    lock = repo / ".git/index.lock"
+    foreign = {"text": b"another Git writer\n", "empty": b"", "index": original_index}[payload]
+    name = "rename" if os.name == "nt" else "link"
+    acquire = getattr(runtime.os, name)
+    attempted = False
+
+    def other_writer_first(source, destination, *args, **kwargs):
+        nonlocal attempted
+        if Path(destination) != lock:
+            return acquire(source, destination, *args, **kwargs)
+        attempted = True
+        if phase == "before":
+            lock.write_bytes(foreign)
+            return acquire(source, destination, *args, **kwargs)
+        result = acquire(source, destination, *args, **kwargs)
+        lock.unlink()
+        lock.write_bytes(foreign)
+        return result
+
+    monkeypatch.setattr(runtime.os, name, other_writer_first)
+    expected_error = "distill_index_busy" if phase == "before" else "lost_distill_index_lock"
+    with pytest.raises(AutomationError, match=expected_error):
+        commit(transaction, prepared)
+    assert attempted and lock.read_bytes() == foreign
+    assert (repo / ".git/index").read_bytes() == original_index
+    assert git(repo, "rev-parse", "HEAD").stdout == head
+    monkeypatch.setattr(runtime.os, name, acquire)
+    lock.unlink()  # Only the simulated foreign writer releases its reservation.
+    _assert_reservation_recovery(repo, transaction, prepared)

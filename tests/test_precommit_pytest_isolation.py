@@ -2,6 +2,7 @@ import os
 import shlex
 import subprocess
 from pathlib import Path
+from xml.etree.ElementTree import parse
 
 import pytest  # type: ignore[import-untyped]
 import yaml  # type: ignore[import-untyped]
@@ -34,10 +35,13 @@ def test_pytest_hook_clears_caller_git_environment(tmp_path: Path) -> None:
 
     outer_index = outer / ".git/index"
     index_before = outer_index.read_bytes()
+    caller_report = repository_root / "dist/test-results/pytest-hooks.xml"
+    report_before = caller_report.read_bytes() if caller_report.exists() else None
+    probe_report = tmp_path / "hook-probe.xml"
     poisoned_environment = os.environ.copy()
     poisoned_environment["GIT_INDEX_FILE"] = str(outer_index)
     result = subprocess.run(
-        [*_pytest_hook_entry(repository_root), "-q", str(probe)],
+        [*_pytest_hook_entry(repository_root), "--junitxml", str(probe_report), "-q", str(probe)],
         cwd=repository_root,
         env=poisoned_environment,
         capture_output=True,
@@ -55,6 +59,11 @@ def test_pytest_hook_clears_caller_git_environment(tmp_path: Path) -> None:
             text=True,
         ).stdout
     )
+    assert (caller_report.read_bytes() if caller_report.exists() else None) == report_before
+    reported = parse(probe_report).getroot().findall(".//testcase")
+    assert len(reported) == 1
+    assert reported[0].get("name") == "test_nested_git_uses_temporary_repository"
+    assert not any(reported[0].find(tag) is not None for tag in ("failure", "error", "skipped"))
 
 
 def test_pytest_hook_runs_without_uv_on_path(tmp_path: Path, monkeypatch) -> None:

@@ -1,0 +1,37 @@
+{
+  "wheel": "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-atomic-reservation-package/codexspec-0.7.32-py3-none-any.whl",
+  "wheel_sha256": "9adb0c6f25fdadf7c0b6160535c791952b5e9241070347f5183e2e104e80c1b5",
+  "old_wheel_sha256": "ad81b99fdd6a1dfc007f1f94828486d90bdd4632b3526ff89ad5481991d22491",
+  "module": {
+    "module": "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/atomic-reservation-consumer/venv/lib/python3.11/site-packages/codexspec/__init__.py",
+    "runtime_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
+    "xdist_present": false
+  },
+  "upgrade": {
+    "claude_commands": 27,
+    "codex_skills": 27,
+    "helper_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
+    "maintainer_commands_excluded": true
+  },
+  "fresh_project": {
+    "claude_commands": 27,
+    "codex_skills": 27,
+    "helper_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
+    "maintainer_commands_excluded": true
+  },
+  "user_files_preserved": true,
+  "standalone_helpers_require_only_stdlib": true,
+  "native_partial_staging_and_idempotent_replay": true,
+  "knowledge_commit": "86e1b817113d2fd5064de5d2620e1160aee1eaec",
+  "head_commit_count": 2,
+  "wheel_changed_members": [
+    "codexspec/commit_runtime.py",
+    "codexspec-0.7.32.dist-info/RECORD"
+  ],
+  "wheel_metadata_unchanged": true,
+  "archive_checks": {
+    "passed": 18,
+    "seconds": 3.33,
+    "twine_archives_passed": 2
+  }
+}

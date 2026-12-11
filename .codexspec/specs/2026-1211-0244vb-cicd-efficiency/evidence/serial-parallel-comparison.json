@@ -1,0 +1,30 @@
+{
+  "business_commit": "f010c8ffb859f33371668f8685a4edcb61e2163f",
+  "original_collected": 3028,
+  "original_cases_found_in_both": 3028,
+  "original_outcome_differences": [],
+  "initial_parallel_cases": 3080,
+  "current_native_cases": 3094,
+  "initial_parallel_result_counts": {
+    "passed": 2974,
+    "skipped": 106
+  },
+  "current_native_result_counts": {
+    "passed": 2988,
+    "skipped": 106
+  },
+  "current_native_extra_cases": 66,
+  "product_coverage_files": 38,
+  "covered_lines": 5828,
+  "statement_lines": 6795,
+  "executed_line_set_differences": [],
+  "native_elapsed_seconds": 980.54,
+  "parallel_elapsed_seconds_contended": 2264.211,
+  "limits": "Parallel full run is the initial 3080-case implementation state; 14 later policy-only cases have current targeted parallel evidence and the complete native run. Actual current six-lane parallel CI remains required. Local elapsed times have different load/hook/coverage contexts and are not a scheduling speed ratio.",
+  "artifacts": {
+    "dist/cicd-efficiency-evidence/parallel.xml": "b44edfe95967cf69e94db739b2bb113521d8db0f6b8137c53beb33acc12d8f89",
+    "dist/test-results/pytest-hooks.xml": "11056589dadf0728254ef7291da781344f07dcdaa4ff3776c4bca47b97f01599",
+    "dist/cicd-efficiency-evidence/coverage-parallel.json": "5e7c37f5cfda29838e51a322735997d9dfd1731f6e2511a612633e1887f25876",
+    "dist/cicd-efficiency-evidence/coverage-native.json": "0037a021fa6256de191a362ae3189c50b02fe1c31e77ae84148ad962a56f2e37"
+  }
+}

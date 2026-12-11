@@ -1,0 +1,409 @@
+{
+  "repository": "Zts0hg/codexspec",
+  "run_id": 48646461313,
+  "url": "https://github.com/Zts0hg/codexspec/actions/runs/48646461313",
+  "event": "pull_request",
+  "workflow_path": ".github/workflows/ci.yml",
+  "head_sha": "1a8b2177743fcfc7c374443e247c5aaca6fdcdad",
+  "attempt": 1,
+  "conclusion": "success",
+  "created_at": "2026-12-10T21:00:47Z",
+  "completed_at": "2026-12-10T21:21:16Z",
+  "elapsed_seconds": 1229.0,
+  "checkout": {
+    "branch_head": "1a8b2177743fcfc7c374443e247c5aaca6fdcdad",
+    "branch_tree": "34fe45f3e5a1475146daf1222084c27523bb0b0c",
+    "tested_merge": "01dedbad2f850811aea1cc15a0b6b65334f2895f",
+    "tested_tree": "34fe45f3e5a1475146daf1222084c27523bb0b0c",
+    "parents": [
+      "e74b0ae4871ff4403f02fc38805321933b960fd1",
+      "1a8b2177743fcfc7c374443e247c5aaca6fdcdad"
+    ],
+    "same_tree": true,
+    "source": "GitHub git commit API and actual successful Linux checkout log"
+  },
+  "matrix": [
+    {
+      "job_id": 149509947912,
+      "name": "Test (Python 3.11, macos-latest)",
+      "runner_name": "GitHub Actions 1000003353",
+      "runner_os": "macos-latest",
+      "python": "3.11",
+      "artifact_id": 16456474745,
+      "artifact_created_at": "2026-12-10T21:19:21Z",
+      "job_started_at": "2026-12-10T21:11:01Z",
+      "job_completed_at": "2026-12-10T21:19:29Z",
+      "queue_from_assessment_seconds": 603.0,
+      "test_step_seconds": 474.0,
+      "junit_unique_cases": 3093,
+      "junit_suite_attributes": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "55",
+        "tests": "3205",
+        "time": "472.813",
+        "timestamp": "2026-12-10T21:11:25.904814+00:00",
+        "hostname": "sjc22-bt145-3391816c-051f-4b5f-9ddf-0d9d9b5380f2-EAF4E3A22EC2.local"
+      },
+      "outcomes": {
+        "failure": 0,
+        "error": 0,
+        "skipped": 55
+      },
+      "coverage": {
+        "covered_lines": 5826,
+        "num_statements": 6795,
+        "percent_covered": 85.73951434878587,
+        "percent_covered_display": "86",
+        "missing_lines": 969,
+        "excluded_lines": 40,
+        "percent_statements_covered": 85.73951434878587,
+        "percent_statements_covered_display": "86"
+      },
+      "coverage_version": "7.18.0",
+      "artifact_files_sha256": {
+        "coverage.json": "a5eb4023e4d7aac92b55ccc296f1605b89d0756936a7f09b8062455af7fd1d10",
+        "coverage.xml": "c9dd98841f9f2be04415e79a43de2411ebda924390382ffa6d770f274537113f",
+        "test-results/full.xml": "5527d9276ed4356a0dc6599c445bf80cd870c6a616d906b1035f06faaf50e804"
+      }
+    },
+    {
+      "job_id": 149509947936,
+      "name": "Test (Python 3.11, windows-latest)",
+      "runner_name": "GitHub Actions 1000003350",
+      "runner_os": "windows-latest",
+      "python": "3.11",
+      "artifact_id": 16457241527,
+      "artifact_created_at": "2026-12-10T21:13:42Z",
+      "job_started_at": "2026-12-10T21:01:00Z",
+      "job_completed_at": "2026-12-10T21:13:48Z",
+      "queue_from_assessment_seconds": 2.0,
+      "test_step_seconds": 717.0,
+      "junit_unique_cases": 3093,
+      "junit_suite_attributes": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "227",
+        "tests": "3100",
+        "time": "716.306",
+        "timestamp": "2026-12-10T21:01:44.703483+00:00",
+        "hostname": "runnervmadfh8"
+      },
+      "outcomes": {
+        "failure": 0,
+        "error": 0,
+        "skipped": 227
+      },
+      "coverage": {
+        "covered_lines": 5685,
+        "num_statements": 6795,
+        "percent_covered": 83.6644591611479,
+        "percent_covered_display": "84",
+        "missing_lines": 1110,
+        "excluded_lines": 40,
+        "percent_statements_covered": 83.6644591611479,
+        "percent_statements_covered_display": "84"
+      },
+      "coverage_version": "7.18.0",
+      "artifact_files_sha256": {
+        "coverage.json": "33ef55053d402540de1c20cf965575f5af3ed8a14a2ce88db3a39b3df55fbb49",
+        "coverage.xml": "18c5f7c0d1fc86216fe928f51d6f5d7b40438ecc2c0e7cc7cad436b73170c08b",
+        "test-results/full.xml": "54aad903a07c65e7763d559ff0d9344b822a4ea4bed9a0e17497ea52dd647a67"
+      },
+      "native_sentinel": {
+        "artifact_id": 16454558328,
+        "cases": 3,
+        "failures": 0,
+        "errors": 0,
+        "skips": 0
+      },
+      "serial_baseline_comparison": {
+        "source_run": 48605603962,
+        "method": "terminal missing ranges intersected with unchanged-source statement inventory; counts validated per file; diagnostic comparison, not an original baseline JSON archive",
+        "nonempty_files": 32,
+        "missing_line_set_differences": []
+      }
+    },
+    {
+      "job_id": 149509947938,
+      "name": "Test (Python 3.12, macos-latest)",
+      "runner_name": "GitHub Actions 1000003352",
+      "runner_os": "macos-latest",
+      "python": "3.12",
+      "artifact_id": 16455554468,
+      "artifact_created_at": "2026-12-10T21:14:43Z",
+      "job_started_at": "2026-12-10T21:06:01Z",
+      "job_completed_at": "2026-12-10T21:14:52Z",
+      "queue_from_assessment_seconds": 303.0,
+      "test_step_seconds": 498.0,
+      "junit_unique_cases": 3093,
+      "junit_suite_attributes": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "55",
+        "tests": "3205",
+        "time": "496.530",
+        "timestamp": "2026-12-10T21:06:25.533189+00:00",
+        "hostname": "iad20-fj919-2f6dc070-64a4-414a-b2df-9edb31b393b2-0E8C1D95A936.local"
+      },
+      "outcomes": {
+        "failure": 0,
+        "error": 0,
+        "skipped": 55
+      },
+      "coverage": {
+        "covered_lines": 5828,
+        "num_statements": 6795,
+        "percent_covered": 85.76894775570273,
+        "percent_covered_display": "86",
+        "missing_lines": 967,
+        "excluded_lines": 40,
+        "percent_statements_covered": 85.76894775570273,
+        "percent_statements_covered_display": "86"
+      },
+      "coverage_version": "7.18.0",
+      "artifact_files_sha256": {
+        "coverage.json": "fcdda57e22037c0473b395957c290c0c2c5a0fdbb95ecdcb5caf03c68eab3770",
+        "coverage.xml": "88ee75dba13196f5f811a28dbdc7d7e70992fce1df3755e3d86f9351773f95e8",
+        "test-results/full.xml": "6df13acc48a79c61f8c947fca55b96bfe5d9d3347419c6d138aab6e67ed1a633"
+      }
+    },
+    {
+      "job_id": 149509947991,
+      "name": "Test (Python 3.12, windows-latest)",
+      "runner_name": "GitHub Actions 1000003348",
+      "runner_os": "windows-latest",
+      "python": "3.12",
+      "artifact_id": 16457193473,
+      "artifact_created_at": "2026-12-10T21:20:33Z",
+      "job_started_at": "2026-12-10T21:01:00Z",
+      "job_completed_at": "2026-12-10T21:20:40Z",
+      "queue_from_assessment_seconds": 2.0,
+      "test_step_seconds": 1117.0,
+      "junit_unique_cases": 3093,
+      "junit_suite_attributes": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "227",
+        "tests": "3100",
+        "time": "1115.274",
+        "timestamp": "2026-12-10T21:01:55.943203+00:00",
+        "hostname": "runnervm97w80"
+      },
+      "outcomes": {
+        "failure": 0,
+        "error": 0,
+        "skipped": 227
+      },
+      "coverage": {
+        "covered_lines": 5687,
+        "num_statements": 6795,
+        "percent_covered": 83.69389256806475,
+        "percent_covered_display": "84",
+        "missing_lines": 1108,
+        "excluded_lines": 40,
+        "percent_statements_covered": 83.69389256806475,
+        "percent_statements_covered_display": "84"
+      },
+      "coverage_version": "7.18.0",
+      "artifact_files_sha256": {
+        "coverage.json": "b586c87467e9cc9b7acde2b1e21ae3eb1690b7f038c965f39c4ee67e781986b5",
+        "coverage.xml": "c322abbfbbf24084b3f9959667b32131f5a95ee8f60ed673d288a7c80ab5b23d",
+        "test-results/full.xml": "afa4e198cffd6037af5add86928b2ea8dc00bedb59d78a89bbe6747b99985c66"
+      },
+      "native_sentinel": {
+        "artifact_id": 16455337611,
+        "cases": 3,
+        "failures": 0,
+        "errors": 0,
+        "skips": 0
+      }
+    },
+    {
+      "job_id": 149509948040,
+      "name": "Test (Python 3.12, ubuntu-latest)",
+      "runner_name": "GitHub Actions 1000003346",
+      "runner_os": "ubuntu-latest",
+      "python": "3.12",
+      "artifact_id": 16456069811,
+      "artifact_created_at": "2026-12-10T21:05:21Z",
+      "job_started_at": "2026-12-10T21:01:00Z",
+      "job_completed_at": "2026-12-10T21:05:24Z",
+      "queue_from_assessment_seconds": 2.0,
+      "test_step_seconds": 245.0,
+      "junit_unique_cases": 3093,
+      "junit_suite_attributes": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "85",
+        "tests": "3205",
+        "time": "243.384",
+        "timestamp": "2026-12-10T21:01:17.228700+00:00",
+        "hostname": "runnervm5g69j"
+      },
+      "outcomes": {
+        "failure": 0,
+        "error": 0,
+        "skipped": 85
+      },
+      "coverage": {
+        "covered_lines": 5829,
+        "num_statements": 6795,
+        "percent_covered": 85.78366445916114,
+        "percent_covered_display": "86",
+        "missing_lines": 966,
+        "excluded_lines": 40,
+        "percent_statements_covered": 85.78366445916114,
+        "percent_statements_covered_display": "86"
+      },
+      "coverage_version": "7.18.0",
+      "artifact_files_sha256": {
+        "coverage.json": "4b214c232c386556e49ec9cfd20498b73931417e3f9d09daabd4d7172da616a3",
+        "coverage.xml": "505f53bd794a9d8c1be53563963ee6f4b7ec649cb71a7c3d3baf28fa46136a2d",
+        "test-results/full.xml": "19f17507fec9418e3a2b3e66c4467437e9144db783c54a6c0adf5a415f4f3ee5"
+      }
+    },
+    {
+      "job_id": 149509948595,
+      "name": "Test (Python 3.11, ubuntu-latest)",
+      "runner_name": "GitHub Actions 1000003347",
+      "runner_os": "ubuntu-latest",
+      "python": "3.11",
+      "artifact_id": 16456633216,
+      "artifact_created_at": "2026-12-10T21:03:57Z",
+      "job_started_at": "2026-12-10T21:01:00Z",
+      "job_completed_at": "2026-12-10T21:04:03Z",
+      "queue_from_assessment_seconds": 2.0,
+      "test_step_seconds": 154.0,
+      "junit_unique_cases": 3093,
+      "junit_suite_attributes": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "85",
+        "tests": "3205",
+        "time": "151.771",
+        "timestamp": "2026-12-10T21:01:25.127424+00:00",
+        "hostname": "ip-10-0-129-181"
+      },
+      "outcomes": {
+        "failure": 0,
+        "error": 0,
+        "skipped": 85
+      },
+      "coverage": {
+        "covered_lines": 5829,
+        "num_statements": 6795,
+        "percent_covered": 85.78366445916114,
+        "percent_covered_display": "86",
+        "missing_lines": 966,
+        "excluded_lines": 40,
+        "percent_statements_covered": 85.78366445916114,
+        "percent_statements_covered_display": "86"
+      },
+      "coverage_version": "7.18.0",
+      "artifact_files_sha256": {
+        "coverage.json": "bf92a0f5c7033a4de001a811988dac7548f3a639e4056a7f93f4bf5a756b08c8",
+        "coverage.xml": "b96f12b04acd11a7f4be4c2188eb88ca317b92219f9cfbf8d03f30fd04ec41b7",
+        "test-results/full.xml": "bdd9e3a70aa824dca1eae5aa2850af43b18074f72996d03b24a9179fd97bcb5f"
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "id": 149509830152,
+      "name": "Assess verification inputs",
+      "conclusion": "success",
+      "started_at": "2026-12-10T21:00:49Z",
+      "completed_at": "2026-12-10T21:00:58Z"
+    },
+    {
+      "id": 149509947900,
+      "name": "Lint (Pre-commit)",
+      "conclusion": "success",
+      "started_at": "2026-12-10T21:01:00Z",
+      "completed_at": "2026-12-10T21:06:57Z"
+    },
+    {
+      "id": 149509947912,
+      "name": "Test (Python 3.11, macos-latest)",
+      "conclusion": "success",
+      "started_at": "2026-12-10T21:11:01Z",
+      "completed_at": "2026-12-10T21:19:29Z"
+    },
+    {
+      "id": 149509947936,
+      "name": "Test (Python 3.11, windows-latest)",
+      "conclusion": "success",
+      "started_at": "2026-12-10T21:01:00Z",
+      "completed_at": "2026-12-10T21:13:48Z"
+    },
+    {
+      "id": 149509947938,
+      "name": "Test (Python 3.12, macos-latest)",
+      "conclusion": "success",
+      "started_at": "2026-12-10T21:06:01Z",
+      "completed_at": "2026-12-10T21:14:52Z"
+    },
+    {
+      "id": 149509947991,
+      "name": "Test (Python 3.12, windows-latest)",
+      "conclusion": "success",
+      "started_at": "2026-12-10T21:01:00Z",
+      "completed_at": "2026-12-10T21:20:40Z"
+    },
+    {
+      "id": 149509948040,
+      "name": "Test (Python 3.12, ubuntu-latest)",
+      "conclusion": "success",
+      "started_at": "2026-12-10T21:01:00Z",
+      "completed_at": "2026-12-10T21:05:24Z"
+    },
+    {
+      "id": 149509948595,
+      "name": "Test (Python 3.11, ubuntu-latest)",
+      "conclusion": "success",
+      "started_at": "2026-12-10T21:01:00Z",
+      "completed_at": "2026-12-10T21:04:03Z"
+    },
+    {
+      "id": 149509951290,
+      "name": "Verify marketplace reference",
+      "conclusion": "skipped",
+      "started_at": "2026-12-10T21:00:58Z",
+      "completed_at": "2026-12-10T21:00:58Z"
+    },
+    {
+      "id": 149509953843,
+      "name": "Marketplace contracts",
+      "conclusion": "skipped",
+      "started_at": "2026-12-10T21:00:58Z",
+      "completed_at": "2026-12-10T21:00:58Z"
+    },
+    {
+      "id": 149523448809,
+      "name": "Build Package",
+      "conclusion": "success",
+      "started_at": "2026-12-10T21:20:43Z",
+      "completed_at": "2026-12-10T21:21:07Z"
+    },
+    {
+      "id": 149523743760,
+      "name": "Verification complete",
+      "conclusion": "success",
+      "started_at": "2026-12-10T21:21:09Z",
+      "completed_at": "2026-12-10T21:21:16Z"
+    }
+  ],
+  "limits": [
+    "Single current run; platform/source/environment and hosted load differ from historical samples. Timing is observational, not a guaranteed ratio.",
+    "Matrix pytest 9.2 changes parameter ID rendering versus local locked pytest 9.0.2. Matrix dev-only environment retains the existing module-level docs dependency skip; local dev+docs collects both module tests.",
+    "Only the full-mode lane ran live here. Marketplace routing is a historical real-object/API replay, not a new publication.",
+    "Baseline Windows coverage is reconstructed from unchanged statement identities and terminal missing ranges, not an original JSON archive."
+  ]
+}

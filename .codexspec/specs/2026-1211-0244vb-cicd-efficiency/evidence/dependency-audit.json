@@ -1,0 +1,54 @@
+{
+  "kind": "supplemental project-lock audit; existing configured hook audits isolated tool environment",
+  "baseline_commit": "e74b0ae4871ff4403f02fc38805321933b960fd1",
+  "command": "uv export --locked --extra dev --extra docs --no-emit-project --no-hashes; pip-audit --requirement <export> --no-deps --disable-pip --ignore-vuln CVE-2026-4539",
+  "result": "audit reported advisories in unchanged pre-existing dependency versions; not a new-change regression and not accepted as a green project-dependency audit",
+  "unchanged_affected_versions": {
+    "anyio": {
+      "baseline": "4.12.1",
+      "current": "4.12.1"
+    },
+    "certifi": {
+      "baseline": "2026.2.25",
+      "current": "2026.2.25"
+    },
+    "filelock": {
+      "baseline": "3.25.2",
+      "current": "3.25.2"
+    },
+    "idna": {
+      "baseline": "3.11",
+      "current": "3.11"
+    },
+    "mkdocs-material": {
+      "baseline": "9.7.5",
+      "current": "9.7.5"
+    },
+    "pymdown-extensions": {
+      "baseline": "10.21",
+      "current": "10.21"
+    },
+    "pytest": {
+      "baseline": "9.0.2",
+      "current": "9.0.2"
+    },
+    "requests": {
+      "baseline": "2.32.5",
+      "current": "2.32.5"
+    },
+    "urllib3": {
+      "baseline": "2.6.3",
+      "current": "2.6.3"
+    },
+    "virtualenv": {
+      "baseline": "21.2.0",
+      "current": "21.2.0"
+    }
+  },
+  "selected_added_packages": {
+    "execnet": "2.1.2",
+    "pytest-xdist": "3.8.0"
+  },
+  "raw_auditor_output": "WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies\nWARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes\nFound 83 known vulnerabilities, ignored 2 in 10 packages\nName               Version   ID              Fix Versions\n------------------ --------- --------------- ------------\nanyio              4.12.1    PYSEC-2026-4025 4.14.2\nanyio              4.12.1    PYSEC-2026-4024 4.14.2\ncertifi            2026.2.25 PYSEC-2026-4320 2026.10.18\ncertifi            2026.2.25 PYSEC-2026-4320 2026.10.18\nfilelock           3.25.2    CVE-2026-112940 4.2.1\nfilelock           3.25.2    CVE-2026-112913 4.2.1\nfilelock           3.25.2    CVE-2026-112907 4.2.1\nfilelock           3.25.2    CVE-2026-112936 4.0.9\nfilelock           3.25.2    CVE-2026-112910 4.2.1\nfilelock           3.25.2    CVE-2026-112909 4.2.1\nfilelock           3.25.2    CVE-2026-112939 4.2.1\nfilelock           3.25.2    CVE-2026-112915 4.2.1\nfilelock           3.25.2    CVE-2026-112935 4.2.1\nfilelock           3.25.2    CVE-2026-144352 4.3.0\nfilelock           3.25.2    CVE-2026-144336 4.3.0\nfilelock           3.25.2    CVE-2026-144404 4.3.0\nfilelock           3.25.2    CVE-2026-144391 4.3.0\nfilelock           3.25.2    CVE-2026-144393 4.3.0\nfilelock           3.25.2    CVE-2026-144386 4.3.0\nfilelock           3.25.2    CVE-2026-144385 4.3.0\nfilelock           3.25.2    CVE-2026-144333 4.3.0\nfilelock           3.25.2    CVE-2026-144382 4.3.0\nfilelock           3.25.2    CVE-2026-144335 4.3.0\nfilelock           3.25.2    CVE-2026-144342 4.3.0\nfilelock           3.25.2    CVE-2026-144395 4.3.0\nfilelock           3.25.2    CVE-2026-144403 4.3.0\nfilelock           3.25.2    CVE-2026-144387 4.3.0\nfilelock           3.25.2    CVE-2026-144353 4.3.0\nfilelock           3.25.2    CVE-2026-144340 4.3.0\nfilelock           3.25.2    CVE-2026-144394 4.3.0\nfilelock           3.25.2    CVE-2026-144405 4.2.12\nfilelock           3.25.2    CVE-2026-144383 4.3.0\nfilelock           3.25.2    CVE-2026-144384 4.3.0\nfilelock           3.25.2    CVE-2026-144389 4.3.0\nfilelock           3.25.2    CVE-2026-144392 4.3.0\nfilelock           3.25.2    CVE-2026-144339 4.3.0\nfilelock           3.25.2    CVE-2026-144334 4.3.0\nfilelock           3.25.2    CVE-2026-144338 4.3.0\nfilelock           3.25.2    CVE-2026-144381 4.3.0\nfilelock           3.25.2    CVE-2026-144388 4.3.0\nidna               3.11      PYSEC-2026-215  3.15\nidna               3.11      PYSEC-2026-215  3.15\nmkdocs-material    9.7.5     PYSEC-2026-3864 9.7.7\npymdown-extensions 10.21     PYSEC-2026-2999 10.21.3\npymdown-extensions 10.21     PYSEC-2026-2999 10.21.3\npymdown-extensions 10.21     PYSEC-2026-3609 11.0.0\npymdown-extensions 10.21     PYSEC-2026-3609 11.0.0\npymdown-extensions 10.21     PYSEC-2026-3654 11.0.1\npymdown-extensions 10.21     PYSEC-2026-3654 11.0.1\npytest             9.0.2     PYSEC-2026-1845 9.0.3\npytest             9.0.2     PYSEC-2026-1845 9.0.3\nrequests           2.32.5    PYSEC-2026-2275 2.33.0\nrequests           2.32.5    PYSEC-2026-2275 2.33.0\nurllib3            2.6.3     PYSEC-2026-141  2.7.0\nurllib3            2.6.3     PYSEC-2026-142  2.7.0\nurllib3            2.6.3     PYSEC-2026-142  2.7.0\nurllib3            2.6.3     PYSEC-2026-141  2.7.0\nurllib3            2.6.3     PYSEC-2026-4177 2.8.0\nurllib3            2.6.3     PYSEC-2026-4176 2.8.0\nurllib3            2.6.3     PYSEC-2026-4175 2.8.0\nvirtualenv         21.2.0    PYSEC-2026-4011 21.7.12\nvirtualenv         21.2.0    PYSEC-2026-4012 21.7.11\nvirtualenv         21.2.0    PYSEC-2026-4014 21.7.12\nvirtualenv         21.2.0    PYSEC-2026-4013 21.7.13\nvirtualenv         21.2.0    PYSEC-2026-4011 21.7.12\nvirtualenv         21.2.0    PYSEC-2026-4012 21.7.11\nvirtualenv         21.2.0    PYSEC-2026-4013 21.7.13\nvirtualenv         21.2.0    PYSEC-2026-4014 21.7.12\nvirtualenv         21.2.0    PYSEC-2026-4382 21.14.9\nvirtualenv         21.2.0    PYSEC-2026-4374 21.14.9\nvirtualenv         21.2.0    PYSEC-2026-4380 21.14.9\nvirtualenv         21.2.0    PYSEC-2026-4375 21.14.9\nvirtualenv         21.2.0    PYSEC-2026-4384 21.14.7\nvirtualenv         21.2.0    PYSEC-2026-4372 21.14.10\nvirtualenv         21.2.0    PYSEC-2026-4381 21.14.9\nvirtualenv         21.2.0    PYSEC-2026-4378 21.14.9\nvirtualenv         21.2.0    PYSEC-2026-4386 21.14.2\nvirtualenv         21.2.0    PYSEC-2026-4387 21.14.2\nvirtualenv         21.2.0    PYSEC-2026-4385 21.14.4\nvirtualenv         21.2.0    PYSEC-2026-4379 21.14.9\nvirtualenv         21.2.0    CVE-2026-113714 21.14.9\nvirtualenv         21.2.0    CVE-2026-113717 21.14.9\nvirtualenv         21.2.0    CVE-2026-113718 21.14.9\n",
+  "limits": "Auditor entries include duplicates across exported markers. This is a database report, not independent exploit confirmation. Dependency upgrades and correcting the pre-existing hook target are separate from the confirmed performance implementation."
+}

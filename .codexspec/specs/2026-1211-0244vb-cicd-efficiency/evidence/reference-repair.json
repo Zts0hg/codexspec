@@ -1,0 +1,270 @@
+{
+  "origin_review": "sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24",
+  "origin_report_sha256": "b33fa784372c54521b3cba5ba2d767f4504669c42fc0ef77300d4ac9b3063779",
+  "findings": [
+    "P-F001",
+    "S-F001"
+  ],
+  "coordinator_reproductions": {
+    "source_handoff": {
+      "path": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/coordinator-round2-verification/coordinator-tag-handoff/result.json",
+      "sha256": "5edf18da2bff524d869fc05c376fde283e3a0c38cfc6c623b6f9976e0f0ebd64"
+    },
+    "helper_format": {
+      "path": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/coordinator-round2-verification/helper-format-fixture/result.json",
+      "sha256": "c1b914579f3b050a05d01efd69e605600fe40d8281a6beb3c5a119df745cb884"
+    }
+  },
+  "red": {
+    "path": "reference-binding-red.xml",
+    "sha256": "cd4750a9596bd806af158d9fb3b2450c15013953e9d59a4ef8d47fcdff921a7e",
+    "unique_cases": 17,
+    "outcomes": {
+      "failure": 14,
+      "passed": 3
+    },
+    "suite_attributes": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "14",
+      "skipped": "0",
+      "tests": "17",
+      "time": "71.280",
+      "timestamp": "2026-12-11T13:16:12.947814+08:00",
+      "hostname": "XMing.local"
+    }
+  },
+  "green": {
+    "path": "reference-binding-green.xml",
+    "sha256": "c2dded86ee8133837dd5635a232901dd7d59538f432a3637ba2271a90fbe7a1d",
+    "unique_cases": 17,
+    "outcomes": {
+      "passed": 17
+    },
+    "suite_attributes": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "17",
+      "time": "109.690",
+      "timestamp": "2026-12-11T13:19:09.030238+08:00",
+      "hostname": "XMing.local"
+    }
+  },
+  "complete_policy_module": {
+    "path": "reference-repair-policy-module.xml",
+    "sha256": "997c4d7bc6e8726f60d071be1d96d701e0a1a4d690d0eb708c68f4d5ce1a4dc4",
+    "unique_cases": 93,
+    "outcomes": {
+      "passed": 93
+    },
+    "suite_attributes": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "93",
+      "time": "139.734",
+      "timestamp": "2026-12-11T13:30:22.816132+08:00",
+      "hostname": "XMing.local"
+    }
+  },
+  "current_source_sha256": {
+    "internal/ci_policy.py": "c13214d64208d69529757ff9918b8c4a7502ad225ea1fc64549690cef276a3c4",
+    ".github/workflows/ci.yml": "9a96e22eab1aa961c569b8aac44b7f800737e22c664f1fd1a11502a9aeeafd19",
+    "tests/test_ci_policy.py": "19ce45e8599baef33e3194eab7fd88ef9e5b732b4fc38a7d1a3f2f1e777e385a"
+  },
+  "implementation": {
+    "source_binding": "Assessment and fresh reference export their actual tag_commit. Narrow aggregate requires a canonical 40/64-hex identity and equality before skipped full jobs can count. Full mode retains original verification obligations.",
+    "format_validation": "Compile tagged CLI AST and matched helper/runtime bytes with dont_inherit=True, without executing imports/statements. Keep version-binding, equality, hook, graph and source-proof checks.",
+    "test_preservation": "Original assertion blocks remain; the existing narrow positive fixture now supplies the required source outputs. Seventeen new adversarial/positive cases are appended.",
+    "tag_mutation_scope": "Real fixture tags only; no live repository tag or tag-owned code execution."
+  },
+  "historical_positive": {
+    "reference": {
+      "tag": "v0.7.32",
+      "tag_commit": "4f8f330603f7891ab24aabca2a097074985a9122"
+    },
+    "reference_sha256": "c29ad98819c3cf5e284924e75efaf53465bebff31354cfeb290bbd8e8e26dc4a",
+    "github_output_sha256": "7f9eaeb196ec911f282e0fa54fbc9924b46bbee3b933bf4c4d83a0f0a473c01b"
+  },
+  "unchanged_inputs": {
+    "base": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+    "unchanged_proof_functions": {
+      "Objects": "eff045de65a50e795ab6ad41ad3477a2ec2297984e1c7cb9840a574f18742c42",
+      "assess": "e9f78611b8cd480007bad0f7df46a03360b47aa4f2b34aedb421b94992615a7c",
+      "full_proof": "d7cfee9e3388a0fc6ed583aed028ce1b53d4437cb04682132551bb87c23c92fc",
+      "pages": "03d1f414553b56a0ff6b7db1d43efc34105f9a915696f3b8908f6e4d726696db",
+      "github_api": "e82c27150154a1d4c0e7e06f0be15bfd42513a501cc6092c6c5f774718165857"
+    },
+    "public_package_and_install_inputs_unchanged": true,
+    "runtime_source_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
+    "replay_scope": "Prior historical full-proof selection evidence remains for its exact immutable inputs. New tagged-code compilation and cross-job output/gate changes are separately exercised; this is not a newly executed live marketplace publication."
+  },
+  "knowledge_commit": "8dbb5bf1bd07895a9af06ad6465ecce0aeedbc86",
+  "maintenance": {
+    "id": "M-P001",
+    "verified": true,
+    "applied": "Older bcaa616 pending-matrix text is explicitly dated and linked to the current status; no historical observation or verification obligation removed."
+  },
+  "remaining_at_capture": [
+    "Complete all-file gates and normal guarded full native suite",
+    "Push only after green main; full exact-head matrix/native/build/aggregate",
+    "Fresh incremental re-review from R2, then mandatory fresh complete acceptance"
+  ],
+  "full_native": {
+    "commit": "31c6c24e86e7b7d07e0d8338cf8c4308cd9cb3be",
+    "tree": "2c00b1118dcbe5ab1cbb004fb468dc7bc9b39fa0",
+    "native_junit": "native-31c6c24e86e7b7d07e0d8338cf8c4308cd9cb3be.xml",
+    "junit_sha256": "6f943d9946fb776c7fd16de7ef1d4a20d67ba484a3d6d06b9b4ec96e9c8e28c9",
+    "unique_cases": 3142,
+    "outcomes": {
+      "passed": 3036,
+      "skipped": 106
+    },
+    "suite_attributes": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "106",
+      "tests": "3202",
+      "time": "2452.212",
+      "timestamp": "2026-12-11T13:51:15.065961+08:00",
+      "hostname": "XMing.local"
+    },
+    "original_cases": 3028,
+    "missing_original_cases": [],
+    "original_outcome_changes": [],
+    "coverage": {
+      "covered_lines": 5855,
+      "num_statements": 6820,
+      "percent_covered": 85.85043988269794,
+      "percent_covered_display": "86",
+      "missing_lines": 965,
+      "excluded_lines": 40,
+      "percent_statements_covered": 85.85043988269794,
+      "percent_statements_covered_display": "86"
+    },
+    "product_files": 38,
+    "unchanged_covered_lines_missing": {}
+  },
+  "local_gates": {
+    "manual": "reference-repair-manual-gates-retry.log: all applicable manual hooks passed",
+    "strict_docs": "reference-repair-strict-docs.log: strict build completed in 20.20 seconds",
+    "collection": "3142 unique local cases",
+    "locked_dependencies_distribution_maintainer": "passed"
+  },
+  "exact_head_ci": {
+    "run": 48729254499,
+    "head": "31c6c24e86e7b7d07e0d8338cf8c4308cd9cb3be",
+    "status": "success",
+    "six_suites_cases_each": 3141,
+    "original_cases_each": 3027,
+    "unchanged_covered_lines_missing": {},
+    "new_policy_cases_passed_each": 17,
+    "native_windows_passes": [
+      3,
+      3
+    ],
+    "native_windows_skips": [
+      0,
+      0
+    ],
+    "archive_passes": 18,
+    "twine_archives_passed": 2,
+    "checkout": {
+      "sha": "741d02e91e20948ba661598f336329b12d3a520b",
+      "tree": "2c00b1118dcbe5ab1cbb004fb468dc7bc9b39fa0",
+      "parents": [
+        "e74b0ae4871ff4403f02fc38805321933b960fd1",
+        "31c6c24e86e7b7d07e0d8338cf8c4308cd9cb3be"
+      ]
+    },
+    "successful_logs": [
+      {
+        "job": "Assess verification inputs",
+        "id": 149794280791,
+        "sha256": "bf84d7f6790f6ca0c29b44038f38797db51e63df6357b0e531870f67573ec024",
+        "bytes": 23093,
+        "source": "GitHub connector decoded UTF-8 job logs"
+      },
+      {
+        "job": "Lint (Pre-commit)",
+        "id": 149794413253,
+        "sha256": "b0663605adf74a66b3f06108a008246e65b59fd6f61d30a5229b973367bdfa7c",
+        "bytes": 28070,
+        "source": "GitHub connector decoded UTF-8 job logs"
+      },
+      {
+        "job": "Test (Python 3.12, ubuntu-latest)",
+        "id": 149794413367,
+        "sha256": "3dafd7fef7f1b9e182edb973fb67b6299d1d6b5ae0148deb7cdcd3183e554eba",
+        "bytes": 937807,
+        "source": "GitHub connector decoded UTF-8 job logs"
+      },
+      {
+        "job": "Test (Python 3.12, windows-latest)",
+        "id": 149794413406,
+        "sha256": "3067aea6aff63fb4c2a5de1849f3d41304a5c26f74a8a1c456848c08265441f3",
+        "bytes": 927238,
+        "source": "GitHub connector decoded UTF-8 job logs"
+      },
+      {
+        "job": "Test (Python 3.11, windows-latest)",
+        "id": 149794413426,
+        "sha256": "b0e067005d960566ef81296335ca1c1c2ca148a8be9fbff53101c6838a212464",
+        "bytes": 930652,
+        "source": "GitHub connector decoded UTF-8 job logs"
+      },
+      {
+        "job": "Test (Python 3.11, macos-latest)",
+        "id": 149794413457,
+        "sha256": "c541f08dffe07a02e0dece9761d67fcac90440dae05f5f7083d01fbe028b8974",
+        "bytes": 936863,
+        "source": "GitHub connector decoded UTF-8 job logs"
+      },
+      {
+        "job": "Test (Python 3.12, macos-latest)",
+        "id": 149794413494,
+        "sha256": "33610716fa9d70808e11e11bf67682c1389137422dbc14cd1ab21cf90611a941",
+        "bytes": 936898,
+        "source": "GitHub connector decoded UTF-8 job logs"
+      },
+      {
+        "job": "Test (Python 3.11, ubuntu-latest)",
+        "id": 149794413500,
+        "sha256": "01cffd216bdffb4cb9a1584347c82dadedc7d481fc771f84ec5f33096818b442",
+        "bytes": 944365,
+        "source": "GitHub connector decoded UTF-8 job logs"
+      },
+      {
+        "job": "Build Package",
+        "id": 149801746063,
+        "sha256": "bf0ebee7d57499e62c09a8fa20e7ae53ecf9842f2a334ec4f3be06524dba69d8",
+        "bytes": 40255,
+        "source": "GitHub connector decoded UTF-8 job logs"
+      },
+      {
+        "job": "Verification complete",
+        "id": 149801920256,
+        "sha256": "c76e2f710a1cfdd2f1b686007ea0c95a3624415c6245c2386883775a755e2076",
+        "bytes": 13535,
+        "source": "GitHub connector decoded UTF-8 job logs"
+      }
+    ],
+    "seconds": 1075.0
+  },
+  "prior_success_retention": {
+    "report": "reference-repair-prior-success-retention.json",
+    "sha256": "8843f5fd65f42f25da1fd0f6b39fc3ddf4e851abe7328ed51ef3669e373aad94",
+    "native_previous_cases": 3125,
+    "ci_previous_cases_per_suite": 3124,
+    "new_cases_per_suite": 17,
+    "lost_outcomes_or_unchanged_lines": false
+  },
+  "receipt_scope": "Code-repair verification snapshot for 31c6c24; later evidence/record-only head checks and final acceptance are tracked separately in the process records.",
+  "remaining_at_post_ci_capture": [
+    "Fresh incremental review from validated R2, then mandatory fresh complete acceptance"
+  ]
+}

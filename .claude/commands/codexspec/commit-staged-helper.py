@@ -762,52 +762,88 @@ def _distill_index_signature(path: Path) -> dict[str, Any]:
 
 @contextmanager
 def _distill_locked_index(repository: Path, git: GitRunner, paths: set[str]) -> Iterator[dict[str, Any]]:
-    """Hold Git's native writer lock; publish only explicitly completed work."""
+    """Publish a complete native writer reservation before touching the index."""
     original = Path(git.run(repository, "rev-parse", "--path-format=absolute", "--git-path", "index").stdout.strip())
     lock = original.with_name(original.name + ".lock")
     _distill_safe(original)
     _distill_safe(lock)
-    try:
-        descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError as exc:
-        raise AutomationError("distill_index_busy", "another Git writer owns index.lock") from exc
-    identity = os.fstat(descriptor)
-    try:
-        with (
-            os.fdopen(descriptor, "wb") as output,
-            tempfile.TemporaryDirectory(prefix="codexspec-distill-index-") as temporary,
-        ):
-            index = Path(temporary) / "index"
-            source = _distill_index_signature(original)
-            shutil.copyfile(original, index)
-            before = _distill_entries(repository, git, original)
-            prepared = {"index": index, "source": source, "publish": False}
-            yield prepared
-            if not prepared["publish"]:
-                return
-            after = _distill_entries(repository, git, index)
-            if {p: e for p, e in before.items() if p not in paths} != {
-                p: e for p, e in after.items() if p not in paths
-            }:
-                raise AutomationError("stale_distill_staging", "finalization changed unrelated entries")
-            output.write(index.read_bytes())
+    with tempfile.TemporaryDirectory(prefix="codexspec-distill-index-", dir=original.parent) as temporary:
+        marker = os.urandom(32)
+        reservation = Path(temporary) / "reservation"
+        # Failed or partial initialization must never leave a native Git lock.
+        with reservation.open("xb") as output:
+            reservation.chmod(0o600)
+            output.write(marker)
             output.flush()
             os.fsync(output.fileno())
-            # Close before replace: Windows does not allow replacing an open file.
-        _distill_safe(lock)
+        identity = reservation.stat()
+        links = 1 if os.name == "nt" else 2
+
+        def owns_lock() -> bool:
+            try:
+                if lock.resolve() != lock.absolute() or any(part.is_symlink() for part in (lock, *lock.parents)):
+                    return False
+                current = lock.lstat()
+                if (current.st_dev, current.st_ino, current.st_mode, current.st_nlink) != (
+                    identity.st_dev,
+                    identity.st_ino,
+                    identity.st_mode,
+                    links,
+                ):
+                    return False
+                with lock.open("rb") as source:
+                    return source.read(len(marker) + 1) == marker
+            except (OSError, AutomationError):
+                return False
+
+        descriptor = None
         try:
-            current = lock.lstat()
-        except FileNotFoundError as exc:
-            raise AutomationError("lost_distill_index_lock") from exc
-        if (current.st_dev, current.st_ino) != (identity.st_dev, identity.st_ino):
-            raise AutomationError("lost_distill_index_lock")
-        _distill_safe(original)
-        os.replace(lock, original)
-    finally:
-        if lock.exists():
-            current = lock.lstat()
-            if (current.st_dev, current.st_ino) == (identity.st_dev, identity.st_ino):
-                lock.unlink()
+            try:
+                if os.name == "nt":
+                    # Windows rename refuses an existing destination. No link
+                    # privilege or hard-link-capable volume is required there.
+                    os.rename(reservation, lock)
+                else:
+                    # Link publishes complete bytes exclusively and pins the
+                    # inode until cleanup, including after the writer closes.
+                    os.link(reservation, lock, follow_symlinks=False)
+            except FileExistsError as exc:
+                raise AutomationError("distill_index_busy", "another Git writer owns index.lock") from exc
+            descriptor = os.open(lock, os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            observed = os.fstat(descriptor)
+            if (observed.st_dev, observed.st_ino) != (identity.st_dev, identity.st_ino) or not owns_lock():
+                raise AutomationError("lost_distill_index_lock")
+            with os.fdopen(descriptor, "wb"):
+                descriptor = None  # The stream now owns the descriptor.
+                index = Path(temporary) / "index"
+                source = _distill_index_signature(original)
+                shutil.copyfile(original, index)
+                before = _distill_entries(repository, git, original)
+                prepared = {"index": index, "source": source, "publish": False}
+                yield prepared
+                if not prepared["publish"]:
+                    return
+                after = _distill_entries(repository, git, index)
+                if {p: e for p, e in before.items() if p not in paths} != {
+                    p: e for p, e in after.items() if p not in paths
+                }:
+                    raise AutomationError("stale_distill_staging", "finalization changed unrelated entries")
+                _distill_safe(index)
+                index.chmod(0o600)
+                with index.open("r+b") as candidate:
+                    os.fsync(candidate.fileno())
+                # Keep the native writer-close boundary before publication.
+            if not owns_lock():
+                raise AutomationError("lost_distill_index_lock")
+            _distill_safe(original)
+            os.replace(index, original)
+        finally:
+            try:
+                if descriptor is not None:
+                    os.close(descriptor)
+            finally:
+                if owns_lock():
+                    lock.unlink()
 
 
 def _distill_commit(

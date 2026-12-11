@@ -198,6 +198,34 @@ def test_server_request_body_has_absolute_deadline(monkeypatch: pytest.MonkeyPat
     assert handler.connection.timeouts == [10.0, 4.0]
 
 
+def test_server_deadline_during_response_closes_native_socket(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Force the deadline between headers and body without a scheduling race."""
+    connection, peer = socket.socketpair()
+    with connection, peer, connection.makefile("wb", buffering=0) as writer:
+        peer.settimeout(2)
+        handler = object.__new__(ReviewHandler)
+        handler.connection = connection
+        handler.wfile = writer
+        handler.request_version = "HTTP/1.1"
+        handler.command = "GET"
+        handler.requestline = "GET / HTTP/1.1"
+        send_headers = handler.end_headers
+
+        def expire_after_headers() -> None:
+            send_headers()
+            handler._expire_request()
+
+        monkeypatch.setattr(handler, "end_headers", expire_after_headers)
+        handler._send(200, b"body")
+        response = bytearray()
+        while chunk := peer.recv(4096):
+            response.extend(chunk)
+        headers, body = bytes(response).split(b"\r\n\r\n", 1)
+        assert b" 200 " in headers.split(b"\r\n", 1)[0]
+        assert b"content-length: 4" in headers.lower()
+        assert body == b"", "The request deadline must stop body transmission"
+
+
 def test_server_deadline_covers_incomplete_request_headers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(server_module, "REQUEST_READ_TIMEOUT", 0.15)
     root = make_profile(tmp_path)

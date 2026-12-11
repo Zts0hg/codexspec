@@ -10,6 +10,10 @@ on:
       - 'templates/**'
       - 'publish.sh'
       - 'internal/release.py'
+      - 'internal/ci_policy.py'
+      - 'internal/references/ci.md'
+      - 'uv.lock'
+      - '.pre-commit-config.yaml'
       - 'internal/maintainer_doc_skills.py'
       - 'internal/references/release.md'
       - '.claude-plugin/marketplace.json'
@@ -30,6 +34,10 @@ on:
       - 'templates/**'
       - 'publish.sh'
       - 'internal/release.py'
+      - 'internal/ci_policy.py'
+      - 'internal/references/ci.md'
+      - 'uv.lock'
+      - '.pre-commit-config.yaml'
       - 'internal/maintainer_doc_skills.py'
       - 'internal/references/release.md'
       - '.claude-plugin/marketplace.json'
@@ -42,8 +50,96 @@ on:
       - 'pyproject.toml'
       - '.github/workflows/ci.yml'
 
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  assess:
+    name: Assess verification inputs
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.policy.outputs.mode }}
+      marketplace_changed: ${{ steps.policy.outputs.marketplace_changed }}
+      tag_commit: ${{ steps.policy.outputs.tag_commit }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Assess committed source and trusted release evidence
+        id: policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: python internal/ci_policy.py assess --base "$BASE" --head "$HEAD" --repository "$REPOSITORY" --output ci-decision.json
+      - name: Upload selection evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-decision
+          path: ci-decision.json
+          if-no-files-found: error
+
+  reference:
+    name: Verify marketplace reference
+    runs-on: ubuntu-latest
+    needs: [assess]
+    if: needs.assess.outputs.marketplace_changed == 'true'
+    outputs:
+      tag_commit: ${{ steps.reference.outputs.tag_commit }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify tag and exposed resources
+        id: reference
+        env:
+          HEAD: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: python internal/ci_policy.py reference --head "$HEAD" --repository "$REPOSITORY"
+
+  marketplace:
+    name: Marketplace contracts
+    runs-on: ubuntu-latest
+    needs: [assess, reference]
+    if: needs.assess.outputs.mode == 'marketplace'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Verify applicable metadata hooks
+        run: uv run --locked --extra dev pre-commit run --files .claude-plugin/marketplace.json --show-diff-on-failure
+      - name: Verify reference and distribution contracts
+        run: |
+          uv run --locked --extra dev python internal/command_template_fragments.py --check-distribution
+          uv run --locked --extra dev python -m pytest tests/test_ci_policy.py tests/test_plugin_commit_guidance.py tests/test_package_contents.py -q
+
   lint:
+    needs: [assess]
+    if: needs.assess.outputs.mode == 'full'
     name: Lint (Pre-commit)
     runs-on: ubuntu-latest
     steps:
@@ -70,6 +166,8 @@ jobs:
         run: pre-commit run --all-files --show-diff-on-failure
 
   test:
+    needs: [assess]
+    if: needs.assess.outputs.mode == 'full'
     name: Test (Python ${{ matrix.python-version }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     # Collect every platform's result even when lint or its early-exit pytest fails.
@@ -121,7 +219,18 @@ jobs:
           if-no-files-found: error
 
       - name: Run tests with coverage
-        run: pytest --cov=codexspec --cov-report=xml --cov-report=term-missing
+        run: pytest -n 2 --cov=codexspec --cov-report=xml --cov-report=json --cov-report=term-missing --durations=40 --junitxml=test-results/full.xml
+
+      - name: Upload full test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-${{ matrix.os }}-python-${{ matrix.python-version }}
+          path: |
+            test-results/full.xml
+            coverage.xml
+            coverage.json
+          if-no-files-found: error
 
       - name: Upload coverage to Codecov
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
@@ -134,7 +243,8 @@ jobs:
   build:
     name: Build Package
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    needs: [assess, lint, test]
+    if: needs.assess.outputs.mode == 'full'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -164,3 +274,20 @@ jobs:
 
       - name: Check package
         run: twine check dist/*
+
+  gate:
+    name: Verification complete
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [assess, reference, lint, test, build, marketplace]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Require every applicable check
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python internal/ci_policy.py gate
