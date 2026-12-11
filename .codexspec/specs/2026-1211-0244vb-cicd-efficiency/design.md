@@ -80,6 +80,19 @@ invalid requested ref. Changes in any relevant environment/dependency declaratio
 or unknown scope select full. Policy-test release fixtures derive the synthetic tag version from the copied
 package under test, independently of the still-published marketplace pointer.
 The version-preparation case exercises that deliberate release-order mismatch.
+Source identity crosses every independent job boundary: assessment exports the
+immutable tag commit covered by the proof, and reference exports the commit it
+actually validated after its own checkout. Before accepting narrow omission, the
+aggregate requires canonical object IDs and exact equality. Missing, malformed
+or changed identities block success. Full mode retains its complete obligations;
+its reference validation cannot be replaced by successful current-source tests.
+
+Validate tagged CLI and helper Python by compilation only, with inherited compiler
+flags disabled. AST parsing/equal bytes alone are insufficient format proof.
+Retain the separate version-declaration, byte-equality, hook and resource graph
+checks. No tag-owned program or import is executed, and compilation does not
+claim arbitrary runtime behavior or safety.
+
 This closed, typed pointer-update proof is the only
 cross-commit runtime-result reuse introduced by this feature.
 
@@ -91,7 +104,7 @@ cross-commit runtime-result reuse introduced by this feature.
   Marketplace mode runs JSON/applicable pre-commit checks and focused reference,
   plugin/packaging-contract checks backed by C2's full released-source proof.
 - **Interface**: fixed mode outputs feed job conditions. The final gate evaluates
-  selection and every expected job result for that mode; failure/cancellation or
+  selection, every expected job result and the narrow source handoff for that mode; failure/cancellation or
   unexpected skips prevent success. Unknown/failed assessment cannot yield a
   successful empty workflow.
 - **Covers**: REQ-002, REQ-003, REQ-004, REQ-005, REQ-007, REQ-008, REQ-009,

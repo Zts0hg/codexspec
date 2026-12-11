@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "current_head": "bcaa616cfe4e0da7f7564d9f549a1400aabf8a29",
-  "current_status": "failed_predecessor_current_worktree_unverified",
+  "current_head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+  "current_status": "worktree_reference_repair_pending_full_gates",
   "completed_runs": [
     {
       "baseline_run": 48646461313,
@@ -4233,15 +4233,2049 @@
         "commit_api_sha256": "88e7b9824ad061b76baa5119a98af9b0e8b9c2712a338f06e16f6cd9b85d58a4"
       },
       "blind_rerun": false
+    },
+    {
+      "baseline_run": 48646461313,
+      "current_run": 48703437857,
+      "head_sha": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "run_attempt": 1,
+      "rows": [
+        {
+          "name": "tests-windows-latest-python-3.12",
+          "artifact_id": 16484081804,
+          "job_id": 149708551860,
+          "unique_cases": 3124,
+          "outcomes": {
+            "skipped": 227,
+            "passed": 2897
+          },
+          "junit_sha256": "1f3d74e065dbf3547f51a379a489acc2b32293b66c50348e5092b0982cdbebd4",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "source_coverage_comparison": {
+            "baseline_source_ref": "1a8b2177743fcfc7c374443e247c5aaca6fdcdad",
+            "current_source_ref": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+            "unchanged_baseline_product_lines_missing": {},
+            "changed_contract_regions": [
+              {
+                "path": "src/codexspec/commit_runtime.py",
+                "contract": "_distill_locked_index",
+                "baseline_region": [
+                  763,
+                  810
+                ],
+                "current_region": [
+                  763,
+                  846
+                ],
+                "baseline_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  773,
+                  774,
+                  775,
+                  776,
+                  780,
+                  781,
+                  782,
+                  783,
+                  784,
+                  785,
+                  786,
+                  787,
+                  788,
+                  789,
+                  793,
+                  794,
+                  795,
+                  797,
+                  798,
+                  799,
+                  802,
+                  803,
+                  804,
+                  805,
+                  807,
+                  808,
+                  809,
+                  810
+                ],
+                "current_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  774,
+                  775,
+                  776,
+                  777,
+                  778,
+                  779,
+                  780,
+                  782,
+                  783,
+                  784,
+                  786,
+                  787,
+                  793,
+                  794,
+                  795,
+                  796,
+                  797,
+                  799,
+                  800,
+                  801,
+                  802,
+                  805,
+                  810,
+                  811,
+                  812,
+                  813,
+                  814,
+                  815,
+                  816,
+                  817,
+                  818,
+                  819,
+                  820,
+                  821,
+                  822,
+                  823,
+                  824,
+                  825,
+                  826,
+                  827,
+                  831,
+                  832,
+                  833,
+                  834,
+                  836,
+                  837,
+                  838,
+                  839,
+                  841,
+                  842,
+                  843,
+                  845,
+                  846
+                ],
+                "current_unexecuted_statement_lines_in_replaced_contract": [
+                  785,
+                  809,
+                  830
+                ],
+                "verification_basis": "Original real-Git caller-index/foreign-lock/recovery assertions retained; new recycled-identity and vanished-reservation controls execute without skips. Native Linux forced-reuse trials also preserve text, empty and valid-index foreign payloads."
+              }
+            ],
+            "product_source_hashes": {
+              "src/codexspec/__init__.py": {
+                "baseline_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca",
+                "current_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca"
+              },
+              "src/codexspec/automation.py": {
+                "baseline_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215",
+                "current_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215"
+              },
+              "src/codexspec/blueprint.py": {
+                "baseline_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21",
+                "current_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21"
+              },
+              "src/codexspec/commands/__init__.py": {
+                "baseline_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a",
+                "current_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a"
+              },
+              "src/codexspec/commands/installer.py": {
+                "baseline_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e",
+                "current_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e"
+              },
+              "src/codexspec/commit_guidance.py": {
+                "baseline_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4",
+                "current_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4"
+              },
+              "src/codexspec/commit_runtime.py": {
+                "baseline_sha256": "e10a985db82a172ee26230591ae41b8cd1c94e3ff8c01eedbfea82822ba1e207",
+                "current_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297"
+              },
+              "src/codexspec/distill_review/__init__.py": {
+                "baseline_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26",
+                "current_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26"
+              },
+              "src/codexspec/distill_review/domain.py": {
+                "baseline_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7",
+                "current_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7"
+              },
+              "src/codexspec/distill_review/lease.py": {
+                "baseline_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc",
+                "current_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc"
+              },
+              "src/codexspec/distill_review/models.py": {
+                "baseline_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89",
+                "current_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89"
+              },
+              "src/codexspec/distill_review/records.py": {
+                "baseline_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1",
+                "current_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1"
+              },
+              "src/codexspec/distill_review/server.py": {
+                "baseline_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0",
+                "current_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0"
+              },
+              "src/codexspec/distill_review/session.py": {
+                "baseline_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030",
+                "current_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030"
+              },
+              "src/codexspec/distill_review/terminal.py": {
+                "baseline_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf",
+                "current_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf"
+              },
+              "src/codexspec/distill_review/transaction.py": {
+                "baseline_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01",
+                "current_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01"
+              },
+              "src/codexspec/i18n.py": {
+                "baseline_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0",
+                "current_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0"
+              },
+              "src/codexspec/installations/__init__.py": {
+                "baseline_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc",
+                "current_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc"
+              },
+              "src/codexspec/installations/cli.py": {
+                "baseline_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86",
+                "current_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86"
+              },
+              "src/codexspec/installations/discovery.py": {
+                "baseline_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2",
+                "current_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2"
+              },
+              "src/codexspec/installations/metadata.py": {
+                "baseline_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12",
+                "current_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12"
+              },
+              "src/codexspec/installations/release.py": {
+                "baseline_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f",
+                "current_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f"
+              },
+              "src/codexspec/installations/render.py": {
+                "baseline_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4",
+                "current_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4"
+              },
+              "src/codexspec/installations/retirement.py": {
+                "baseline_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8",
+                "current_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8"
+              },
+              "src/codexspec/installations/upgrade.py": {
+                "baseline_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca",
+                "current_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca"
+              },
+              "src/codexspec/installations/worker.py": {
+                "baseline_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c",
+                "current_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c"
+              },
+              "src/codexspec/integrations/__init__.py": {
+                "baseline_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449",
+                "current_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449"
+              },
+              "src/codexspec/integrations/base.py": {
+                "baseline_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa",
+                "current_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa"
+              },
+              "src/codexspec/integrations/claude.py": {
+                "baseline_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e",
+                "current_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e"
+              },
+              "src/codexspec/integrations/codex.py": {
+                "baseline_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf",
+                "current_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf"
+              },
+              "src/codexspec/merge_commits.py": {
+                "baseline_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0",
+                "current_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0"
+              },
+              "src/codexspec/profile.py": {
+                "baseline_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce",
+                "current_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce"
+              },
+              "src/codexspec/review_maintenance.py": {
+                "baseline_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890",
+                "current_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890"
+              },
+              "src/codexspec/review_standards.py": {
+                "baseline_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d",
+                "current_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d"
+              },
+              "src/codexspec/specs_context.py": {
+                "baseline_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4",
+                "current_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4"
+              },
+              "src/codexspec/staged_commits.py": {
+                "baseline_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d",
+                "current_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d"
+              },
+              "src/codexspec/translator.py": {
+                "baseline_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee",
+                "current_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee"
+              },
+              "src/codexspec/worktrees.py": {
+                "baseline_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989",
+                "current_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989"
+              }
+            },
+            "comparison_method": "Exact unchanged source lines are mapped before/after the explicitly replaced ownership function. Changed contract statements are reported separately and verified by preserved and added behavioral controls; line numbers across edited source are not compared as if unchanged."
+          },
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5712,
+            "num_statements": 6820,
+            "percent_covered": 83.75366568914956,
+            "percent_covered_display": "84",
+            "missing_lines": 1108,
+            "excluded_lines": 40,
+            "percent_statements_covered": 83.75366568914956,
+            "percent_statements_covered_display": "84"
+          }
+        },
+        {
+          "name": "tests-ubuntu-latest-python-3.11",
+          "artifact_id": 16483260635,
+          "job_id": 149708551873,
+          "unique_cases": 3124,
+          "outcomes": {
+            "skipped": 85,
+            "passed": 3039
+          },
+          "junit_sha256": "3cb73fa6889602e63940eb4e9ae889f4bdc50c0e9988865739f70f966acbdb85",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "source_coverage_comparison": {
+            "baseline_source_ref": "1a8b2177743fcfc7c374443e247c5aaca6fdcdad",
+            "current_source_ref": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+            "unchanged_baseline_product_lines_missing": {},
+            "changed_contract_regions": [
+              {
+                "path": "src/codexspec/commit_runtime.py",
+                "contract": "_distill_locked_index",
+                "baseline_region": [
+                  763,
+                  810
+                ],
+                "current_region": [
+                  763,
+                  846
+                ],
+                "baseline_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  773,
+                  774,
+                  775,
+                  776,
+                  780,
+                  781,
+                  782,
+                  783,
+                  784,
+                  785,
+                  786,
+                  787,
+                  788,
+                  789,
+                  793,
+                  794,
+                  795,
+                  797,
+                  798,
+                  799,
+                  802,
+                  803,
+                  804,
+                  805,
+                  807,
+                  808,
+                  809,
+                  810
+                ],
+                "current_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  774,
+                  775,
+                  776,
+                  777,
+                  778,
+                  779,
+                  780,
+                  782,
+                  783,
+                  784,
+                  786,
+                  787,
+                  793,
+                  794,
+                  795,
+                  796,
+                  797,
+                  799,
+                  800,
+                  801,
+                  802,
+                  809,
+                  810,
+                  811,
+                  812,
+                  813,
+                  814,
+                  815,
+                  816,
+                  817,
+                  818,
+                  819,
+                  820,
+                  821,
+                  822,
+                  823,
+                  824,
+                  825,
+                  826,
+                  827,
+                  831,
+                  832,
+                  833,
+                  834,
+                  836,
+                  837,
+                  838,
+                  839,
+                  841,
+                  842,
+                  843,
+                  845,
+                  846
+                ],
+                "current_unexecuted_statement_lines_in_replaced_contract": [
+                  785,
+                  805,
+                  830
+                ],
+                "verification_basis": "Original real-Git caller-index/foreign-lock/recovery assertions retained; new recycled-identity and vanished-reservation controls execute without skips. Native Linux forced-reuse trials also preserve text, empty and valid-index foreign payloads."
+              }
+            ],
+            "product_source_hashes": {
+              "src/codexspec/__init__.py": {
+                "baseline_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca",
+                "current_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca"
+              },
+              "src/codexspec/automation.py": {
+                "baseline_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215",
+                "current_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215"
+              },
+              "src/codexspec/blueprint.py": {
+                "baseline_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21",
+                "current_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21"
+              },
+              "src/codexspec/commands/__init__.py": {
+                "baseline_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a",
+                "current_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a"
+              },
+              "src/codexspec/commands/installer.py": {
+                "baseline_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e",
+                "current_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e"
+              },
+              "src/codexspec/commit_guidance.py": {
+                "baseline_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4",
+                "current_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4"
+              },
+              "src/codexspec/commit_runtime.py": {
+                "baseline_sha256": "e10a985db82a172ee26230591ae41b8cd1c94e3ff8c01eedbfea82822ba1e207",
+                "current_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297"
+              },
+              "src/codexspec/distill_review/__init__.py": {
+                "baseline_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26",
+                "current_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26"
+              },
+              "src/codexspec/distill_review/domain.py": {
+                "baseline_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7",
+                "current_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7"
+              },
+              "src/codexspec/distill_review/lease.py": {
+                "baseline_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc",
+                "current_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc"
+              },
+              "src/codexspec/distill_review/models.py": {
+                "baseline_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89",
+                "current_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89"
+              },
+              "src/codexspec/distill_review/records.py": {
+                "baseline_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1",
+                "current_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1"
+              },
+              "src/codexspec/distill_review/server.py": {
+                "baseline_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0",
+                "current_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0"
+              },
+              "src/codexspec/distill_review/session.py": {
+                "baseline_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030",
+                "current_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030"
+              },
+              "src/codexspec/distill_review/terminal.py": {
+                "baseline_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf",
+                "current_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf"
+              },
+              "src/codexspec/distill_review/transaction.py": {
+                "baseline_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01",
+                "current_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01"
+              },
+              "src/codexspec/i18n.py": {
+                "baseline_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0",
+                "current_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0"
+              },
+              "src/codexspec/installations/__init__.py": {
+                "baseline_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc",
+                "current_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc"
+              },
+              "src/codexspec/installations/cli.py": {
+                "baseline_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86",
+                "current_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86"
+              },
+              "src/codexspec/installations/discovery.py": {
+                "baseline_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2",
+                "current_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2"
+              },
+              "src/codexspec/installations/metadata.py": {
+                "baseline_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12",
+                "current_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12"
+              },
+              "src/codexspec/installations/release.py": {
+                "baseline_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f",
+                "current_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f"
+              },
+              "src/codexspec/installations/render.py": {
+                "baseline_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4",
+                "current_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4"
+              },
+              "src/codexspec/installations/retirement.py": {
+                "baseline_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8",
+                "current_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8"
+              },
+              "src/codexspec/installations/upgrade.py": {
+                "baseline_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca",
+                "current_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca"
+              },
+              "src/codexspec/installations/worker.py": {
+                "baseline_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c",
+                "current_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c"
+              },
+              "src/codexspec/integrations/__init__.py": {
+                "baseline_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449",
+                "current_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449"
+              },
+              "src/codexspec/integrations/base.py": {
+                "baseline_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa",
+                "current_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa"
+              },
+              "src/codexspec/integrations/claude.py": {
+                "baseline_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e",
+                "current_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e"
+              },
+              "src/codexspec/integrations/codex.py": {
+                "baseline_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf",
+                "current_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf"
+              },
+              "src/codexspec/merge_commits.py": {
+                "baseline_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0",
+                "current_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0"
+              },
+              "src/codexspec/profile.py": {
+                "baseline_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce",
+                "current_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce"
+              },
+              "src/codexspec/review_maintenance.py": {
+                "baseline_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890",
+                "current_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890"
+              },
+              "src/codexspec/review_standards.py": {
+                "baseline_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d",
+                "current_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d"
+              },
+              "src/codexspec/specs_context.py": {
+                "baseline_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4",
+                "current_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4"
+              },
+              "src/codexspec/staged_commits.py": {
+                "baseline_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d",
+                "current_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d"
+              },
+              "src/codexspec/translator.py": {
+                "baseline_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee",
+                "current_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee"
+              },
+              "src/codexspec/worktrees.py": {
+                "baseline_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989",
+                "current_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989"
+              }
+            },
+            "comparison_method": "Exact unchanged source lines are mapped before/after the explicitly replaced ownership function. Changed contract statements are reported separately and verified by preserved and added behavioral controls; line numbers across edited source are not compared as if unchanged."
+          },
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5854,
+            "num_statements": 6820,
+            "percent_covered": 85.8357771260997,
+            "percent_covered_display": "86",
+            "missing_lines": 966,
+            "excluded_lines": 40,
+            "percent_statements_covered": 85.8357771260997,
+            "percent_statements_covered_display": "86"
+          }
+        },
+        {
+          "name": "windows-native-python-3.11",
+          "artifact_id": 16483206119,
+          "job_id": 149708551870,
+          "unique_cases": 3,
+          "outcomes": {
+            "passed": 3
+          },
+          "junit_sha256": "920d11cb023b74effecf26a03a44f0693f8925b5b66f9f97062c5e31e01771bd"
+        },
+        {
+          "name": "tests-macos-latest-python-3.12",
+          "artifact_id": 16482918810,
+          "job_id": 149708551972,
+          "unique_cases": 3124,
+          "outcomes": {
+            "skipped": 55,
+            "passed": 3069
+          },
+          "junit_sha256": "17747db3ae3c659173c6af3f89f7dca9982e26f097ac4f06ebcb7bac31bb0607",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "source_coverage_comparison": {
+            "baseline_source_ref": "1a8b2177743fcfc7c374443e247c5aaca6fdcdad",
+            "current_source_ref": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+            "unchanged_baseline_product_lines_missing": {},
+            "changed_contract_regions": [
+              {
+                "path": "src/codexspec/commit_runtime.py",
+                "contract": "_distill_locked_index",
+                "baseline_region": [
+                  763,
+                  810
+                ],
+                "current_region": [
+                  763,
+                  846
+                ],
+                "baseline_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  773,
+                  774,
+                  775,
+                  776,
+                  780,
+                  781,
+                  782,
+                  783,
+                  784,
+                  785,
+                  786,
+                  787,
+                  788,
+                  789,
+                  793,
+                  794,
+                  795,
+                  797,
+                  798,
+                  799,
+                  802,
+                  803,
+                  804,
+                  805,
+                  807,
+                  808,
+                  809,
+                  810
+                ],
+                "current_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  774,
+                  775,
+                  776,
+                  777,
+                  778,
+                  779,
+                  780,
+                  782,
+                  783,
+                  784,
+                  786,
+                  787,
+                  793,
+                  794,
+                  795,
+                  796,
+                  797,
+                  799,
+                  800,
+                  801,
+                  802,
+                  809,
+                  810,
+                  811,
+                  812,
+                  813,
+                  814,
+                  815,
+                  816,
+                  817,
+                  818,
+                  819,
+                  820,
+                  821,
+                  822,
+                  823,
+                  824,
+                  825,
+                  826,
+                  827,
+                  831,
+                  832,
+                  833,
+                  834,
+                  836,
+                  837,
+                  838,
+                  839,
+                  841,
+                  842,
+                  843,
+                  845,
+                  846
+                ],
+                "current_unexecuted_statement_lines_in_replaced_contract": [
+                  785,
+                  805,
+                  830
+                ],
+                "verification_basis": "Original real-Git caller-index/foreign-lock/recovery assertions retained; new recycled-identity and vanished-reservation controls execute without skips. Native Linux forced-reuse trials also preserve text, empty and valid-index foreign payloads."
+              }
+            ],
+            "product_source_hashes": {
+              "src/codexspec/__init__.py": {
+                "baseline_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca",
+                "current_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca"
+              },
+              "src/codexspec/automation.py": {
+                "baseline_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215",
+                "current_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215"
+              },
+              "src/codexspec/blueprint.py": {
+                "baseline_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21",
+                "current_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21"
+              },
+              "src/codexspec/commands/__init__.py": {
+                "baseline_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a",
+                "current_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a"
+              },
+              "src/codexspec/commands/installer.py": {
+                "baseline_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e",
+                "current_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e"
+              },
+              "src/codexspec/commit_guidance.py": {
+                "baseline_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4",
+                "current_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4"
+              },
+              "src/codexspec/commit_runtime.py": {
+                "baseline_sha256": "e10a985db82a172ee26230591ae41b8cd1c94e3ff8c01eedbfea82822ba1e207",
+                "current_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297"
+              },
+              "src/codexspec/distill_review/__init__.py": {
+                "baseline_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26",
+                "current_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26"
+              },
+              "src/codexspec/distill_review/domain.py": {
+                "baseline_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7",
+                "current_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7"
+              },
+              "src/codexspec/distill_review/lease.py": {
+                "baseline_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc",
+                "current_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc"
+              },
+              "src/codexspec/distill_review/models.py": {
+                "baseline_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89",
+                "current_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89"
+              },
+              "src/codexspec/distill_review/records.py": {
+                "baseline_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1",
+                "current_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1"
+              },
+              "src/codexspec/distill_review/server.py": {
+                "baseline_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0",
+                "current_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0"
+              },
+              "src/codexspec/distill_review/session.py": {
+                "baseline_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030",
+                "current_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030"
+              },
+              "src/codexspec/distill_review/terminal.py": {
+                "baseline_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf",
+                "current_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf"
+              },
+              "src/codexspec/distill_review/transaction.py": {
+                "baseline_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01",
+                "current_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01"
+              },
+              "src/codexspec/i18n.py": {
+                "baseline_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0",
+                "current_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0"
+              },
+              "src/codexspec/installations/__init__.py": {
+                "baseline_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc",
+                "current_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc"
+              },
+              "src/codexspec/installations/cli.py": {
+                "baseline_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86",
+                "current_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86"
+              },
+              "src/codexspec/installations/discovery.py": {
+                "baseline_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2",
+                "current_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2"
+              },
+              "src/codexspec/installations/metadata.py": {
+                "baseline_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12",
+                "current_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12"
+              },
+              "src/codexspec/installations/release.py": {
+                "baseline_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f",
+                "current_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f"
+              },
+              "src/codexspec/installations/render.py": {
+                "baseline_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4",
+                "current_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4"
+              },
+              "src/codexspec/installations/retirement.py": {
+                "baseline_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8",
+                "current_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8"
+              },
+              "src/codexspec/installations/upgrade.py": {
+                "baseline_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca",
+                "current_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca"
+              },
+              "src/codexspec/installations/worker.py": {
+                "baseline_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c",
+                "current_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c"
+              },
+              "src/codexspec/integrations/__init__.py": {
+                "baseline_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449",
+                "current_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449"
+              },
+              "src/codexspec/integrations/base.py": {
+                "baseline_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa",
+                "current_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa"
+              },
+              "src/codexspec/integrations/claude.py": {
+                "baseline_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e",
+                "current_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e"
+              },
+              "src/codexspec/integrations/codex.py": {
+                "baseline_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf",
+                "current_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf"
+              },
+              "src/codexspec/merge_commits.py": {
+                "baseline_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0",
+                "current_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0"
+              },
+              "src/codexspec/profile.py": {
+                "baseline_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce",
+                "current_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce"
+              },
+              "src/codexspec/review_maintenance.py": {
+                "baseline_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890",
+                "current_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890"
+              },
+              "src/codexspec/review_standards.py": {
+                "baseline_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d",
+                "current_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d"
+              },
+              "src/codexspec/specs_context.py": {
+                "baseline_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4",
+                "current_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4"
+              },
+              "src/codexspec/staged_commits.py": {
+                "baseline_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d",
+                "current_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d"
+              },
+              "src/codexspec/translator.py": {
+                "baseline_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee",
+                "current_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee"
+              },
+              "src/codexspec/worktrees.py": {
+                "baseline_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989",
+                "current_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989"
+              }
+            },
+            "comparison_method": "Exact unchanged source lines are mapped before/after the explicitly replaced ownership function. Changed contract statements are reported separately and verified by preserved and added behavioral controls; line numbers across edited source are not compared as if unchanged."
+          },
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5855,
+            "num_statements": 6820,
+            "percent_covered": 85.85043988269794,
+            "percent_covered_display": "86",
+            "missing_lines": 965,
+            "excluded_lines": 40,
+            "percent_statements_covered": 85.85043988269794,
+            "percent_statements_covered_display": "86"
+          }
+        },
+        {
+          "name": "tests-macos-latest-python-3.11",
+          "artifact_id": 16482891678,
+          "job_id": 149708552024,
+          "unique_cases": 3124,
+          "outcomes": {
+            "skipped": 55,
+            "passed": 3069
+          },
+          "junit_sha256": "ebeb867ff36a338caa034e1d7ba23e522d13df7d64e51f8f5695a311845893b1",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "source_coverage_comparison": {
+            "baseline_source_ref": "1a8b2177743fcfc7c374443e247c5aaca6fdcdad",
+            "current_source_ref": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+            "unchanged_baseline_product_lines_missing": {},
+            "changed_contract_regions": [
+              {
+                "path": "src/codexspec/commit_runtime.py",
+                "contract": "_distill_locked_index",
+                "baseline_region": [
+                  763,
+                  810
+                ],
+                "current_region": [
+                  763,
+                  846
+                ],
+                "baseline_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  773,
+                  774,
+                  775,
+                  776,
+                  780,
+                  781,
+                  782,
+                  783,
+                  784,
+                  785,
+                  786,
+                  787,
+                  788,
+                  789,
+                  793,
+                  794,
+                  795,
+                  797,
+                  798,
+                  799,
+                  802,
+                  803,
+                  804,
+                  805,
+                  807,
+                  808,
+                  809,
+                  810
+                ],
+                "current_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  774,
+                  775,
+                  776,
+                  777,
+                  778,
+                  779,
+                  780,
+                  782,
+                  783,
+                  784,
+                  786,
+                  787,
+                  793,
+                  794,
+                  795,
+                  796,
+                  797,
+                  799,
+                  800,
+                  801,
+                  802,
+                  809,
+                  810,
+                  811,
+                  812,
+                  813,
+                  814,
+                  815,
+                  816,
+                  817,
+                  818,
+                  819,
+                  820,
+                  821,
+                  822,
+                  823,
+                  824,
+                  825,
+                  826,
+                  827,
+                  831,
+                  832,
+                  833,
+                  834,
+                  836,
+                  837,
+                  838,
+                  839,
+                  841,
+                  842,
+                  843,
+                  845,
+                  846
+                ],
+                "current_unexecuted_statement_lines_in_replaced_contract": [
+                  785,
+                  805,
+                  830
+                ],
+                "verification_basis": "Original real-Git caller-index/foreign-lock/recovery assertions retained; new recycled-identity and vanished-reservation controls execute without skips. Native Linux forced-reuse trials also preserve text, empty and valid-index foreign payloads."
+              }
+            ],
+            "product_source_hashes": {
+              "src/codexspec/__init__.py": {
+                "baseline_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca",
+                "current_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca"
+              },
+              "src/codexspec/automation.py": {
+                "baseline_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215",
+                "current_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215"
+              },
+              "src/codexspec/blueprint.py": {
+                "baseline_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21",
+                "current_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21"
+              },
+              "src/codexspec/commands/__init__.py": {
+                "baseline_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a",
+                "current_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a"
+              },
+              "src/codexspec/commands/installer.py": {
+                "baseline_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e",
+                "current_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e"
+              },
+              "src/codexspec/commit_guidance.py": {
+                "baseline_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4",
+                "current_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4"
+              },
+              "src/codexspec/commit_runtime.py": {
+                "baseline_sha256": "e10a985db82a172ee26230591ae41b8cd1c94e3ff8c01eedbfea82822ba1e207",
+                "current_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297"
+              },
+              "src/codexspec/distill_review/__init__.py": {
+                "baseline_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26",
+                "current_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26"
+              },
+              "src/codexspec/distill_review/domain.py": {
+                "baseline_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7",
+                "current_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7"
+              },
+              "src/codexspec/distill_review/lease.py": {
+                "baseline_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc",
+                "current_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc"
+              },
+              "src/codexspec/distill_review/models.py": {
+                "baseline_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89",
+                "current_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89"
+              },
+              "src/codexspec/distill_review/records.py": {
+                "baseline_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1",
+                "current_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1"
+              },
+              "src/codexspec/distill_review/server.py": {
+                "baseline_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0",
+                "current_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0"
+              },
+              "src/codexspec/distill_review/session.py": {
+                "baseline_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030",
+                "current_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030"
+              },
+              "src/codexspec/distill_review/terminal.py": {
+                "baseline_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf",
+                "current_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf"
+              },
+              "src/codexspec/distill_review/transaction.py": {
+                "baseline_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01",
+                "current_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01"
+              },
+              "src/codexspec/i18n.py": {
+                "baseline_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0",
+                "current_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0"
+              },
+              "src/codexspec/installations/__init__.py": {
+                "baseline_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc",
+                "current_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc"
+              },
+              "src/codexspec/installations/cli.py": {
+                "baseline_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86",
+                "current_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86"
+              },
+              "src/codexspec/installations/discovery.py": {
+                "baseline_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2",
+                "current_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2"
+              },
+              "src/codexspec/installations/metadata.py": {
+                "baseline_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12",
+                "current_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12"
+              },
+              "src/codexspec/installations/release.py": {
+                "baseline_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f",
+                "current_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f"
+              },
+              "src/codexspec/installations/render.py": {
+                "baseline_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4",
+                "current_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4"
+              },
+              "src/codexspec/installations/retirement.py": {
+                "baseline_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8",
+                "current_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8"
+              },
+              "src/codexspec/installations/upgrade.py": {
+                "baseline_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca",
+                "current_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca"
+              },
+              "src/codexspec/installations/worker.py": {
+                "baseline_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c",
+                "current_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c"
+              },
+              "src/codexspec/integrations/__init__.py": {
+                "baseline_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449",
+                "current_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449"
+              },
+              "src/codexspec/integrations/base.py": {
+                "baseline_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa",
+                "current_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa"
+              },
+              "src/codexspec/integrations/claude.py": {
+                "baseline_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e",
+                "current_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e"
+              },
+              "src/codexspec/integrations/codex.py": {
+                "baseline_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf",
+                "current_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf"
+              },
+              "src/codexspec/merge_commits.py": {
+                "baseline_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0",
+                "current_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0"
+              },
+              "src/codexspec/profile.py": {
+                "baseline_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce",
+                "current_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce"
+              },
+              "src/codexspec/review_maintenance.py": {
+                "baseline_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890",
+                "current_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890"
+              },
+              "src/codexspec/review_standards.py": {
+                "baseline_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d",
+                "current_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d"
+              },
+              "src/codexspec/specs_context.py": {
+                "baseline_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4",
+                "current_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4"
+              },
+              "src/codexspec/staged_commits.py": {
+                "baseline_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d",
+                "current_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d"
+              },
+              "src/codexspec/translator.py": {
+                "baseline_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee",
+                "current_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee"
+              },
+              "src/codexspec/worktrees.py": {
+                "baseline_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989",
+                "current_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989"
+              }
+            },
+            "comparison_method": "Exact unchanged source lines are mapped before/after the explicitly replaced ownership function. Changed contract statements are reported separately and verified by preserved and added behavioral controls; line numbers across edited source are not compared as if unchanged."
+          },
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5855,
+            "num_statements": 6820,
+            "percent_covered": 85.85043988269794,
+            "percent_covered_display": "86",
+            "missing_lines": 965,
+            "excluded_lines": 40,
+            "percent_statements_covered": 85.85043988269794,
+            "percent_statements_covered_display": "86"
+          }
+        },
+        {
+          "name": "tests-ubuntu-latest-python-3.12",
+          "artifact_id": 16482711279,
+          "job_id": 149708551903,
+          "unique_cases": 3124,
+          "outcomes": {
+            "skipped": 85,
+            "passed": 3039
+          },
+          "junit_sha256": "9f04996af4307730f4b3d759048a7e79393b4d67a85093fb9dc827d928ed8f05",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "source_coverage_comparison": {
+            "baseline_source_ref": "1a8b2177743fcfc7c374443e247c5aaca6fdcdad",
+            "current_source_ref": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+            "unchanged_baseline_product_lines_missing": {},
+            "changed_contract_regions": [
+              {
+                "path": "src/codexspec/commit_runtime.py",
+                "contract": "_distill_locked_index",
+                "baseline_region": [
+                  763,
+                  810
+                ],
+                "current_region": [
+                  763,
+                  846
+                ],
+                "baseline_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  773,
+                  774,
+                  775,
+                  776,
+                  780,
+                  781,
+                  782,
+                  783,
+                  784,
+                  785,
+                  786,
+                  787,
+                  788,
+                  789,
+                  793,
+                  794,
+                  795,
+                  797,
+                  798,
+                  799,
+                  802,
+                  803,
+                  804,
+                  805,
+                  807,
+                  808,
+                  809,
+                  810
+                ],
+                "current_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  774,
+                  775,
+                  776,
+                  777,
+                  778,
+                  779,
+                  780,
+                  782,
+                  783,
+                  784,
+                  786,
+                  787,
+                  793,
+                  794,
+                  795,
+                  796,
+                  797,
+                  799,
+                  800,
+                  801,
+                  802,
+                  809,
+                  810,
+                  811,
+                  812,
+                  813,
+                  814,
+                  815,
+                  816,
+                  817,
+                  818,
+                  819,
+                  820,
+                  821,
+                  822,
+                  823,
+                  824,
+                  825,
+                  826,
+                  827,
+                  831,
+                  832,
+                  833,
+                  834,
+                  836,
+                  837,
+                  838,
+                  839,
+                  841,
+                  842,
+                  843,
+                  845,
+                  846
+                ],
+                "current_unexecuted_statement_lines_in_replaced_contract": [
+                  785,
+                  805,
+                  830
+                ],
+                "verification_basis": "Original real-Git caller-index/foreign-lock/recovery assertions retained; new recycled-identity and vanished-reservation controls execute without skips. Native Linux forced-reuse trials also preserve text, empty and valid-index foreign payloads."
+              }
+            ],
+            "product_source_hashes": {
+              "src/codexspec/__init__.py": {
+                "baseline_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca",
+                "current_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca"
+              },
+              "src/codexspec/automation.py": {
+                "baseline_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215",
+                "current_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215"
+              },
+              "src/codexspec/blueprint.py": {
+                "baseline_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21",
+                "current_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21"
+              },
+              "src/codexspec/commands/__init__.py": {
+                "baseline_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a",
+                "current_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a"
+              },
+              "src/codexspec/commands/installer.py": {
+                "baseline_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e",
+                "current_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e"
+              },
+              "src/codexspec/commit_guidance.py": {
+                "baseline_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4",
+                "current_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4"
+              },
+              "src/codexspec/commit_runtime.py": {
+                "baseline_sha256": "e10a985db82a172ee26230591ae41b8cd1c94e3ff8c01eedbfea82822ba1e207",
+                "current_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297"
+              },
+              "src/codexspec/distill_review/__init__.py": {
+                "baseline_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26",
+                "current_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26"
+              },
+              "src/codexspec/distill_review/domain.py": {
+                "baseline_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7",
+                "current_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7"
+              },
+              "src/codexspec/distill_review/lease.py": {
+                "baseline_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc",
+                "current_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc"
+              },
+              "src/codexspec/distill_review/models.py": {
+                "baseline_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89",
+                "current_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89"
+              },
+              "src/codexspec/distill_review/records.py": {
+                "baseline_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1",
+                "current_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1"
+              },
+              "src/codexspec/distill_review/server.py": {
+                "baseline_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0",
+                "current_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0"
+              },
+              "src/codexspec/distill_review/session.py": {
+                "baseline_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030",
+                "current_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030"
+              },
+              "src/codexspec/distill_review/terminal.py": {
+                "baseline_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf",
+                "current_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf"
+              },
+              "src/codexspec/distill_review/transaction.py": {
+                "baseline_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01",
+                "current_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01"
+              },
+              "src/codexspec/i18n.py": {
+                "baseline_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0",
+                "current_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0"
+              },
+              "src/codexspec/installations/__init__.py": {
+                "baseline_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc",
+                "current_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc"
+              },
+              "src/codexspec/installations/cli.py": {
+                "baseline_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86",
+                "current_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86"
+              },
+              "src/codexspec/installations/discovery.py": {
+                "baseline_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2",
+                "current_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2"
+              },
+              "src/codexspec/installations/metadata.py": {
+                "baseline_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12",
+                "current_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12"
+              },
+              "src/codexspec/installations/release.py": {
+                "baseline_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f",
+                "current_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f"
+              },
+              "src/codexspec/installations/render.py": {
+                "baseline_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4",
+                "current_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4"
+              },
+              "src/codexspec/installations/retirement.py": {
+                "baseline_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8",
+                "current_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8"
+              },
+              "src/codexspec/installations/upgrade.py": {
+                "baseline_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca",
+                "current_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca"
+              },
+              "src/codexspec/installations/worker.py": {
+                "baseline_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c",
+                "current_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c"
+              },
+              "src/codexspec/integrations/__init__.py": {
+                "baseline_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449",
+                "current_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449"
+              },
+              "src/codexspec/integrations/base.py": {
+                "baseline_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa",
+                "current_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa"
+              },
+              "src/codexspec/integrations/claude.py": {
+                "baseline_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e",
+                "current_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e"
+              },
+              "src/codexspec/integrations/codex.py": {
+                "baseline_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf",
+                "current_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf"
+              },
+              "src/codexspec/merge_commits.py": {
+                "baseline_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0",
+                "current_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0"
+              },
+              "src/codexspec/profile.py": {
+                "baseline_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce",
+                "current_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce"
+              },
+              "src/codexspec/review_maintenance.py": {
+                "baseline_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890",
+                "current_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890"
+              },
+              "src/codexspec/review_standards.py": {
+                "baseline_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d",
+                "current_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d"
+              },
+              "src/codexspec/specs_context.py": {
+                "baseline_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4",
+                "current_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4"
+              },
+              "src/codexspec/staged_commits.py": {
+                "baseline_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d",
+                "current_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d"
+              },
+              "src/codexspec/translator.py": {
+                "baseline_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee",
+                "current_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee"
+              },
+              "src/codexspec/worktrees.py": {
+                "baseline_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989",
+                "current_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989"
+              }
+            },
+            "comparison_method": "Exact unchanged source lines are mapped before/after the explicitly replaced ownership function. Changed contract statements are reported separately and verified by preserved and added behavioral controls; line numbers across edited source are not compared as if unchanged."
+          },
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5854,
+            "num_statements": 6820,
+            "percent_covered": 85.8357771260997,
+            "percent_covered_display": "86",
+            "missing_lines": 966,
+            "excluded_lines": 40,
+            "percent_statements_covered": 85.8357771260997,
+            "percent_statements_covered_display": "86"
+          }
+        },
+        {
+          "name": "windows-native-python-3.12",
+          "artifact_id": 16482455991,
+          "job_id": 149708551860,
+          "unique_cases": 3,
+          "outcomes": {
+            "passed": 3
+          },
+          "junit_sha256": "7996e7a58a2189c8e15df6ac83d0e1777c77850ed3d9763ca26d07bbdf185f30"
+        },
+        {
+          "name": "tests-windows-latest-python-3.11",
+          "artifact_id": 16482307557,
+          "job_id": 149708551870,
+          "unique_cases": 3124,
+          "outcomes": {
+            "skipped": 227,
+            "passed": 2897
+          },
+          "junit_sha256": "21220edef4d3c68e87f5947699fec1507ee9be28ce443381459428d2610cdaa4",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "source_coverage_comparison": {
+            "baseline_source_ref": "1a8b2177743fcfc7c374443e247c5aaca6fdcdad",
+            "current_source_ref": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+            "unchanged_baseline_product_lines_missing": {},
+            "changed_contract_regions": [
+              {
+                "path": "src/codexspec/commit_runtime.py",
+                "contract": "_distill_locked_index",
+                "baseline_region": [
+                  763,
+                  810
+                ],
+                "current_region": [
+                  763,
+                  846
+                ],
+                "baseline_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  773,
+                  774,
+                  775,
+                  776,
+                  780,
+                  781,
+                  782,
+                  783,
+                  784,
+                  785,
+                  786,
+                  787,
+                  788,
+                  789,
+                  793,
+                  794,
+                  795,
+                  797,
+                  798,
+                  799,
+                  802,
+                  803,
+                  804,
+                  805,
+                  807,
+                  808,
+                  809,
+                  810
+                ],
+                "current_executed_lines_in_replaced_contract": [
+                  763,
+                  764,
+                  766,
+                  767,
+                  768,
+                  769,
+                  770,
+                  771,
+                  772,
+                  774,
+                  775,
+                  776,
+                  777,
+                  778,
+                  779,
+                  780,
+                  782,
+                  783,
+                  784,
+                  786,
+                  787,
+                  793,
+                  794,
+                  795,
+                  796,
+                  797,
+                  799,
+                  800,
+                  801,
+                  802,
+                  805,
+                  810,
+                  811,
+                  812,
+                  813,
+                  814,
+                  815,
+                  816,
+                  817,
+                  818,
+                  819,
+                  820,
+                  821,
+                  822,
+                  823,
+                  824,
+                  825,
+                  826,
+                  827,
+                  831,
+                  832,
+                  833,
+                  834,
+                  836,
+                  837,
+                  838,
+                  839,
+                  841,
+                  842,
+                  843,
+                  845,
+                  846
+                ],
+                "current_unexecuted_statement_lines_in_replaced_contract": [
+                  785,
+                  809,
+                  830
+                ],
+                "verification_basis": "Original real-Git caller-index/foreign-lock/recovery assertions retained; new recycled-identity and vanished-reservation controls execute without skips. Native Linux forced-reuse trials also preserve text, empty and valid-index foreign payloads."
+              }
+            ],
+            "product_source_hashes": {
+              "src/codexspec/__init__.py": {
+                "baseline_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca",
+                "current_sha256": "0692179bc7b9a32a6e16151ffd7e8fa072f044e0c853a9f7e0f5bc8b9c20b3ca"
+              },
+              "src/codexspec/automation.py": {
+                "baseline_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215",
+                "current_sha256": "eac720d88ef0a80a76eaca08651c4ffe211a6acce0c306d6ffa214abc947b215"
+              },
+              "src/codexspec/blueprint.py": {
+                "baseline_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21",
+                "current_sha256": "5d72140fc5c4f72dad6c7bf6d848457c5ce22432ac52c5e6173e8c317e8f6e21"
+              },
+              "src/codexspec/commands/__init__.py": {
+                "baseline_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a",
+                "current_sha256": "90e760599412b79ce68f736946c928fdfa8247e0da173eb245a8ccca435f073a"
+              },
+              "src/codexspec/commands/installer.py": {
+                "baseline_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e",
+                "current_sha256": "5e4570f905ef8b12c236cb4ad5236d94ccf1ba437ce5c8dd894e1c2be78a3d2e"
+              },
+              "src/codexspec/commit_guidance.py": {
+                "baseline_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4",
+                "current_sha256": "e4912bb5644027a37955b4f539be28f5fbc66653ef1f8711eed9848178c29bb4"
+              },
+              "src/codexspec/commit_runtime.py": {
+                "baseline_sha256": "e10a985db82a172ee26230591ae41b8cd1c94e3ff8c01eedbfea82822ba1e207",
+                "current_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297"
+              },
+              "src/codexspec/distill_review/__init__.py": {
+                "baseline_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26",
+                "current_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26"
+              },
+              "src/codexspec/distill_review/domain.py": {
+                "baseline_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7",
+                "current_sha256": "13166092476fa7db00f2840df22158408c7e3bc7bc69d8249b909ebcc2496cf7"
+              },
+              "src/codexspec/distill_review/lease.py": {
+                "baseline_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc",
+                "current_sha256": "55e9a4b6b6ca50a93343a0da8c6275d5c2bfefd7f3c62f9c15540054646986cc"
+              },
+              "src/codexspec/distill_review/models.py": {
+                "baseline_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89",
+                "current_sha256": "ae8892a672aaedd96c642279273136085a8948d6eb0460b788f54ba02dc9cd89"
+              },
+              "src/codexspec/distill_review/records.py": {
+                "baseline_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1",
+                "current_sha256": "9bc8ac15d79ff39e92a80905644513e2b3b73291046789dff024a6f19470aca1"
+              },
+              "src/codexspec/distill_review/server.py": {
+                "baseline_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0",
+                "current_sha256": "2d6287fa3e853fe81e722685bfa354ba37eb46bed45116741ff267525fbfccd0"
+              },
+              "src/codexspec/distill_review/session.py": {
+                "baseline_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030",
+                "current_sha256": "83d6ac45333b0dc90b2ec4d749157abc2b51a5a3745b4a22578139e108b5b030"
+              },
+              "src/codexspec/distill_review/terminal.py": {
+                "baseline_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf",
+                "current_sha256": "75d0d2c43c62754836a6cda154a081d3522752522fe27ee90447138890d3fcbf"
+              },
+              "src/codexspec/distill_review/transaction.py": {
+                "baseline_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01",
+                "current_sha256": "06a276535b5e395f6078a9ba5d91b8e0e835412d5ec09c94963fcb4d12038c01"
+              },
+              "src/codexspec/i18n.py": {
+                "baseline_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0",
+                "current_sha256": "5bc8ea750a641f6599530f12be0a3fc1ed316fb4bdc84111bee42b49aa7f11a0"
+              },
+              "src/codexspec/installations/__init__.py": {
+                "baseline_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc",
+                "current_sha256": "4b54c5233ad3ad0d8b9849ad2317335d8eff75ec0eb512390fc83750402cfacc"
+              },
+              "src/codexspec/installations/cli.py": {
+                "baseline_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86",
+                "current_sha256": "85ad0493bff76c098e3fd80abd69692a94b301da359bf406bef90ce2e62e3a86"
+              },
+              "src/codexspec/installations/discovery.py": {
+                "baseline_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2",
+                "current_sha256": "91268f5af36f45d1a8fbadab86de3a9544bec89650c30cab4e00d08f3a9561e2"
+              },
+              "src/codexspec/installations/metadata.py": {
+                "baseline_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12",
+                "current_sha256": "7e6fc090ed038593430299e17d7b652338f6b43bdf57b883280685dcb3427a12"
+              },
+              "src/codexspec/installations/release.py": {
+                "baseline_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f",
+                "current_sha256": "5bd242b88a3cd8a99aee94bf2e7816bf8206e826d0acf441279d18d7d53ba30f"
+              },
+              "src/codexspec/installations/render.py": {
+                "baseline_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4",
+                "current_sha256": "47757e7623084e5a16bcca024156d2baa335845ceddd29a7048a6183a4643cf4"
+              },
+              "src/codexspec/installations/retirement.py": {
+                "baseline_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8",
+                "current_sha256": "c1569d9c43bafd410eade2e050857c3749ec91ef1123fda0b79425409ac41dd8"
+              },
+              "src/codexspec/installations/upgrade.py": {
+                "baseline_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca",
+                "current_sha256": "cc2374a197687cb403830c7e47a7ff6e4c5d7b4b0ad8eb678b1376a8827a68ca"
+              },
+              "src/codexspec/installations/worker.py": {
+                "baseline_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c",
+                "current_sha256": "16469bfa0e0e2db53f5c2b9efee75de5785f3b6920a6256eaedd42dbc272b02c"
+              },
+              "src/codexspec/integrations/__init__.py": {
+                "baseline_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449",
+                "current_sha256": "ac873fdc95e6391c0febf42b73654cad288c1c6d7c0a9c003cc3e76d291ef449"
+              },
+              "src/codexspec/integrations/base.py": {
+                "baseline_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa",
+                "current_sha256": "ecaa913a7e01a652c1bd92b46d3a74376b5678bd4e24ccaaff651aa37b1655aa"
+              },
+              "src/codexspec/integrations/claude.py": {
+                "baseline_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e",
+                "current_sha256": "49deec16e424367a0374e9674d5a46216b1902b71d0b70e7be12b415713f3f8e"
+              },
+              "src/codexspec/integrations/codex.py": {
+                "baseline_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf",
+                "current_sha256": "f5d78f530c83fe31867bf13f2fd3b831944b2b17f1a424e8fa43203fac2763bf"
+              },
+              "src/codexspec/merge_commits.py": {
+                "baseline_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0",
+                "current_sha256": "3ffa55fac6d837b05232cffff282dc94d6a41b9d4966320bfe46616eabdbfbb0"
+              },
+              "src/codexspec/profile.py": {
+                "baseline_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce",
+                "current_sha256": "2ceacc7381e4cfdc0e84925c3492fbae3a27797a48332ed8700bc64b634345ce"
+              },
+              "src/codexspec/review_maintenance.py": {
+                "baseline_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890",
+                "current_sha256": "5c61dc2b909ac910447cd5978d51d6a8e51f938c5eb0846ac21bf1d4b6ed4890"
+              },
+              "src/codexspec/review_standards.py": {
+                "baseline_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d",
+                "current_sha256": "048e72ab8599cdc4c829c75bb4aa18b0c6f3a29f8d3dd5f35f135a7c8ac3778d"
+              },
+              "src/codexspec/specs_context.py": {
+                "baseline_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4",
+                "current_sha256": "803f92cd6c936871984bc2b1037602581f77b7519374d9c04567cbeab3fb1ac4"
+              },
+              "src/codexspec/staged_commits.py": {
+                "baseline_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d",
+                "current_sha256": "dc1c72f706a308feab88cc51c305420a60942cbcb21ac3c01a0aa9ae42431a5d"
+              },
+              "src/codexspec/translator.py": {
+                "baseline_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee",
+                "current_sha256": "737f68cabffc43297531b7bb87c03dfc268382c808a86f42a3ccb808e7b0deee"
+              },
+              "src/codexspec/worktrees.py": {
+                "baseline_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989",
+                "current_sha256": "739027474c2df97f57a9e8d6ed4cd26830df7cd11c5bf04dca2b60d45a850989"
+              }
+            },
+            "comparison_method": "Exact unchanged source lines are mapped before/after the explicitly replaced ownership function. Changed contract statements are reported separately and verified by preserved and added behavioral controls; line numbers across edited source are not compared as if unchanged."
+          },
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5712,
+            "num_statements": 6820,
+            "percent_covered": 83.75366568914956,
+            "percent_covered_display": "84",
+            "missing_lines": 1108,
+            "excluded_lines": 40,
+            "percent_statements_covered": 83.75366568914956,
+            "percent_statements_covered_display": "84"
+          }
+        }
+      ],
+      "conclusion": "success",
+      "checkout": {
+        "merge_sha": "af87ebc957fb3596bfa0097314e253166db8ba50",
+        "parents": [
+          "e74b0ae4871ff4403f02fc38805321933b960fd1",
+          "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0"
+        ],
+        "tree": "9985166787f6c9777192ba4ab057e2da4edfbd32",
+        "sha_in_actual_checkout_log": true,
+        "checkout_log_sha256": "caec9c143e08ca668064b5830f203e488f21da02ee4ba49920d564701cfafb13",
+        "commit_api_sha256": "9f313357647a894390cc8202eb978d206c41fad08efe6627891c86e5edbf1d33",
+        "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0"
+      },
+      "job_logs": [
+        {
+          "job": "Assess verification inputs",
+          "id": 149708467530,
+          "sha256": "caec9c143e08ca668064b5830f203e488f21da02ee4ba49920d564701cfafb13",
+          "bytes": 23099
+        },
+        {
+          "job": "Lint (Pre-commit)",
+          "id": 149708551780,
+          "sha256": "7aa73188413d8d134cb3dd8e9b2e5d0d155adecd211b5857fa345cfa6c568edb",
+          "bytes": 28071
+        },
+        {
+          "job": "Test (Python 3.12, windows-latest)",
+          "id": 149708551860,
+          "sha256": "11c2731818a29a6b9c6efc109a196c8ceec2bfe71d017a65bd27980f7d355f99",
+          "bytes": 923004
+        },
+        {
+          "job": "Test (Python 3.11, windows-latest)",
+          "id": 149708551870,
+          "sha256": "02e867e55be4c27fa810d095085a6762401bc191f308faf4d565cbbe90320443",
+          "bytes": 923375
+        },
+        {
+          "job": "Test (Python 3.11, ubuntu-latest)",
+          "id": 149708551873,
+          "sha256": "f6556cbc8bd3b598bc7b4623c5e0af13d2fe8818f1d2bb6e8e1811c1da422ae3",
+          "bytes": 940598
+        },
+        {
+          "job": "Test (Python 3.12, ubuntu-latest)",
+          "id": 149708551903,
+          "sha256": "3429a5366fe594560f59d7342219a2c38e6bcdc3fb6a5a8342d1bbe652ce652b",
+          "bytes": 933553
+        },
+        {
+          "job": "Test (Python 3.12, macos-latest)",
+          "id": 149708551972,
+          "sha256": "4f0034e35ae0ce8b213473ed7f8cd93ae91f83342131492e2a6bdd0739754986",
+          "bytes": 932843
+        },
+        {
+          "job": "Test (Python 3.11, macos-latest)",
+          "id": 149708552024,
+          "sha256": "bd79df73ed616e10bb6fdb5b77db379bc9945de209630b412498014b2421e4f5",
+          "bytes": 932610
+        },
+        {
+          "job": "Build Package",
+          "id": 149717381195,
+          "sha256": "cc44afabfcf98d2cddbeb40603e7b773770432e5d7e736a71485e2c1ddee49a5",
+          "bytes": 40335
+        },
+        {
+          "job": "Verification complete",
+          "id": 149717595097,
+          "sha256": "48c462d343a01a0edef2d7bb801e43b7c61755a0c7d6736cb1e90291b70118e0",
+          "bytes": 13535
+        }
+      ],
+      "archive_cases": 18,
+      "twine_archives_passed": 2,
+      "url": "https://github.com/Zts0hg/codexspec/actions/runs/48703437857",
+      "dispatch_to_last_job_completion_seconds": 1296.0,
+      "matrix_timings": [
+        {
+          "job": "Test (Python 3.12, windows-latest)",
+          "full_test_step_seconds": 1186.0,
+          "job_start_delay_after_assessment_seconds": 1.0
+        },
+        {
+          "job": "Test (Python 3.11, windows-latest)",
+          "full_test_step_seconds": 932.0,
+          "job_start_delay_after_assessment_seconds": 2.0
+        },
+        {
+          "job": "Test (Python 3.11, ubuntu-latest)",
+          "full_test_step_seconds": 186.0,
+          "job_start_delay_after_assessment_seconds": 2.0
+        },
+        {
+          "job": "Test (Python 3.12, ubuntu-latest)",
+          "full_test_step_seconds": 189.0,
+          "job_start_delay_after_assessment_seconds": 1.0
+        },
+        {
+          "job": "Test (Python 3.12, macos-latest)",
+          "full_test_step_seconds": 528.0,
+          "job_start_delay_after_assessment_seconds": 3.0
+        },
+        {
+          "job": "Test (Python 3.11, macos-latest)",
+          "full_test_step_seconds": 391.0,
+          "job_start_delay_after_assessment_seconds": 2.0
+        }
+      ],
+      "new_control_execution": [
+        {
+          "name": "tests-windows-latest-python-3.12",
+          "initialization_and_competing_writer_passes": 9,
+          "gc_snapshot_passes": 1,
+          "skips": 0
+        },
+        {
+          "name": "tests-ubuntu-latest-python-3.11",
+          "initialization_and_competing_writer_passes": 9,
+          "gc_snapshot_passes": 1,
+          "skips": 0
+        },
+        {
+          "name": "tests-macos-latest-python-3.12",
+          "initialization_and_competing_writer_passes": 9,
+          "gc_snapshot_passes": 1,
+          "skips": 0
+        },
+        {
+          "name": "tests-macos-latest-python-3.11",
+          "initialization_and_competing_writer_passes": 9,
+          "gc_snapshot_passes": 1,
+          "skips": 0
+        },
+        {
+          "name": "tests-ubuntu-latest-python-3.12",
+          "initialization_and_competing_writer_passes": 9,
+          "gc_snapshot_passes": 1,
+          "skips": 0
+        },
+        {
+          "name": "tests-windows-latest-python-3.11",
+          "initialization_and_competing_writer_passes": 9,
+          "gc_snapshot_passes": 1,
+          "skips": 0
+        }
+      ],
+      "transport_recovery": {
+        "workflow_reruns": 0,
+        "artifact_download": "First Windows3.12 ZIP download ended in EOF; retry succeeded.",
+        "job_log_download": "Two direct Build Package log downloads ended in EOF. Workflow-log fallback and connected GitHub job-log tools succeeded. Actual logs retained; no CI task rerun."
+      }
     }
   ],
-  "current_run": 48692809735,
-  "current_url": "https://github.com/Zts0hg/codexspec/actions/runs/48692809735",
+  "current_run": 48703437857,
+  "current_url": "https://github.com/Zts0hg/codexspec/actions/runs/48703437857",
   "current_runtime_source_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
-  "current_required_check_failure": {
-    "case": "tests.test_installation_upgrade::test_automatic_git_maintenance_completes_before_snapshot",
-    "failure": "Windows native snapshot uses backslashes; slash-key pop raises KeyError",
-    "blind_rerun": false,
-    "fixed_worktree_full_gates_pending": true
+  "worktree_repair": {
+    "base": "8dbb5bf1bd07895a9af06ad6465ecce0aeedbc86",
+    "source_sha256": {
+      "internal/ci_policy.py": "c13214d64208d69529757ff9918b8c4a7502ad225ea1fc64549690cef276a3c4",
+      ".github/workflows/ci.yml": "9a96e22eab1aa961c569b8aac44b7f800737e22c664f1fd1a11502a9aeeafd19",
+      "tests/test_ci_policy.py": "19ce45e8599baef33e3194eab7fd88ef9e5b732b4fc38a7d1a3f2f1e777e385a"
+    },
+    "targeted_policy_cases_passed": 93,
+    "native_and_exact_head_pending": true
   }
 }

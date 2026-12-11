@@ -182,6 +182,9 @@ def validate_cli_version(source: str, version: str) -> None:
     """Check the tag-owned literal declaration without executing release code."""
     try:
         module = ast.parse(source)
+        # Parsing alone accepts constructs such as a module-level return.
+        # Compile without executing any tag-owned imports or statements.
+        compile(module, "tag CLI", "exec", dont_inherit=True)
         declarations = [
             node
             for node in module.body
@@ -254,6 +257,10 @@ def reference(objects: Objects, head: str, repository: str) -> dict:
     helper = objects.file(target, ".claude/commands/codexspec/commit-staged-helper.py")
     if helper != objects.file(target, "src/codexspec/commit_runtime.py"):
         raise PolicyError("Plugin commit helper differs from source")
+    try:
+        compile(helper, "tag plugin commit helper", "exec", dont_inherit=True)
+    except (SyntaxError, ValueError, TypeError) as exc:
+        raise PolicyError("Plugin commit helper is not compilable Python") from exc
     for path in (
         "templates/review-code/index.md",
         "templates/review-code/common.md",
@@ -449,6 +456,12 @@ def verify_gate(needs: dict) -> None:
     }
     if set(needs) != set(expected) or any(needs[job]["result"] != result for job, result in expected.items()):
         raise PolicyError("Required profile verification did not complete successfully")
+    if mode == "marketplace":
+        proved = outputs.get("tag_commit")
+        reference_outputs = needs["reference"].get("outputs")
+        actual = reference_outputs.get("tag_commit") if isinstance(reference_outputs, dict) else None
+        if not isinstance(proved, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", proved) or actual != proved:
+            raise PolicyError("Reference source does not match the successful full-source proof")
 
 
 def main(argv=None) -> int:
@@ -477,11 +490,13 @@ def main(argv=None) -> int:
     print(text)
     if args.output:
         args.output.write_text(text + "\n", encoding="utf-8")
-    if args.command == "assess" and os.environ.get("GITHUB_OUTPUT"):
+    if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-            output.write(
-                f"mode={result['mode']}\nmarketplace_changed={str(result['marketplace_changed']).lower()}\nreason={result['reason']}\n"
-            )
+            if args.command == "assess":
+                output.write(
+                    f"mode={result['mode']}\nmarketplace_changed={str(result['marketplace_changed']).lower()}\nreason={result['reason']}\n"
+                )
+            output.write(f"tag_commit={result.get('tag_commit', '')}\n")
     return 0
 
 

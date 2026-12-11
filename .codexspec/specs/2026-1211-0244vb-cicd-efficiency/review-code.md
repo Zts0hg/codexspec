@@ -2,11 +2,12 @@
 
 ## Current Review Status
 
-- **Latest review**: round 1 — FAIL (one P2)
-- **Latest scope / code state**: complete / sha256:97eb1ae3a982a90e5ccd612e91ac31ae4131c0a4ffb9c93902c7398028502558
+- **Active attempt**: none; round 2 completed and validated
+- **Latest review**: round 2 — FAIL (two P2)
+- **Latest scope / code state**: incremental / sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24
 - **Final complete review**: round 1 — FAIL; repair and fresh acceptance required
 - **Implementation delivery**: [implementation.md](implementation.md)
-- **Archive validation**: Round 1 source report/envelope archived and schema-validated; current feature delivery remains incomplete.
+- **Archive validation**: Round 1 and round 2 source reports and exact validated envelopes are archived; round-2 delivery/projection checks continue. Current feature delivery remains incomplete.
 
 ## Review Rounds
 
@@ -29,6 +30,8 @@ reproduction confirmed the invalid tag is accepted while the current hook is
 restored. [Repair 3](implementation.md#repair-3) owns treatment; this source FAIL
 is not changed by later green tests or repairs. G-001 is a non-blocking optional
 local-object limitation with API/log attribution retained.
+
+Later verification: both fresh round-2 components verify [SFO-001](#review-round-2-sfo-001) after [repair 3](implementation.md#repair-3). The original round-1 FAIL below remains unchanged.
 
 #### Preserved coordinated human report
 
@@ -1151,3 +1154,2830 @@ None. 已检查当前结构和维护成本，没有把功能缺陷改列成维�
 
 此组件不推断最终 reviewer topology，不替代 primary 的完整需求和清单汇总。没有执行新的市场发布；macOS reviewer 没有本机执行 Windows 代码，原生证据来自获准读取的原始报告。合成 merge 对象不在镜像，原始 checkout 日志确认实际 merge SHA，树相等来自保留的 checkout-proof/API 记录；镜像 HEAD 树摘要独立核对一致，不声称本地重算了缺失对象。两份过程记录交付在本组件之外。
 ```
+
+<a id="review-round-2"></a>
+
+### Round 2 — Incremental feature review
+
+- **Formal result**: FAIL, two P2; schema 3 and maintenance schema 1 validated.
+- **Fingerprint**: sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24; incremental since sha256:97eb1ae3a982a90e5ccd612e91ac31ae4131c0a4ffb9c93902c7398028502558.
+- **Source report SHA-256**: b33fa784372c54521b3cba5ba2d767f4504669c42fc0ef77300d4ac9b3063779.
+- **Scope / topology**: 62 descriptors, 60 freshly covered paths; two eligible process-record exclusions; independent primary plus authorization/trust specialist, serial and isolated. All 18 contracts, 13 review partitions and two variant searches are complete.
+- **Treatment status**: Both new findings remain open. Coordinator independently reproduced P-F001; S-F001 caller reproduction is next. M-P001 is independently confirmed and pending automatic application after the archive boundary.
+- **Attempt progression**: [Events 24–27](implementation.md#event-24); completed checks were not rerun for metadata corrections.
+
+### Round 2 — Attempt progression (historical)
+
+- **Requested scope**: incremental from sha256:97eb1ae3a982a90e5ccd612e91ac31ae4131c0a4ffb9c93902c7398028502558; default complete feature target, all 60 retained paths in calculated scope.
+- **Fingerprint**: sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24. Full inventory 62 including the two withheld process-record descriptors.
+- **Actual attempt**: Fresh isolated primary ci_primary_review_r2 launched; the independent specialist has not yet run. No formal result is claimed. Source/digest preparation and passed execution evidence precede this attempt.
+- **Caller record**: [Event 24](implementation.md#event-24). SFO-001 remains open pending actual fresh reviewer evidence.
+
+- **In-progress observation**: The primary reports a reproduced cross-job tag/proof source mismatch and is completing its controls and mandatory execution. No final packet or finding ID has been emitted. [Event 25](implementation.md#event-25) preserves attribution; this does not replace the round-1 verdict.
+
+- **Component received**: Primary completed with P-F001 (P2); 274 focused cases pass and a separate source-binding regression fails as expected for the reported defect. It verifies SFO-001, reports M-P001 separately and retains three non-blocking limits. Fresh ci_trust_specialist_r2 is now running without primary output. [Event 26](implementation.md#event-26). No formal round-2 envelope has been emitted.
+
+<a id="review-round-2-p-f001"></a>
+
+#### P-F001 — Assessed source identity is lost across jobs
+
+The valid proof for C can authorize skipped full jobs after a fresh reference job accepts another tag commit B. [Coordinator reproduction](implementation.md#event-27) confirms it using actual CLIs and temporary Git objects. P-OUT001 retains the required binding across producer, fresh consumer and aggregate. Source finding and variant evidence remain exact below.
+
+<a id="review-round-2-s-f001"></a>
+
+#### S-F001 — Equal tag-owned bytes can be unusable Python
+
+Matched helper/runtime bytes with invalid Python syntax pass the independent tag check after current code is restored and full validation succeeds. S-FO002 requires independent format denial plus valid-release compatibility. Coordinator verification and treatment are recorded in the implementation history; no source repair is claimed here.
+
+<a id="review-round-2-m-p001"></a>
+
+#### M-P001 — Distinguish historical pending observations
+
+The old bcaa616 pending-matrix statement is independently confirmed to conflict with the current a8e1c1c summary. The exact companion below retains this documentation-only recommendation and compatibility.
+
+<a id="review-round-2-sfo-001"></a>
+
+#### Received obligation SFO-001 — Verified
+
+Both independent reviewers verify the original [round-1 SF-001](#review-round-1-sf-001) startup-hook obligation and [repair 3](implementation.md#repair-3), including malformed tag-owned handlers with current source restored/full fallback. This closes the active obligation; it does not rewrite the old FAIL. New P-OUT001/S-FO002 obligations remain separate.
+
+#### Preserved coordinated human report
+
+````markdown
+## Verdict
+**FAIL** — Two independently admitted P2 defects let the referenced source escape its required proof or Python-format validation. Both fresh components completed. Successful existing tests and current CI do not waive either finding.
+
+## Scope
+Default complete-feature target: HEAD a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0, origin/main and merge-base e74b0ae4871ff4403f02fc38805321933b960fd1. Incremental since sha256:97eb1ae3a982a90e5ccd612e91ac31ae4131c0a4ffb9c93902c7398028502558; all 60 retained paths are freshly covered, with no carried records. Fingerprint sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24 uses codexspec-process-records-v1. Full inventory has 62 descriptors; only the exact current-feature implementation.md/review-code.md records are withheld with explicit dispositions and no code partition.
+
+Fresh primary and authorization/trust specialist ran serially in separate contexts on the same independent Git/environment mirror. Both independently reproduce the target and entry digests and selected source/Git bytes. Neither receives the other's result or coordinator conclusions; the specialist confirms no coordinator scratch contents were read. All seven dimensions and applicable Python/shell detail are complete, with exact resource digests retained. Eighteen contracts, thirteen partitions, two bounded root-cause searches and all 28 task scenarios are assessed; all thirteen review partitions are complete; the two findings describe failed product behavior. Archive delivery remains caller-owned.
+
+## Findings
+- [P-F001][P2] .github/workflows/ci.yml:111 — Bind the later reference check to the tag commit that authorized reuse. A canonical release tag changes after assess finishes but before the independent reference checkout fetches it. The new target is another valid ancestor with matching package/CLI versions and a valid exposed layout, so reference succeeds. Real-Git probes in tag-handoff.log and tag-handoff-product.log reproduce this exact handoff while keeping the assessed HEAD unchanged. The aggregate can report success with lint/test/build skipped although its full proof belongs to a different tag commit. The product-source control accepts a tag whose runtime/helper differ from the proved fa0040 source and omit its Windows redirect rejection. tag-handoff-regression.log exits 1 for the required source binding; no tag-owned source was executed. This violates REQ-005/S07 and the design exact released-source inventory contract. Root cause P-RC001 and its bounded variant search are complete.
+- [S-F001][P2] internal/ci_policy.py:254 — Reject unusable tag-owned Python helpers independently of full fallback A changed canonical marketplace ref names an ancestor whose plugin commit helper and matching src/codexspec/commit_runtime.py both contain invalid Python syntax. The current head restores the valid originals, so assessment selects full and current-source verification does not parse or execute the broken tag-owned helper. reference() accepts the bad tag because it checks helper equality only. The independent reference job can therefore succeed alongside correct current-source lint/test/build, and the aggregate gate can report success while plugin consumers receive a standalone commit helper that Python cannot parse. This violates the confirmed independent helper/reference obligation in REQ-004 S04 and the non-reduction constraint. Root cause S-RC001 and its bounded variant search are complete.
+
+### Maintenance Suggestions
+M-P001 dates the older bcaa616 pending-matrix statement or points it to the single current status in verification-evidence.md. The target-bound version-1 companion preserves the documentation-only benefit and compatibility. No specialist maintenance suggestion is admitted; application remains caller-owned.
+
+## Requirements Coverage
+Complete assessment of the confirmed needs, REQ-001..010, NFR-001..002 and all enumerated task scenarios. The independent tag-resource and trusted-source reuse obligations are violated by the findings; affected scenarios are covered by failing evidence rather than omitted. Existing platform/dependency lanes, Windows/native caller-state controls, packaging/install boundaries, publisher ordering and scoped recovery remain accounted for. Incoming SFO-001 is independently verified by both reviewers. Its originating report remains unchanged; the two newly identified obligations stay open.
+
+## Verification Summary
+All sixteen component commands have actual cwd/exit/import location and equal pre/post source snapshots, independently reconciled by the coordinator. Mirror-first execution, disabled bytecode and external outputs/caches/temp are recorded. No project source/Git mutation, dependency update, formatting write or tag-owned code execution occurs. Full component packets/snapshots stay unchanged externally; compact attestations and source hashes preserve their provenance.
+
+Primary: 274 focused cases pass in 2030.13 seconds. Specialist: 274 pass in 1535.37 seconds. Distribution, Ruff, actual reference, historical replay and applicable dependency inspection complete. Additional source-handoff and tagged-helper rejection probes each exit 1, attributable to the two findings. An incidental host Python3.9 inspection fails before project import; the retained mirror-Python inspection passes. No target defect is inferred from that setup error.
+
+Both independently bind run 48703437857 to a8e1c1c and tested merge af87ebc957fb3596bfa0097314e253166db8ba50, with identical 9985166787f6c9777192ba4ab057e2da4edfbd32 tree. Ten successful job-log hashes match. All six 3124-case suites preserve prior identities/outcomes and covered unchanged product lines; native Windows reports each pass three cases with zero skips. Nine reservation controls and the GC snapshot pass per combination; the real build has 18 archive passes and two Twine passes. Current native XML has 3125 unique cases, 3019 passes, 106 existing skips and 60 successful subtests, preserving all 3028 original outcomes. Historical execution/waiting counts, the 14-case profile and actual consumer/install boundaries are assessed without profile deserialization. Hosted/noncontemporaneous observations are not a causal fixed speed ratio.
+
+## Coverage Gaps
+- P-G001 (non-blocking), live new marketplace publication and post-merge experiment: No new publication or merge is authorized; current-policy real-Git/actual historical API replay and deterministic routing controls cover the narrow behavior, but cannot establish an unexecuted live new-release or merged-feature run. Non-blocking under plan P6 and explicit experiment disclosure.
+- P-G002 (non-blocking), pre-existing isolated pip-audit target: The retained configured hook audits its isolated tool environment. Project-lock advisories concern unchanged existing versions, and the new dev packages are not among them. This existing limitation cannot be represented as a project dependency safety pass; it is not attributable to this change.
+- P-G003 (non-blocking), historical f010c8f native serial XML: The original full serial raw XML was overwritten before retention. Its claimed counts are derived historical evidence only. Current immutable native XML independently preserves all original collection IDs/outcomes through the retained complete parallel bridge, and all six current raw matrix reports are available; current mandatory coverage is not inferred from the missing file.
+
+No mandatory evidence gap or pending scenario decision remains. P-OUT001 and S-FO002 are open. This incremental FAIL does not establish terminal delivery.
+````
+
+#### Validated result — schema 3
+
+```json
+{
+  "schema_version": "3",
+  "mode": "defect",
+  "verdict": "FAIL",
+  "review_scope": {
+    "kind": "incremental",
+    "since": "sha256:97eb1ae3a982a90e5ccd612e91ac31ae4131c0a4ffb9c93902c7398028502558"
+  },
+  "decided_by": "reviewer",
+  "target": {
+    "selector": "default",
+    "fingerprint": "sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24",
+    "complete_feature": true,
+    "empty": false,
+    "base_ref": "origin/main",
+    "merge_base_sha": "e74b0ae4871ff4403f02fc38805321933b960fd1",
+    "commit_sha": null,
+    "parent_sha": null,
+    "inventory_count": 62
+  },
+  "requirements_coverage": {
+    "status": "complete",
+    "feature": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency"
+  },
+  "verification": {
+    "status": "complete",
+    "commands": [
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python -m pytest tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_precommit_pytest_isolation.py tests/test_distill_commits.py tests/test_distill_review_interfaces.py tests/test_installation_upgrade.py -q --basetemp /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/focused-tmp -o cache_dir=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/pytest-cache --junitxml=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/focused.xml",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python internal/command_template_fragments.py --check-distribution",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python -m ruff check internal/ci_policy.py src/codexspec/commit_runtime.py tests/automation_test_support.py tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_distill_commits.py tests/test_distill_review_interfaces.py tests/test_installation_upgrade.py tests/test_precommit_pytest_isolation.py",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python internal/ci_policy.py reference --head a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0 --repository Zts0hg/codexspec",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/replay.py",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/tag_handoff_probe.py",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/tag_handoff_product_probe.py",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/tag_handoff_regression.py",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python -m pytest tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_distill_commits.py tests/test_precommit_pytest_isolation.py tests/test_installation_upgrade.py tests/test_distill_review_interfaces.py -q -o addopts= -o cache_dir=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/cache/pytest --basetemp=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/tmp/focused --junitxml=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/focused.xml",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/verify_raw.py",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/replay_and_boundaries.py",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python internal/command_template_fragments.py --check-distribution",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/inspect_dependencies.py",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/verify_baseline.py",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/verify_local_native.py",
+      "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/probe_tag_helper.py"
+    ]
+  },
+  "findings": [
+    {
+      "id": "P-F001",
+      "priority": "P2",
+      "location": ".github/workflows/ci.yml:111",
+      "summary": "Bind the later reference check to the tag commit that authorized reuse.",
+      "trigger": "A canonical release tag changes after assess finishes but before the independent reference checkout fetches it. The new target is another valid ancestor with matching package/CLI versions and a valid exposed layout, so reference succeeds. Real-Git probes in tag-handoff.log and tag-handoff-product.log reproduce this exact handoff while keeping the assessed HEAD unchanged.",
+      "impact": "The aggregate can report success with lint/test/build skipped although its full proof belongs to a different tag commit. The product-source control accepts a tag whose runtime/helper differ from the proved fa0040 source and omit its Windows redirect rejection. tag-handoff-regression.log exits 1 for the required source binding; no tag-owned source was executed. This violates REQ-005/S07 and the design exact released-source inventory contract.",
+      "root_cause_id": "P-RC001"
+    },
+    {
+      "id": "S-F001",
+      "priority": "P2",
+      "location": "internal/ci_policy.py:254",
+      "summary": "Reject unusable tag-owned Python helpers independently of full fallback",
+      "trigger": "A changed canonical marketplace ref names an ancestor whose plugin commit helper and matching src/codexspec/commit_runtime.py both contain invalid Python syntax. The current head restores the valid originals, so assessment selects full and current-source verification does not parse or execute the broken tag-owned helper.",
+      "impact": "reference() accepts the bad tag because it checks helper equality only. The independent reference job can therefore succeed alongside correct current-source lint/test/build, and the aggregate gate can report success while plugin consumers receive a standalone commit helper that Python cannot parse. This violates the confirmed independent helper/reference obligation in REQ-004 S04 and the non-reduction constraint.",
+      "root_cause_id": "S-RC001"
+    }
+  ],
+  "finding_counts": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 2,
+    "P3": 0
+  },
+  "review_coverage": {
+    "contracts": [
+      {
+        "id": "P-C001",
+        "statement": "Every existing verification obligation remains exercised or covered by a proved equivalent successful result.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md NEED-002, NEED-003, CON-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-001, REQ-002, NFR-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C1,C3,D2"
+        ],
+        "producers": [
+          "baseline workflow and check inventory"
+        ],
+        "propagation": [
+          "verification-evidence obligation table",
+          "workflow full/narrow job routing"
+        ],
+        "consumers": [
+          "lint, six matrix jobs, native sentinels, build/archive/Twine, documentation and publisher checks"
+        ],
+        "entry_surfaces": [
+          "PR and main push CI",
+          "local commit/release preparation"
+        ],
+        "scenarios": [
+          "broad, docs, version, marketplace, equal-tree merge",
+          "distinct locked/floated dependency lanes",
+          "opt-in archives"
+        ],
+        "evidence": [
+          "raw-verification.json: ten exact-current job logs, six complete suites, native Windows and native local original identities",
+          "matrix-comparison.json: all prior CI cases/outcomes and unchanged covered product lines retained",
+          "historical-flow-verification.json: six historical run execution counts reconciled"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C002",
+        "statement": "Only a regular, isolated canonical marketplace version/ref update with otherwise identical typed metadata can select the narrow profile.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-004 S04,S05",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C2,D1"
+        ],
+        "producers": [
+          "committed base/head inventories",
+          "strict_json and entry_from"
+        ],
+        "propagation": [
+          "assess changed set and file modes",
+          "canonical JSON comparison after restoring only two fields"
+        ],
+        "consumers": [
+          "mode output and workflow conditions"
+        ],
+        "entry_surfaces": [
+          "internal/ci_policy.py assess CLI"
+        ],
+        "scenarios": [
+          "canonical pointer update",
+          "mixed/unknown/source/mode/dependency/workflow changes",
+          "duplicate/nonfinite/precision/type/malformed metadata"
+        ],
+        "evidence": [
+          "internal/ci_policy.py assess/Objects: committed typed inventory and exact marketplace-only changed set",
+          "focused.log: closed-pointer, mixed/source/mode/type/precision/unsafe/malformed and tag-race controls"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C003",
+        "statement": "Reuse requires exact relevant Git inventory equality and a successful full push-to-main CI run for the referenced ancestor commit, from the same repository and workflow, with every mandatory job and step successful.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-005 S06,S07",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C2 and Evidence Contracts"
+        ],
+        "producers": [
+          "Git tree inventories and canonical tag",
+          "GitHub runs/jobs API"
+        ],
+        "propagation": [
+          "reference ancestor/version checks",
+          "inventory comparison outside exact marketplace blob",
+          "paginated full_proof provenance and mandatory steps"
+        ],
+        "consumers": [
+          "marketplace mode decision and proof run ID/URL"
+        ],
+        "entry_surfaces": [
+          "assess Git/API boundary"
+        ],
+        "scenarios": [
+          "trusted full proof",
+          "wrong SHA/repository/head-repository/event/workflow/branch",
+          "missing/failed/cancelled/duplicate jobs",
+          "skipped mandatory test/native/build steps",
+          "API error/pagination failure/tag changes"
+        ],
+        "evidence": [
+          "internal/ci_policy.py full_proof/pages: same repository/head repository, exact commit, event/path/branch and mandatory successful jobs/steps",
+          "focused.log: all eight job obligations and adverse proof/API/pagination controls",
+          "replay.log: current frozen policy accepts the actual historical tag-source proof, without new publication",
+          "P-F001: review completed but the cross-job moved-tag variant violates the proved-source binding; tag-handoff-product.log and tag-handoff-regression.log."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C004",
+        "statement": "Changed marketplace metadata has an independent tag/resource contract check, and choosing full verification cannot hide an invalid reference.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-004 S04 and REQ-005",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C2,C3"
+        ],
+        "producers": [
+          "current committed marketplace entry and referenced local tag"
+        ],
+        "propagation": [
+          "reference package/CLI versions",
+          "public/compat command list",
+          "hook/helper/resource/index validation"
+        ],
+        "consumers": [
+          "reference job and final gate"
+        ],
+        "entry_surfaces": [
+          "reference CLI",
+          "full and marketplace workflows"
+        ],
+        "scenarios": [
+          "valid ancestral release",
+          "missing/moved/unmerged tags",
+          "wrong repo/ref/version",
+          "maintenance exposure or missing hook/helper/review resources",
+          "unreleased current resource additions"
+        ],
+        "evidence": [
+          "actual-reference.log: actual v0.7.32 tag resource graph validated from frozen Git objects",
+          "focused.log: malformed nested tag-owned handler and full-fallback controls, independent restored-current/tag-source cases",
+          "internal/ci_policy.py reference/validate_startup_hook/validate_cli_version trace",
+          "P-F001: review completed but the cross-job moved-tag variant violates the proved-source binding; tag-handoff-product.log and tag-handoff-regression.log."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C005",
+        "statement": "The aggregate gate accepts exactly the successful jobs for the selected known mode, rejecting failed, cancelled, unknown or unexpectedly skipped work.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-004,REQ-005,REQ-008",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C3"
+        ],
+        "producers": [
+          "assessment fixed outputs",
+          "GitHub needs job results"
+        ],
+        "propagation": [
+          "verify_gate expected-result map",
+          "gate job if:always and full needs list"
+        ],
+        "consumers": [
+          "Verification complete status"
+        ],
+        "entry_surfaces": [
+          "gate CLI / NEEDS_JSON"
+        ],
+        "scenarios": [
+          "full with and without marketplace change",
+          "marketplace profile",
+          "assessment failure/unknown mode",
+          "each expected job failure/cancellation/skip",
+          "inconsistent output/result keys"
+        ],
+        "evidence": [
+          "internal/ci_policy.py verify_gate and ci.yml always gate with full needs set traced",
+          "focused.log: each expected result failure/cancellation/skip and unknown assessment rejected",
+          "raw-verification.json: actual current gate successful only after applicable jobs succeeded",
+          "P-F001: review completed but the cross-job moved-tag variant violates the proved-source binding; tag-handoff-product.log and tag-handoff-regression.log."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C006",
+        "statement": "Git fixture optimization caches only stable native binary/selector-bound variable names; every call rebuilds and sanitizes environment values, preserving caller-owned Git state.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-006 S08",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C4",
+          "profile P-2026-0829-0035hy-1"
+        ],
+        "producers": [
+          "shutil.which/native binary/stat/selectors",
+          "fresh os.environ"
+        ],
+        "propagation": [
+          "_git_catalogue_key",
+          "bounded OrderedDict name catalogue",
+          "sanitized_git_env"
+        ],
+        "consumers": [
+          "fixture Git subprocesses",
+          "tests.run_pytest launcher"
+        ],
+        "entry_surfaces": [
+          "shared git, make_repo, make_bare_remote",
+          "native hook/merge test paths"
+        ],
+        "scenarios": [
+          "cache hit with new ordinary/hostile env values",
+          "caller index/config preservation",
+          "PATH/selector/binary timestamp changes",
+          "script/missing executable",
+          "failed discovery"
+        ],
+        "evidence": [
+          "tests/automation_test_support.py: bounded native-binary/stat/selector name-only cache and fresh environment values",
+          "focused.log: all eight cache/environment controls and five nested launcher controls",
+          "historical profile and current source-bound profile JSON: 288 catalogue discovery subprocesses reduced to one"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C007",
+        "statement": "Two-worker matrix scheduling preserves original assertions, case execution, isolation, product coverage and mandatory native Windows cases.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-006, NFR-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C4,D3",
+          "historical runtime-reliability native Windows decision"
+        ],
+        "producers": [
+          "unchanged original test bodies",
+          "xdist isolated workers and pytest-cov"
+        ],
+        "propagation": [
+          "full suite matrix command",
+          "per-lane artifacts",
+          "separate serial Windows sentinel"
+        ],
+        "consumers": [
+          "CI outcomes and coverage reports"
+        ],
+        "entry_surfaces": [
+          "six full matrix lanes",
+          "local serial and parallel suites"
+        ],
+        "scenarios": [
+          "normal scheduling",
+          "nested pytest temp roots",
+          "platform skips distinguished from required native cases",
+          "test failure stays failure"
+        ],
+        "evidence": [
+          "matrix-comparison.json: six supported OS/Python lanes retain all 3,093 prior cases and unchanged covered lines",
+          "raw-verification.json: all six current suites have 3,124 cases; two native Windows reports are 3/3 zero skips; 10 added lifecycle controls pass in each lane",
+          "focused.log: real Git reservation/recovery, nested reports and socket deadline controls"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C008",
+        "statement": "Local release static preparation runs separately while the ordinary guarded native commit owns one full serial hook execution, preserving hooks/index safety and pre-push gates.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-003 S03",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C5,D4",
+          "historical internal-release NEED-004,NEED-006"
+        ],
+        "producers": [
+          "release procedure and pre-commit configuration"
+        ],
+        "propagation": [
+          "manual hook-stage static preparation",
+          "pytest declared pre-commit-only",
+          "ordinary commit-staged call"
+        ],
+        "consumers": [
+          "native commit hooks and pre-push verification"
+        ],
+        "entry_surfaces": [
+          "internal/references/release.md",
+          "internal/references/ci.md"
+        ],
+        "scenarios": [
+          "normal version preparation",
+          "formatter/input changes require fresh analysis",
+          "missing installed hook is installed by release workflow",
+          "diagnostic runs distinguished"
+        ],
+        "evidence": [
+          "internal/references/release.md and ci.md: manual static stage, installed ordinary hook and commit-staged analysis preserved",
+          "pre-commit config pytest has stages pre-commit only, Python file trigger unchanged",
+          "raw native current serial report independently parsed: 3,125 unique cases with 3,028 original outcomes retained"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C009",
+        "statement": "External failures remain blocking and recovery continues automatically for the same target while retaining applicable successes; actual defects require diagnosis.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md DEC-002",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-008 S10,NFR-002",
+          "historical internal-release NEED-007"
+        ],
+        "producers": [
+          "actual run/job/runner status and retained target/evidence"
+        ],
+        "propagation": [
+          "maintainer CI/release recovery instructions",
+          "PR-only cancellation and per-main-commit concurrency"
+        ],
+        "consumers": [
+          "agent release continuation and current-target remote observation"
+        ],
+        "entry_surfaces": [
+          "release instruction procedure",
+          "PR and main workflow concurrency"
+        ],
+        "scenarios": [
+          "empty-runner capacity cancellation",
+          "API outage",
+          "queued current jobs",
+          "code/test failure",
+          "successful carried jobs versus new executions"
+        ],
+        "evidence": [
+          "release.md runner/API recovery retains SHA, run IDs, successes and artifacts with no automatic stop budget",
+          "historical-flow-verification.json: carried jobs distinguished from actual executions across attempts",
+          "current-actions data preserves failed source runs separately; corrected a8e1c1c raw source and outcomes independently verified",
+          "distill bounded commit retry remains scoped to distill under historical CON-001; current CI external recovery does not replace it"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C010",
+        "statement": "The optimization stays maintainer-only; xdist/execnet are development dependencies and shipping/init/public command boundaries remain unchanged.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-007,REQ-010",
+          "constitution internal-maintenance boundary",
+          "profile constraint C-2026-0902-054178-1"
+        ],
+        "producers": [
+          "pyproject dev optional dependencies",
+          "uv.lock",
+          "explicit packaging allowlists"
+        ],
+        "propagation": [
+          "CI pip/uv dev setup",
+          "wheel/sdist include lists",
+          "distribution checks"
+        ],
+        "consumers": [
+          "maintainers, package build and downstream installs"
+        ],
+        "entry_surfaces": [
+          "CI environments",
+          "package and init flows"
+        ],
+        "scenarios": [
+          "dev versus default install",
+          "internal policy/reference exclusion",
+          "archive contents and installed command/resource sets"
+        ],
+        "evidence": [
+          "distribution.log: current generated Claude/Codex and maintainer consistency passed",
+          "pyproject/uv.lock diff: only dev xdist and its execnet dependency added; runtime dependencies and build allowlists unchanged",
+          "consumer-raw-verification.json: installed runtime/helper hashes match current source; 27 commands/skills per host and default xdist absence",
+          "current actual build log: 18 archive tests and both Twine checks succeeded"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C011",
+        "statement": "Measurements retain source/environment identities and distinguish executed work from queueing, carried records, contention and replayed/non-live experiments.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md NEED-002,NEED-004,NEED-006",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-001,REQ-009,NFR-002",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C1/Evidence Contracts"
+        ],
+        "producers": [
+          "baseline/source collection and actual run/jobs/artifacts",
+          "native hook/merge timing logs"
+        ],
+        "propagation": [
+          "feature evidence JSON and verification-evidence.md",
+          "before/after tables and limits"
+        ],
+        "consumers": [
+          "maintainer assessment of improvement"
+        ],
+        "entry_surfaces": [
+          "five representative delivery flow observations",
+          "14-case Git/hook profile"
+        ],
+        "scenarios": [
+          "case identities/outcomes and statement lines",
+          "contended versus isolated local samples",
+          "external queue/retry delays",
+          "live full route versus historical marketplace replay",
+          "pre-existing audit-target limitation"
+        ],
+        "evidence": [
+          "identity-verification.json: exact fingerprint and all 60 retained digests/state bytes independently reproduced",
+          "raw-verification.json and matrix-comparison.json: raw log/XML/coverage identities checked independently",
+          "historical-flow-verification.json: six baseline counts reconcile carried executions",
+          "verification-evidence explicitly discloses contention, replay/live distinction and missing historical raw report; stale dated status has a separate maintenance suggestion"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C012",
+        "statement": "Automatic distill index finalization preserves caller staging and foreign native locks across acquisition, writer close, publication failure and idempotent recovery while committing only analyzed owned paths.",
+        "sources": [
+          "2026-1128-1127lt-distill-version-management/requirements.md CON-001..003",
+          "2026-1130-1529r2-tool-runtime-reliability/requirements.md NEED-004 and CON-001..002",
+          "2026-1010-21225w-unified-staged-commit-analysis/requirements.md CON-001..002, DEC-001",
+          "current design.md C4 index reservation correction"
+        ],
+        "producers": [
+          "owned transaction/prepared index and native index path",
+          "private random marker and complete candidate"
+        ],
+        "propagation": [
+          "exclusive native reservation",
+          "descriptor/marker identity proof",
+          "native hook guarded commit",
+          "same-filesystem index publication and owned cleanup"
+        ],
+        "consumers": [
+          "caller index and staged/working bytes",
+          "distill transaction recovery",
+          "standalone and installed helper entry points"
+        ],
+        "entry_surfaces": [
+          "distill-prepare/distill-commit",
+          "automatic distill local knowledge commit"
+        ],
+        "scenarios": [
+          "successful partial staging",
+          "zero/partial private marker write failure",
+          "fdopen construction failure",
+          "foreign writer before/after acquisition and writer close",
+          "removed/recycled lock identity",
+          "existing commit with interrupted index publication and repeated completion"
+        ],
+        "evidence": [
+          "src/codexspec/commit_runtime.py _distill_locked_index/_distill_commit: private complete fsynced marker before exclusive acquisition, POSIX inode pin/Windows exclusive rename, marker+identity+link count before publish/cleanup",
+          "focused.log: complete real-Git caller-index/foreign-lock/native-hook/idempotent recovery module including initialization failure, competing writer, recycled identity and vanished lock controls",
+          "raw-verification.json: nine new reservation cases plus GC regression execute on every actual supported lane",
+          "consumer-raw-verification.json: source/standalone/installed helper bytes identical"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C001",
+        "statement": "Only the closed ref/version update with equal committed inventories and successful trusted full released-source verification may select marketplace mode.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md NEED-005,CON-001,DEC-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C2"
+        ],
+        "producers": [
+          "Explicit base/head object IDs",
+          "GitHub run/jobs API"
+        ],
+        "propagation": [
+          "Objects environment and --no-replace-objects",
+          "byte-preserving path/mode/kind/OID inventory",
+          "strict JSON normalization",
+          "full_proof required job and actual step checks"
+        ],
+        "consumers": [
+          "assess mode and provenance record"
+        ],
+        "entry_surfaces": [
+          "assessment CLI",
+          "full_proof/pages/github_api"
+        ],
+        "scenarios": [
+          "canonical pointer",
+          "broad/mixed/version/policy/dependency/mode/path changes",
+          "invalid object/JSON/ref",
+          "wrong repo/SHA/event/workflow",
+          "failed/cancelled/skipped/incomplete jobs/steps",
+          "API failure/pagination/tag movement"
+        ],
+        "evidence": [
+          "focused.log policy cases",
+          "replay-summary.json: actual historical run 48593326913 reconstructed filter=latest view; current source selects full",
+          "Source review: all omitted-run authorization conditions compose before mode update; unavailable proof falls back to full."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C002",
+        "statement": "A changed marketplace reference independently validates its own tag-owned usable hook/command/helper/review-resource contract even when current source receives full verification.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-004 S04,REQ-005 S07",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C2"
+        ],
+        "producers": [
+          "Marketplace entry",
+          "Ancestral tag Git objects"
+        ],
+        "propagation": [
+          "canonical source/version and ancestor check",
+          "unexecuted CLI AST declaration",
+          "nested SessionStart native Git exec-form and one quoted printf payload",
+          "regular command/helper/indexed resource reads"
+        ],
+        "consumers": [
+          "reference job and final gate",
+          "plugin consumer"
+        ],
+        "entry_surfaces": [
+          "reference/validate_reference",
+          "assess calling reference"
+        ],
+        "scenarios": [
+          "valid ancestral root bundle",
+          "missing or wrong command/hook/helper/review resource",
+          "malformed nested handler/filtered matcher/no-op/extra command",
+          "valid tag independent of changed current hook",
+          "invalid tag while corrected current source selects full"
+        ],
+        "evidence": [
+          "focused.log test_bad_tag_hook_blocks_full_fallback (nine variants) and valid tag independence",
+          "replay-summary.json actual v0.7.32 reference succeeds",
+          "No tag source command is imported or executed. Canonical shlex quoting is checked as data.",
+          "S-F001: tag-helper.log/summary demonstrate that matching syntax-invalid tag helper/runtime are accepted while current valid sources are restored and assessment selects full. The contract has been assessed completely and its violation is admitted."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C003",
+        "statement": "Unknown assessment and every failed/cancelled/unexpectedly skipped required job prevent aggregate success; PR cancellation cannot cancel distinct main commits.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-004,REQ-005,REQ-008",
+          ".codexspec/memory/constitution.md Remote Push Gate"
+        ],
+        "producers": [
+          "Assessment fixed outputs",
+          "Actions needs job results"
+        ],
+        "propagation": [
+          "mode-specific conditions",
+          "always() aggregate with full needs set",
+          "verify_gate exact key/result map",
+          "event/PR-or-SHA concurrency group"
+        ],
+        "consumers": [
+          "Verification complete status"
+        ],
+        "entry_surfaces": [
+          "ci.yml jobs",
+          "gate CLI NEEDS_JSON"
+        ],
+        "scenarios": [
+          "full with changed/unchanged marketplace",
+          "marketplace",
+          "unknown/failed assessment",
+          "required job failure/cancellation/skip",
+          "extra/missing needs key",
+          "obsolete PR head versus distinct main commit"
+        ],
+        "evidence": [
+          "replay-summary.json: three independent positive maps and 78 rejection controls",
+          "focused.log workflow/aggregate tests",
+          "raw-verification-summary.json binds successful full route and expected skipped metadata jobs to actual source/run."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C004",
+        "statement": "Fixture discovery caches names only, keyed to stable selected native Git identity/selectors; every environment is rebuilt and caller index/config/reports remain isolated.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-006 S08",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C4",
+          ".codexspec/profile/pitfalls/P-2026-0829-0035hy-1-foreign-git-clears-local-environment.md"
+        ],
+        "producers": [
+          "Fresh os.environ",
+          "Native executable identity/stat/selectors"
+        ],
+        "propagation": [
+          "bounded immutable name catalogue",
+          "fallback removal before discovery",
+          "fresh sanitized_git_env",
+          "launcher interpreter/PATH and private nested JUnit destination"
+        ],
+        "consumers": [
+          "Real isolated Git fixtures",
+          "tests.run_pytest",
+          "native hook report"
+        ],
+        "entry_surfaces": [
+          "make_repo/git/make_bare_remote",
+          "hook launcher",
+          "two-worker matrix suites"
+        ],
+        "scenarios": [
+          "cache hit with changed ordinary/hostile values",
+          "PATH/stat/selector change",
+          "script/missing Git/failing discovery",
+          "caller index/config retained",
+          "private nested report and all original assertions",
+          "maintenance process completion and full metadata snapshot"
+        ],
+        "evidence": [
+          "focused.log environment/cache/launcher/upgrade/interface controls",
+          "raw-verification-summary.json complete supported matrix",
+          "Source comparison retains original assertions and real integrations; test changes add private report assertions, synchronous maintenance and a deterministic socket deadline control."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C005",
+        "statement": "Distill finalization exclusively acquires a complete owned native reservation, publishes only its separately flushed candidate, preserves foreign locks/caller staging, and retains idempotent bounded local recovery.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md caller-index reservation correctness",
+          ".codexspec/specs/2026-1128-1127lt-distill-version-management/requirements.md CON-001..003",
+          ".codexspec/specs/2026-1010-21225w-unified-staged-commit-analysis/requirements.md CON-001..002"
+        ],
+        "producers": [
+          "Private fsynced random marker",
+          "Current original caller index",
+          "Analyzed owned delta"
+        ],
+        "propagation": [
+          "POSIX no-clobber hardlink with inode pin / Windows exclusive rename",
+          "identity/mode/link-count/marker ownership proof",
+          "raw descriptor transfer and writer close",
+          "unrelated entry equality and candidate fsync",
+          "os.replace only after ownership check; cleanup only when still owned"
+        ],
+        "consumers": [
+          "caller index",
+          "local knowledge commit/replay"
+        ],
+        "entry_surfaces": [
+          "_distill_locked_index",
+          "ordinary/delegated distill commit"
+        ],
+        "scenarios": [
+          "normal/partial staging",
+          "initial busy foreign reservation",
+          "replacement text/empty/valid-index payload",
+          "recycled identity and vanished reservation",
+          "zero/partial initialization failure",
+          "fdopen failure closes once",
+          "interrupted commit/index publication and repeat request"
+        ],
+        "evidence": [
+          "focused.log all distill commit controls",
+          "raw-verification-summary.json nine initialization/competing writer passes per supported matrix; native helper/runtime hashes match",
+          "Historical distill retry bound is scoped to knowledge commit recovery; release external runner recovery guidance does not replace it."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C006",
+        "statement": "Delivered records distinguish executed work, carried results, queueing and replay, while development dependencies and internal policy stay outside public runtime installation and publication safeguards remain binding.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md NEED-002,NEED-006,CON-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-007..010,NFR-002",
+          "docs/internal/repository-layout.md",
+          ".codexspec/specs/2026-1130-1037dt-internal-release/requirements.md NEED-004,NEED-006..007,CON-001"
+        ],
+        "producers": [
+          "Feature evidence and actual run/jobs/artifacts/logs",
+          "Dev optional dependency declaration",
+          "Release procedure"
+        ],
+        "propagation": [
+          "raw hashes and source/tree/checkout identity",
+          "case/outcome/source-offset line comparison",
+          "unchanged explicit package allowlists",
+          "manual static preparation then ordinary guarded native hook",
+          "exact-target remote observation and continuous demonstrated external-fault recovery"
+        ],
+        "consumers": [
+          "Evidence consumers",
+          "release coordinator",
+          "package/init/plugin consumer"
+        ],
+        "entry_surfaces": [
+          "verification/discovery evidence",
+          "current Actions/native/consumer/profile records",
+          "internal/references/{ci,release}.md",
+          "pyproject and uv.lock"
+        ],
+        "scenarios": [
+          "full native matrix with three native Windows passes each",
+          "archive opt-in cases/build/Twine",
+          "default install lacks xdist and internal commands",
+          "historical marketplace replay distinguished from live execution",
+          "lost old native XML disclosed with later complete raw evidence",
+          "confirmed capacity/transport failure versus diagnosed code failure"
+        ],
+        "evidence": [
+          "raw.log and raw-verification-summary.json independently verify source-bound ten log hashes, six XML/coverage pairs and two native Windows XML reports",
+          "distribution.log and dependencies.log pass; only execnet and pytest-xdist added, no existing lock version changed",
+          "Retained build log: 18 archive cases and both Twine archives pass",
+          "atomic-reservation-consumer.log plus unexecuted probe source: installed runtime/hash, helper replay, user files and excluded maintenance commands",
+          "profile-atomic-isolated.log/XML: Python 3.11.13 and 14 real Git/hook passes; no .prof deserialization",
+          "release procedure retains package-before-tag-before-marketplace, hook/index ownership and current-SHA failure blocking."
+        ],
+        "status": "complete"
+      }
+    ],
+    "partitions": [
+      {
+        "id": "P-P001",
+        "scope": "Closed source selection and trusted released-source reuse",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C002",
+          "P-C003"
+        ],
+        "evidence": [
+          "focused.log: all eight job obligations and adverse proof/API/pagination controls",
+          "focused.log: closed-pointer, mixed/source/mode/type/precision/unsafe/malformed and tag-race controls",
+          "internal/ci_policy.py assess/Objects: committed typed inventory and exact marketplace-only changed set",
+          "internal/ci_policy.py full_proof/pages: same repository/head repository, exact commit, event/path/branch and mandatory successful jobs/steps",
+          "replay.log: current frozen policy accepts the actual historical tag-source proof, without new publication",
+          "P-F001/P-RC001: deterministic late tag handoff admits a different unproved source; investigation and bounded variant search are complete."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P002",
+        "scope": "Independent referenced tag resource, startup handler and version contract",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C004"
+        ],
+        "evidence": [
+          "actual-reference.log: actual v0.7.32 tag resource graph validated from frozen Git objects",
+          "focused.log: malformed nested tag-owned handler and full-fallback controls, independent restored-current/tag-source cases",
+          "internal/ci_policy.py reference/validate_startup_hook/validate_cli_version trace",
+          "P-F001/P-RC001: deterministic late tag handoff admits a different unproved source; investigation and bounded variant search are complete."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P003",
+        "scope": "Full/narrow workflow routing, aggregate, native Windows and report artifacts",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C001",
+          "P-C005",
+          "P-C007",
+          "P-C009",
+          "P-C010"
+        ],
+        "evidence": [
+          "consumer-raw-verification.json: installed runtime/helper hashes match current source; 27 commands/skills per host and default xdist absence",
+          "current actual build log: 18 archive tests and both Twine checks succeeded",
+          "current-actions data preserves failed source runs separately; corrected a8e1c1c raw source and outcomes independently verified",
+          "distill bounded commit retry remains scoped to distill under historical CON-001; current CI external recovery does not replace it",
+          "distribution.log: current generated Claude/Codex and maintainer consistency passed",
+          "focused.log: each expected result failure/cancellation/skip and unknown assessment rejected",
+          "focused.log: real Git reservation/recovery, nested reports and socket deadline controls",
+          "historical-flow-verification.json: carried jobs distinguished from actual executions across attempts",
+          "historical-flow-verification.json: six historical run execution counts reconciled",
+          "internal/ci_policy.py verify_gate and ci.yml always gate with full needs set traced",
+          "matrix-comparison.json: all prior CI cases/outcomes and unchanged covered product lines retained",
+          "matrix-comparison.json: six supported OS/Python lanes retain all 3,093 prior cases and unchanged covered lines",
+          "pyproject/uv.lock diff: only dev xdist and its execnet dependency added; runtime dependencies and build allowlists unchanged",
+          "raw-verification.json: actual current gate successful only after applicable jobs succeeded",
+          "raw-verification.json: all six current suites have 3,124 cases; two native Windows reports are 3/3 zero skips; 10 added lifecycle controls pass in each lane",
+          "raw-verification.json: ten exact-current job logs, six complete suites, native Windows and native local original identities",
+          "release.md runner/API recovery retains SHA, run IDs, successes and artifacts with no automatic stop budget",
+          "P-F001/P-RC001: deterministic late tag handoff admits a different unproved source; investigation and bounded variant search are complete."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P004",
+        "scope": "Fixture environment/cache, nested pytest/report ownership and real Git maintenance lifecycle",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C006",
+          "P-C007"
+        ],
+        "evidence": [
+          "focused.log: all eight cache/environment controls and five nested launcher controls",
+          "focused.log: real Git reservation/recovery, nested reports and socket deadline controls",
+          "historical profile and current source-bound profile JSON: 288 catalogue discovery subprocesses reduced to one",
+          "matrix-comparison.json: six supported OS/Python lanes retain all 3,093 prior cases and unchanged covered lines",
+          "raw-verification.json: all six current suites have 3,124 cases; two native Windows reports are 3/3 zero skips; 10 added lifecycle controls pass in each lane",
+          "tests/automation_test_support.py: bounded native-binary/stat/selector name-only cache and fresh environment values"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P005",
+        "scope": "Atomic caller-index ownership, installed runtime propagation and recovery",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C010",
+          "P-C012"
+        ],
+        "evidence": [
+          "consumer-raw-verification.json: installed runtime/helper hashes match current source; 27 commands/skills per host and default xdist absence",
+          "consumer-raw-verification.json: source/standalone/installed helper bytes identical",
+          "current actual build log: 18 archive tests and both Twine checks succeeded",
+          "distribution.log: current generated Claude/Codex and maintainer consistency passed",
+          "focused.log: complete real-Git caller-index/foreign-lock/native-hook/idempotent recovery module including initialization failure, competing writer, recycled identity and vanished lock controls",
+          "pyproject/uv.lock diff: only dev xdist and its execnet dependency added; runtime dependencies and build allowlists unchanged",
+          "raw-verification.json: nine new reservation cases plus GC regression execute on every actual supported lane",
+          "src/codexspec/commit_runtime.py _distill_locked_index/_distill_commit: private complete fsynced marker before exclusive acquisition, POSIX inode pin/Windows exclusive rename, marker+identity+link count before publish/cleanup"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P006",
+        "scope": "Single-owner local release verification and scoped recovery instructions",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C008",
+          "P-C009"
+        ],
+        "evidence": [
+          "current-actions data preserves failed source runs separately; corrected a8e1c1c raw source and outcomes independently verified",
+          "distill bounded commit retry remains scoped to distill under historical CON-001; current CI external recovery does not replace it",
+          "historical-flow-verification.json: carried jobs distinguished from actual executions across attempts",
+          "internal/references/release.md and ci.md: manual static stage, installed ordinary hook and commit-staged analysis preserved",
+          "pre-commit config pytest has stages pre-commit only, Python file trigger unchanged",
+          "raw native current serial report independently parsed: 3,125 unique cases with 3,028 original outcomes retained",
+          "release.md runner/API recovery retains SHA, run IDs, successes and artifacts with no automatic stop budget"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P007",
+        "scope": "Source-bound measurement, complete case/line preservation and distribution evidence",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C001",
+          "P-C007",
+          "P-C010",
+          "P-C011"
+        ],
+        "evidence": [
+          "consumer-raw-verification.json: installed runtime/helper hashes match current source; 27 commands/skills per host and default xdist absence",
+          "current actual build log: 18 archive tests and both Twine checks succeeded",
+          "distribution.log: current generated Claude/Codex and maintainer consistency passed",
+          "focused.log: real Git reservation/recovery, nested reports and socket deadline controls",
+          "historical-flow-verification.json: six baseline counts reconcile carried executions",
+          "historical-flow-verification.json: six historical run execution counts reconciled",
+          "identity-verification.json: exact fingerprint and all 60 retained digests/state bytes independently reproduced",
+          "matrix-comparison.json: all prior CI cases/outcomes and unchanged covered product lines retained",
+          "matrix-comparison.json: six supported OS/Python lanes retain all 3,093 prior cases and unchanged covered lines",
+          "pyproject/uv.lock diff: only dev xdist and its execnet dependency added; runtime dependencies and build allowlists unchanged",
+          "raw-verification.json and matrix-comparison.json: raw log/XML/coverage identities checked independently",
+          "raw-verification.json: all six current suites have 3,124 cases; two native Windows reports are 3/3 zero skips; 10 added lifecycle controls pass in each lane",
+          "raw-verification.json: ten exact-current job logs, six complete suites, native Windows and native local original identities",
+          "verification-evidence explicitly discloses contention, replay/live distinction and missing historical raw report; stale dated status has a separate maintenance suggestion"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P008",
+        "scope": "Confirmed feature requirements, design/plan/tasks and candidate knowledge conformance",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C001",
+          "P-C002",
+          "P-C003",
+          "P-C004",
+          "P-C005",
+          "P-C006",
+          "P-C007",
+          "P-C008",
+          "P-C009",
+          "P-C010",
+          "P-C011",
+          "P-C012"
+        ],
+        "evidence": [
+          "actual-reference.log: actual v0.7.32 tag resource graph validated from frozen Git objects",
+          "consumer-raw-verification.json: installed runtime/helper hashes match current source; 27 commands/skills per host and default xdist absence",
+          "consumer-raw-verification.json: source/standalone/installed helper bytes identical",
+          "current actual build log: 18 archive tests and both Twine checks succeeded",
+          "current-actions data preserves failed source runs separately; corrected a8e1c1c raw source and outcomes independently verified",
+          "distill bounded commit retry remains scoped to distill under historical CON-001; current CI external recovery does not replace it",
+          "distribution.log: current generated Claude/Codex and maintainer consistency passed",
+          "focused.log: all eight cache/environment controls and five nested launcher controls",
+          "focused.log: all eight job obligations and adverse proof/API/pagination controls",
+          "focused.log: closed-pointer, mixed/source/mode/type/precision/unsafe/malformed and tag-race controls",
+          "focused.log: complete real-Git caller-index/foreign-lock/native-hook/idempotent recovery module including initialization failure, competing writer, recycled identity and vanished lock controls",
+          "focused.log: each expected result failure/cancellation/skip and unknown assessment rejected",
+          "focused.log: malformed nested tag-owned handler and full-fallback controls, independent restored-current/tag-source cases",
+          "focused.log: real Git reservation/recovery, nested reports and socket deadline controls",
+          "historical profile and current source-bound profile JSON: 288 catalogue discovery subprocesses reduced to one",
+          "historical-flow-verification.json: carried jobs distinguished from actual executions across attempts",
+          "historical-flow-verification.json: six baseline counts reconcile carried executions",
+          "historical-flow-verification.json: six historical run execution counts reconciled",
+          "identity-verification.json: exact fingerprint and all 60 retained digests/state bytes independently reproduced",
+          "internal/ci_policy.py assess/Objects: committed typed inventory and exact marketplace-only changed set",
+          "internal/ci_policy.py full_proof/pages: same repository/head repository, exact commit, event/path/branch and mandatory successful jobs/steps",
+          "internal/ci_policy.py reference/validate_startup_hook/validate_cli_version trace",
+          "internal/ci_policy.py verify_gate and ci.yml always gate with full needs set traced",
+          "internal/references/release.md and ci.md: manual static stage, installed ordinary hook and commit-staged analysis preserved",
+          "matrix-comparison.json: all prior CI cases/outcomes and unchanged covered product lines retained",
+          "matrix-comparison.json: six supported OS/Python lanes retain all 3,093 prior cases and unchanged covered lines",
+          "pre-commit config pytest has stages pre-commit only, Python file trigger unchanged",
+          "pyproject/uv.lock diff: only dev xdist and its execnet dependency added; runtime dependencies and build allowlists unchanged",
+          "raw native current serial report independently parsed: 3,125 unique cases with 3,028 original outcomes retained",
+          "raw-verification.json and matrix-comparison.json: raw log/XML/coverage identities checked independently",
+          "raw-verification.json: actual current gate successful only after applicable jobs succeeded",
+          "raw-verification.json: all six current suites have 3,124 cases; two native Windows reports are 3/3 zero skips; 10 added lifecycle controls pass in each lane",
+          "raw-verification.json: nine new reservation cases plus GC regression execute on every actual supported lane",
+          "raw-verification.json: ten exact-current job logs, six complete suites, native Windows and native local original identities",
+          "release.md runner/API recovery retains SHA, run IDs, successes and artifacts with no automatic stop budget",
+          "replay.log: current frozen policy accepts the actual historical tag-source proof, without new publication",
+          "src/codexspec/commit_runtime.py _distill_locked_index/_distill_commit: private complete fsynced marker before exclusive acquisition, POSIX inode pin/Windows exclusive rename, marker+identity+link count before publish/cleanup",
+          "tests/automation_test_support.py: bounded native-binary/stat/selector name-only cache and fresh environment values",
+          "verification-evidence explicitly discloses contention, replay/live distinction and missing historical raw report; stale dated status has a separate maintenance suggestion",
+          "P-F001/P-RC001: deterministic late tag handoff admits a different unproved source; investigation and bounded variant search are complete."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P001",
+        "scope": "Committed-source equivalence, external proof parsing, independent referenced-tag contract and startup hook safety",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C001",
+          "S-C002"
+        ],
+        "evidence": [
+          "internal/ci_policy.py all entry-to-consumer flows",
+          "focused.log",
+          "replay-summary.json",
+          "Incoming SFO-001 verified against current tag-owned negative/positive controls",
+          "S-F001 reproduced by a real-Git tagged-ancestor/current-restored control; tag-helper.log exits 1 because invalid helper reference is accepted.",
+          "Metadata clarification: investigation and bounded variant work are complete. S-F001 is the assessed defect, not unfinished review coverage; its failed rejection probe and outgoing obligation remain unchanged."
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P002",
+        "scope": "Workflow mode routing, exact aggregate outcomes and PR/main cancellation identity",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C001",
+          "S-C003"
+        ],
+        "evidence": [
+          ".github/workflows/ci.yml entire graph and shell/Pwsh boundaries",
+          "focused.log",
+          "replay-summary.json",
+          "current native Actions run 48703437857"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P003",
+        "scope": "Fresh Git environment/catalogue cache, caller report ownership, test scheduling and synchronous maintenance integration",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C004"
+        ],
+        "evidence": [
+          "tests/automation_test_support.py and unchanged tests/run_pytest.py",
+          "focused.log",
+          "raw-verification-summary.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P004",
+        "scope": "Caller-index exclusive reservation, descriptor/marker/candidate lifecycle, recovery and installed helper identity",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C005",
+          "S-C006"
+        ],
+        "evidence": [
+          "src/codexspec/commit_runtime.py surrounding snapshot/guarded/distill call graph",
+          "focused.log",
+          "raw-verification-summary.json",
+          "distribution.log"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P005",
+        "scope": "Current source/evidence provenance, preserved case and line coverage, development dependency/package/init boundary, release instruction sequencing and bounded historical authority",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C006"
+        ],
+        "evidence": [
+          "frozen-identity.json",
+          "raw-verification-summary.json",
+          "replay-summary.json",
+          "dependencies.log",
+          "distribution.log",
+          "Authoritative feature/history and source-bound raw execution records; ordinary artifact correctness claims independently assessed."
+        ],
+        "status": "complete"
+      }
+    ],
+    "variant_searches": [
+      {
+        "root_cause_id": "P-RC001",
+        "finding_ids": [
+          "P-F001"
+        ],
+        "cause": "The assessed tag commit and proof identity remain only in decision JSON. Fixed Actions outputs and downstream job arguments propagate mode/reference-changed only; a separately fetched tag is validated afresh without comparing it with the identity that authorized omission.",
+        "scope": [
+          "assessment source/proof final recheck",
+          "Actions job outputs and separate reference checkout",
+          "marketplace focused contracts",
+          "aggregate gate consumer"
+        ],
+        "methods": [
+          "Trace each produced identity from assessment JSON/GITHUB_OUTPUT through workflow arguments and gate needs",
+          "Real-Git ancestor-tag handoff controls with ordinary metadata and changed product/runtime source",
+          "Expected source-binding regression with preserved source snapshots",
+          "Inspect clean during-assessment tag-race control and full-mode routing"
+        ],
+        "checked_locations": [
+          "internal/ci_policy.py:426-429 final in-assessment tag equality (clean existing control)",
+          ".github/workflows/ci.yml:65-67 assessment job output boundary",
+          ".github/workflows/ci.yml:99-111 independent reference checkout/CLI",
+          ".github/workflows/ci.yml:129-134 current-source metadata/contracts consumer",
+          "internal/ci_policy.py:436-451 result-only aggregate",
+          "internal/ci_policy.py:480-483 mode-only GITHUB_OUTPUT",
+          "tests/test_ci_policy.py tag-race and bad-tag full-fallback cases"
+        ],
+        "evidence": [
+          "tag-handoff.log: distinct ancestor tag accepted after assessment with full jobs skipped",
+          "tag-handoff-product.result.json: proved runtime fa0040 versus unproved runtime ed6f39, accepted reference and aggregate",
+          "tag-handoff-regression.command.json: exit 1 with unchanged mirror source",
+          "During-assessment tag movement is rechecked and the existing full-mode path keeps full jobs; these are controls, not separate defects. One missing cross-job identity propagation cause covers the downstream surfaces."
+        ],
+        "reason": null,
+        "status": "complete"
+      },
+      {
+        "root_cause_id": "S-RC001",
+        "finding_ids": [
+          "S-F001"
+        ],
+        "cause": "The tag-owned standalone helper is admitted on regular-file presence and byte equality to its tagged source, without establishing the necessary Python syntax prerequisite. Full current-source execution is permitted even when it cannot validate that tagged program.",
+        "scope": [
+          "All tag-owned Python programs inspected by internal/ci_policy.py and the reference/full/gate consumers that could supply an upstream guarantee."
+        ],
+        "methods": [
+          "Real-Git ancestor tag with both helper/runtime replaced by syntax-invalid bytes; restore valid current files and point metadata at the tag, then call assess and validate_reference without executing tag-owned code.",
+          "Trace referenced CLI parser, startup-hook validation, source-equivalence/full_proof authorization and CI full fallback to check whether another boundary rejects the source.",
+          "Inspect current distribution/package/plugin checks to distinguish current-checkout validation from tag-owned validation."
+        ],
+        "checked_locations": [
+          "internal/ci_policy.py:validate_cli_version",
+          "internal/ci_policy.py:validate_startup_hook",
+          "internal/ci_policy.py:reference helper/source comparison",
+          "internal/ci_policy.py:assess/full_proof/verify_gate",
+          ".github/workflows/ci.yml reference/full/build/gate paths",
+          "internal/release.py:check_marketplace",
+          "internal/command_template_fragments.py:check_self_bootstrap",
+          "tests/test_plugin_commit_guidance.py current development bundle tests"
+        ],
+        "evidence": [
+          "tag-helper-probe-summary.json: full selection; reference_rejected=false; matching invalid tagged programs and restored current source.",
+          "tag-helper.log: deterministic failed rejection assertion, exit 1; tag source 3d8dd4d5a6985f0d7ef77c77b5470527ba1180b9, restored current fixture 2dea8e9dc897401f2aba9b880409e96449a5d5cf.",
+          "The tag-owned CLI source is parsed by ast.parse and invalid syntax is covered by the focused tests; the nested startup Git handler has a separate validated grammar and nine full-fallback controls. These do not validate the standalone Python helper.",
+          "Current distribution, package and plugin checks read current restored files; full_proof is not sought when changed runtime inputs already select full. The final full-mode map accepts successful reference/current jobs. No additional distinct qualifying occurrence in the bounded tag-owned Python scope."
+        ],
+        "reason": null,
+        "status": "complete"
+      }
+    ]
+  },
+  "follow_up": {
+    "received": [
+      {
+        "id": "SFO-001",
+        "origin_fingerprint": "sha256:97eb1ae3a982a90e5ccd612e91ac31ae4131c0a4ffb9c93902c7398028502558",
+        "source_ids": [
+          "SF-001"
+        ],
+        "statement": "Establish valid referenced-tag startup hook behavior for a changed marketplace reference independently of corrected current-target full verification, including malformed nested-handler/full-fallback controls.",
+        "status": "verified",
+        "evidence": [
+          "P-C004 and P-P002: tag-owned nested handler validation traced independently of current checkout",
+          "focused.xml: nine malformed nested-handler/full-fallback controls and valid tag/current hook independence pass",
+          "actual-reference.log: actual frozen v0.7.32 hook/resource contract passes; replay.log validates current policy against historical actual tag proof",
+          "S-C002/S-P001",
+          "focused.log: nine malformed tag-owned nested handler variants block reference after current source is restored; valid tag hook is independent of current hook bytes.",
+          "replay-summary.json: current v0.7.32 tag reference independently validates; historical narrow route succeeds only with tag-source proof."
+        ]
+      }
+    ],
+    "required": [
+      {
+        "id": "P-OUT001",
+        "origin_fingerprint": "sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24",
+        "source_ids": [
+          "P-F001",
+          "P-C003",
+          "P-C004",
+          "P-C005",
+          "P-P001",
+          "P-P002",
+          "P-P003",
+          "P-P008"
+        ],
+        "statement": "Re-establish that the referenced tag commit, relevant inventory and successful trusted full-source proof stay bound across assessment, the independently fetched reference check and narrow aggregate acceptance. A tag changing between those jobs must not authorize omission for another source.",
+        "status": "open",
+        "evidence": [
+          "P-F001 and P-RC001; tag-handoff-product.result.json; tag-handoff-regression.log"
+        ]
+      },
+      {
+        "id": "S-FO002",
+        "origin_fingerprint": "sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24",
+        "source_ids": [
+          "S-F001",
+          "S-P001"
+        ],
+        "statement": "For a changed canonical marketplace ref, establish that an unusable tag-owned standalone Python helper cannot pass the independent reference gate merely because it matches its tagged runtime, including when the current head restores valid sources and full verification succeeds; retain valid-release, mismatch, malformed-hook and CLI-version controls.",
+        "status": "open",
+        "evidence": [
+          "S-F001",
+          "tag-helper.log",
+          "tag-helper-probe-summary.json"
+        ]
+      }
+    ]
+  },
+  "coverage_gaps": [
+    {
+      "id": "P-G001",
+      "scope": "live new marketplace publication and post-merge experiment",
+      "impact": "No new publication or merge is authorized; current-policy real-Git/actual historical API replay and deterministic routing controls cover the narrow behavior, but cannot establish an unexecuted live new-release or merged-feature run. Non-blocking under plan P6 and explicit experiment disclosure.",
+      "blocking": false
+    },
+    {
+      "id": "P-G002",
+      "scope": "pre-existing isolated pip-audit target",
+      "impact": "The retained configured hook audits its isolated tool environment. Project-lock advisories concern unchanged existing versions, and the new dev packages are not among them. This existing limitation cannot be represented as a project dependency safety pass; it is not attributable to this change.",
+      "blocking": false
+    },
+    {
+      "id": "P-G003",
+      "scope": "historical f010c8f native serial XML",
+      "impact": "The original full serial raw XML was overwritten before retention. Its claimed counts are derived historical evidence only. Current immutable native XML independently preserves all original collection IDs/outcomes through the retained complete parallel bridge, and all six current raw matrix reports are available; current mandatory coverage is not inferred from the missing file.",
+      "blocking": false
+    }
+  ],
+  "coverage_gap_count": 3,
+  "scenario_decisions": [],
+  "review_context": "isolated",
+  "reviewers": {
+    "primary": "complete",
+    "specialists": [
+      {
+        "profile": "authorization/trust",
+        "state": "complete",
+        "reason": "A separate fresh specialist completed the coupled trust/process/environment/parser/filesystem/index and distribution boundaries without primary or coordinator conclusions."
+      }
+    ]
+  }
+}
+```
+
+#### Validated maintenance companion — schema 1
+
+```json
+{
+  "schema_version": "1",
+  "target_fingerprint": "sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24",
+  "suggestions": [
+    {
+      "id": "M-P001",
+      "location": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/verification-evidence.md:233",
+      "summary": "Date the older pending-matrix statement and keep one current status.",
+      "problem": "The Current packaged ownership correction section still says its exact-head matrix is pending at bcaa616, while the document opening reports the completed a8e1c1c six-platform run. Both read as current status, forcing readers to reconstruct chronology to determine the remaining gate.",
+      "improvement": "Move the bcaa616 pending observation into explicitly dated historical context or replace it with a link to the current source-bound status at the top; retain the historical observation and its source identity where useful.",
+      "benefit": "Makes the present verified target and remaining review work clear without requiring readers to reconcile contradictory current-status prose.",
+      "evidence": [
+        ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/verification-evidence.md:3 identifies a8e1c1c and completed run 48703437857",
+        ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/verification-evidence.md:233 identifies older bcaa616 and says matrix remains pending",
+        "raw-verification.json independently verifies the completed a8e1c1c run"
+      ],
+      "affected_paths": [
+        ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/verification-evidence.md"
+      ],
+      "compatibility": "Documentation-only clarification; preserve raw observations, exact source identities, unavailable-report limitations and every verification obligation. No runtime, workflow or public command change."
+    }
+  ]
+}
+```
+
+#### Primary source human report
+
+````markdown
+## Verdict
+**FAIL** — the narrow workflow can accept a different tag source from the commit whose successful full proof authorized skipped verification. This is a completed primary component; the coordinator owns independent specialist reconciliation.
+
+## Scope
+- Default complete-feature target: origin/main / merge-base e74b0ae4871ff4403f02fc38805321933b960fd1 → HEAD a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0 and selected current changes. Full inventory: 62 descriptors (62 committed, 0 staged, 7 also unstaged, 0 untracked). All 60 retained paths received fresh semantic coverage; none was carried from an old result.
+- Incremental invocation since sha256:97eb1ae3a982a90e5ccd612e91ac31ae4131c0a4ffb9c93902c7398028502558; validated scope expands to every retained path. Fingerprint independently reproduced: sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24. Each retained per-entry digest and all supplied base/head/index/worktree bytes were independently verified.
+- The exact current-feature implementation.md and review-code.md descriptors are excluded as separately validated process records, with no code partition. Their content, diffs and blobs were not read. This review does not certify archive delivery.
+- Records: /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary. Twelve contracts, eight semantic partitions, all seven dimensions and all 28 tasks.md scenarios assessed. All eight partitions have completed review work. P-F001 records failed product behavior; it does not indicate unfinished review. The neutral incoming startup-hook obligation is independently verified.
+- Fresh isolated primary context; no old completed coverage, findings, repair reasoning or specialist output read. Decision mode: reviewer; no pending scenario decisions.
+- Activated profiles: authorization/trust (proof authorizes omission), command/process execution (Git and hook invocation), filesystem/path handling (native index reservation), parsing/configuration (strict JSON/AST/workflow outputs), persistence/state (caller index and recovery), network/provider behavior (API/jobs/attempts), concurrency/lifecycle (tag handoff, writers/workers/maintenance), public API/CLI compatibility (standalone helper protocol), secrets/injection (quoted tag handler and request token boundary), build/dependency behavior (dev dependency and distribution boundary).
+- Standards: LOG, BUS, SEC, CON, ROB, PER and MAI all apply and are complete, with their specific triggers, scope, evidence and exact resource hashes in standards.json. Python detail applies to parsing/process/filesystem semantics; shell detail applies to workflow commands and hook quoting. Other indexed languages/frameworks have no affected runtime path. Maintenance assessment is complete.
+
+## Findings
+- **[P-F001][P2] .github/workflows/ci.yml:111 — Bind the later reference check to the tag commit that authorized reuse.** Assessment records a successful proof and exact inventory for tag commit C, then exports only mode/reference-changed. The separate reference checkout can fetch the tag after it moves to another valid ancestor B. Its command validates B without receiving or comparing C; marketplace contracts exercise current source, and the aggregate accepts successful job results with full lint/test/build skipped. The final equality inside assess covers movement during assessment only.
+- Real-Git witnesses reproduce both an ordinary source difference and a product-source difference. In the product control, the proved ancestor has current runtime hash fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297; the subsequently referenced ancestor has synchronized runtime/helper hash ed6f39d1a91b524f2a8556d7d646800827a2a02fe81f9a9894e6b5a9b0a7ae62 and lacks the Windows directory-redirect guard. Both are real ancestors with the same valid version/resource layout. Reference and aggregate accept despite no proof for B. This is a controlled local policy/workflow handoff witness, not a live tag change; tag-owned code was never executed.
+- Evidence: tag-handoff.log, tag-handoff-product.result.json and tag-handoff-regression.log. The expected source-binding regression exits 1. Root cause P-RC001; the bounded search traced assessment JSON/Actions outputs, its clean in-assessment race check, the separate reference checkout, current-source metadata contracts and result-only aggregate. They form one missing cross-job identity propagation defect; no additional qualifying sibling was found. REQ-005/S07 and design C2 require the referenced source and its trusted proof to remain bound.
+
+### Maintenance Suggestions
+- **[M-P001] .codexspec/specs/2026-1211-0244vb-cicd-efficiency/verification-evidence.md:233.** The Current packaged ownership correction section says the older bcaa616 matrix remains pending, while the opening reports completed a8e1c1c/run 48703437857 verification. Date that older observation or point it to the single current status. This removes present ambiguity about the remaining gate while preserving raw observations, source identities, compatibility and all obligations. Exact target-bound version-1 companion: maintenance.json.
+
+## Requirements Coverage
+- **Complete assessment** of REQ-001..010, NFR-001..002 and every enumerated T02/T03 S1..S5, T04/T05 S1..S4, T06 S1..S5 and T08 S1..S5. Existing controls execute successfully, but the newly exercised between-jobs tag-change variant fails the required trusted-source binding. Individual scenario evidence and affected failures are recorded in result.json.
+- Historical authority was reconstructed from distill version management (caller state, analyzed content and bounded non-blocking knowledge-commit recovery), runtime reliability (selected index, both helper copies, native Windows/distribution), internal release (ordered publication and exact-target observation), and unified staged analysis (analysis/commit equality and standalone helper). Distill retry limits apply to knowledge commits; they do not replace the current continuous external CI recovery decision.
+- The default installation/build allowlists and public command boundary remain unchanged. Both derived runtime copies and installed helper/metadata hashes match the current source. Current retained consumer projects contain 27 Claude commands and 27 Codex skills, exclude maintenance entries and have no default xdist installation. Separate process-record delivery remains coordinator-owned.
+
+## Verification Summary
+- All project commands ran only in the independent mirror, with its .venv first on PATH, PYTHONPATH set to mirror src/root, bytecode disabled, and caches/temp/reports under this primary output directory. Each command has actual stdout/stderr, cwd, exit, import location and pre/post status plus tracked hashes. All source comparisons are unchanged. No installation/update, formatting writes, repair, project Git mutation or publication occurred.
+- focused.log: exit 0. 274 passed in 2030.13 seconds; policy, fixture, launcher/report, full distill commit/recovery, interface and installation-upgrade modules. Exact command/cwd and pre/post source evidence: focused.command.json.
+- distribution.log: exit 0. passed. Exact command/cwd and pre/post source evidence: distribution.command.json.
+- lint.log: exit 0. passed. Exact command/cwd and pre/post source evidence: lint.command.json.
+- actual-reference.log: exit 0. passed. Exact command/cwd and pre/post source evidence: actual-reference.command.json.
+- replay.log: exit 0. passed. Exact command/cwd and pre/post source evidence: replay.command.json.
+- tag-handoff.log: exit 0. Controlled real-Git handoff witness successfully reproduces unsafe acceptance; this success is reproduction evidence, not product correctness. Exact command/cwd and pre/post source evidence: tag-handoff.command.json.
+- tag-handoff-product.log: exit 0. Controlled real-Git handoff witness successfully reproduces unsafe acceptance; this success is reproduction evidence, not product correctness. Exact command/cwd and pre/post source evidence: tag-handoff-product.command.json.
+- tag-handoff-regression.log: exit 1. Required cross-job source-binding assertion fails deterministically; attributed to P-F001. Exact command/cwd and pre/post source evidence: tag-handoff-regression.command.json.
+- Independent raw-data checks: exact current a8e1c1c merge checkout tree; all ten job-log hashes; six 3,124-case suites; both native Windows reports 3/3 with zero skips; all ten added reservation/maintenance controls successful in each lane; native local immutable XML retains all 3,028 original identities/outcomes. All six same-platform comparisons retain every prior 3,093-case identity/outcome and every covered unchanged product line. Current build log contains 18 actual archive successes and both Twine checks.
+- Six historical baseline execution counts independently reconcile carried records. Current-policy replay accepts actual historical v0.7.32/run 48593326913 proof without a new publication. Raw JSON/XML/logs and retained consumer source were read only as data; no original-checkout source was imported/executed and no profiling binary was deserialized.
+
+## Coverage Gaps
+- P-G001 (non-blocking), live new marketplace publication and post-merge experiment: No new publication or merge is authorized; current-policy real-Git/actual historical API replay and deterministic routing controls cover the narrow behavior, but cannot establish an unexecuted live new-release or merged-feature run. Non-blocking under plan P6 and explicit experiment disclosure.
+- P-G002 (non-blocking), pre-existing isolated pip-audit target: The retained configured hook audits its isolated tool environment. Project-lock advisories concern unchanged existing versions, and the new dev packages are not among them. This existing limitation cannot be represented as a project dependency safety pass; it is not attributable to this change.
+- P-G003 (non-blocking), historical f010c8f native serial XML: The original full serial raw XML was overwritten before retention. Its claimed counts are derived historical evidence only. Current immutable native XML independently preserves all original collection IDs/outcomes through the retained complete parallel bridge, and all six current raw matrix reports are available; current mandatory coverage is not inferred from the missing file.
+- No incomplete mandatory evidence or pending scenario decision remains. The functional defect is retained as P-F001 and its current-target outgoing obligation P-OUT001; optional limitations do not waive it.
+````
+
+#### Specialist source human report
+
+````markdown
+## Verdict
+
+**FAIL** — S-F001/P2 reproduces an accepted reference to a standalone helper with invalid Python syntax after corrected current source selects full verification. Review work and the incoming hook obligation are complete; this defect blocks the feature gate.
+
+## Scope
+
+- Frozen target `sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24`; default selector, source `/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency`, HEAD `a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0`, base/merge base `origin/main` / `e74b0ae4871ff4403f02fc38805321933b960fd1`.
+- Incremental since `sha256:97eb1ae3a982a90e5ccd612e91ac31ae4131c0a4ffb9c93902c7398028502558`; calculated scope reaches all 60 retained paths. Independently reproduced target/entry digests and decoded source/Git states. Retained segment counts are 60 committed, zero staged, six unstaged and zero untracked. Full manifest has 62 descriptors, including the two withheld process records; their contents were never read. Specialist semantic coverage traces 54 selected paths across five completed review partitions and six assessed contracts. S-P001 is complete review coverage with admitted defect S-F001; its failed rejection probe does not indicate unfinished review work. Primary owns whole-inventory disposition.
+- Fresh isolated specialist; no other reviewer output, old result/coverage, coordinator scratch conclusions, original source execution, Git mutation or binary profile deserialization. Decision mode: reviewer.
+- All ten coupled risk profiles activated by source/proof authorization, subprocess/credential boundaries, JSON/AST/resource parsing, native index/descriptor lifecycle, worker/report isolation and package/init release boundaries. All seven dimensions are applicable and completed: LOG predicates and identity; BUS required failure/result/reuse semantics; SEC trust/credentials/ownership; CON locks/workers/cancellation; ROB parser/API/IO/recovery; PER measured cache/scheduling; MAI current structural benefit. Python and shell details apply; other indexed languages/frameworks do not participate. Exact selected standards, rationales and hashes are in `standards.json`.
+
+## Findings
+
+[S-F001][P2] internal/ci_policy.py:254 — Reject unusable tag-owned Python helpers independently of full fallback.
+
+A real ancestor tag contains the same invalid Python bytes in its plugin commit helper and source runtime. The current head restores both valid files and updates the marketplace pointer. Assessment correctly selects full, but `validate_reference` still returns success because lines 254–256 check only equality. Correct current-source lint/tests/build do not validate the broken tagged program; the full-mode aggregate accepts their successes and a successful reference job. Plugin consumers then receive a helper that Python cannot parse.
+
+The failed rejection control is retained in `tag-helper.log` (exit 1), `tag-helper-probe-summary.json` and `probe_tag_helper.py`; tag-owned code was never executed. This is a missing requirement at the new REQ-004 S04 independent helper/reference boundary, rather than a general proof of arbitrary Python runtime behavior. Root cause S-RC001 was traced through all Python source validators and denial consumers. CLI syntax and startup-hook grammar have separate protection; current distribution/package/plugin checks inspect restored current files and do not reject this tagged helper. No additional distinct occurrence was admitted in that bounded Python scope. Objective follow-up S-FO002 retains the required denial and valid-release behavior.
+
+### Maintenance Suggestions
+
+None. Assessment considered current comprehension and consistency of policy validation, workflow maps, reservation ownership and evidence disclosures. No substantiated present benefit justified additional abstraction or unrelated cleanup.
+
+## Requirements Coverage
+
+Complete assessment of specialist obligations under REQ-001..010/NFR-001..002; S-F001 violates the independent helper/reference contract, with every enumerated T02/T03/T04/T05/T06/T08 scenario mapped to actual evidence in `result.json`. Release recovery authority remains separate from bounded distill-content recovery; historical requirements are scoped to their named behavior. T09 process-record reconciliation is coordinator-owned and is not inferred from code review.
+
+SFO-001 is verified: nine malformed tag-hook variants block the tag-owned reference while current hook bytes are restored and assessment falls back to full; valid tag-hook validation is independent of current-hook text. Current reference validation and historical real-Git/source API replay also pass.
+
+## Verification Summary
+
+All project executions use `/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace`, its copied Python environment first on PATH, mirror source first on PYTHONPATH, disabled bytecode and external specialist-owned cache/temp/report paths. Every check records command, cwd, exit, import path and pre/post Git status/tracked hashes; source identities remain unchanged.
+
+- Focused policy/cache/index/hook/report/upgrade/interface check: 274 XML cases; exit 0 (`focused.log`, `focused.xml`, `focused.json`).
+- Raw verification: source-bound run 48703437857 matches HEAD/tree and tested merge `af87ebc957fb3596bfa0097314e253166db8ba50`. Ten job log hashes match. Six complete 3,124-case suites retain baseline outcomes and all mapped unchanged covered product lines; both serial native Windows XML reports have three passes/zero skips. Nine initialization/competing writer controls and the GC snapshot pass per platform. Immutable local native report has 3,125 cases, 3,019 passes and 106 existing skips. Native evidence is read as data (`raw.log`, `raw-verification-summary.json`).
+- Six historical run/job baselines independently reconcile elapsed time, executed suite counts, carried results and empty-runner cancellations (`baseline.log`). All 3,028 original local case outcomes match the retained bridge and current native XML (`local-native.log`). Independent historical marketplace replay succeeds with exact source/run provenance; current broad target selects full. Three positive gate maps and 78 negative aggregate controls pass (`replay.log`). Replay is not a live new marketplace publication.
+- Distribution check and dependency/allowlist inspection pass (`distribution.log`, `dependencies.log`). Only execnet 2.1.2 and pytest-xdist 3.8.0 are added; existing locked versions are unchanged and production dependencies/allowlists are preserved. Retained actual build log contains 18 archive case passes and two Twine passes. Consumer log/probe data binds installed runtime/helpers and preserved user state; its scripts were not executed.
+- The additional real-Git tag-helper denial probe exits 1 because reference validation accepts a syntax-invalid matching helper/runtime after valid current files are restored. The failure is attributable to S-F001; source identity remains unchanged (`tag-helper.log`, `tag-helper.json`).
+- An incidental host Python 3.9 inspection failed before project import because tomllib is unavailable; its log is retained. The mirror Python inspection then passed. No target defect is attributed to that setup error.
+
+## Coverage Gaps
+
+No missing mandatory evidence prevents specialist completion. S-F001 remains merge-blocking. The original early native XML loss, historical replay scope and existing isolated-tool dependency-audit target limitation remain explicit historical evidence limits, not current passes. Mandatory native Windows evidence is supplied by actual retained supported-platform executions. This incremental component is not a final complete-round acceptance.
+
+<review-code-maintenance>
+{"schema_version":"1","target_fingerprint":"sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24","suggestions":[]}
+</review-code-maintenance>
+````
+
+#### Source-packet provenance and command evidence
+
+The full external component packets retain every raw snapshot. The exact source-packet hashes and compact per-command attestations below avoid duplicating repeated whole-repository hash dictionaries in this human record. The source human reports and validated root JSON above preserve the substantive findings, limits, scope and outcomes.
+
+```json
+{
+  "source_packets": {
+    "primary": {
+      "result_sha256": "a14cfc305f36d4266627f255c29ff341d0d19b08269be08cb75a5f0f7fc91ecc",
+      "human_report_sha256": "d6580381a7f22aedccc3c20c1d37632cc9a87af8ba1a2527354bf955c7241984",
+      "standards_sha256": "70f29b1d311b663ed6e51e48f886786ab3df6cf0f18b11249b29663db19663d2"
+    },
+    "specialist": {
+      "result_sha256": "cd5e1a5194d655f2851394c8cad805ffe53a3691f1a06b7ee2ba2e6a8735c983",
+      "human_report_sha256": "7658f7caad268deb6c954f9121d6f1796827dd08aa60d1cf3f1cb5f8690d276f",
+      "standards_sha256": "3c1f9bff0d4a7eaf92f22f6f050979be7b472e2a3ad7326c65291f744516605b"
+    }
+  },
+  "command_attestations": [
+    {
+      "owner": "primary",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python -m pytest tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_precommit_pytest_isolation.py tests/test_distill_commits.py tests/test_distill_review_interfaces.py tests/test_installation_upgrade.py -q --basetemp /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/focused-tmp -o cache_dir=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/pytest-cache --junitxml=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/focused.xml",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "primary/focused.log",
+      "log_sha256": "b5f96aa7124e29268c3d2c216c539bbeabdc2b56da7b963f7195a3d8917aa95e"
+    },
+    {
+      "owner": "primary",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python internal/command_template_fragments.py --check-distribution",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "primary/distribution.log",
+      "log_sha256": "754c8747a2c4c88807b275cfeab515526355da685bce5ad829780f95cb062497"
+    },
+    {
+      "owner": "primary",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python -m ruff check internal/ci_policy.py src/codexspec/commit_runtime.py tests/automation_test_support.py tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_distill_commits.py tests/test_distill_review_interfaces.py tests/test_installation_upgrade.py tests/test_precommit_pytest_isolation.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "primary/lint.log",
+      "log_sha256": "b60c749ee84727315f5b60ccf1ebce64d38e7e2003722b3760087aa898c9432a"
+    },
+    {
+      "owner": "primary",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python internal/ci_policy.py reference --head a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0 --repository Zts0hg/codexspec",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "primary/actual-reference.log",
+      "log_sha256": "f0a97ccde735886e7ce840ef34adcf36a8c8432bdb86e473d15c9c2cb28ab7da"
+    },
+    {
+      "owner": "primary",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/replay.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "primary/replay.log",
+      "log_sha256": "8286cffca439ed5e0cf091a108a10248b5a73250c2966371fa094cb968633b01"
+    },
+    {
+      "owner": "primary",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/tag_handoff_probe.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "primary/tag-handoff.log",
+      "log_sha256": "84a84518f6d6ce1c07d3d9fc2427d6cb5b6ca579bb982872f20e88f4ed9abf7d"
+    },
+    {
+      "owner": "primary",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/tag_handoff_product_probe.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "primary/tag-handoff-product.log",
+      "log_sha256": "6c50a7eec02cdc8f9cf41fbcbfa772b87e894d9a6e145244d0f09729315ab828"
+    },
+    {
+      "owner": "primary",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/primary/tag_handoff_regression.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 1,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "primary/tag-handoff-regression.log",
+      "log_sha256": "5bd33137103960f5b8a055a5f2a93c829cd49ab4b9b96dc557b1aa0d10c6fd09"
+    },
+    {
+      "owner": "specialist",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python -m pytest tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_distill_commits.py tests/test_precommit_pytest_isolation.py tests/test_installation_upgrade.py tests/test_distill_review_interfaces.py -q -o addopts= -o cache_dir=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/cache/pytest --basetemp=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/tmp/focused --junitxml=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/focused.xml",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "specialist/focused.log",
+      "log_sha256": "a278895dd842fffa21b45d41927e42492c5d47d81d9e4b33c832ea26df2a748e"
+    },
+    {
+      "owner": "specialist",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/verify_raw.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "specialist/raw.log",
+      "log_sha256": "19a15a2633a2bfc9b4d43a3d69e07e1415798bf9dbe62c524ee84777783cb381"
+    },
+    {
+      "owner": "specialist",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/replay_and_boundaries.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "specialist/replay.log",
+      "log_sha256": "61b40680c8640de271680eb4fc18aede7f511ba4955a8f104e84527d4b04b59c"
+    },
+    {
+      "owner": "specialist",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python internal/command_template_fragments.py --check-distribution",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "specialist/distribution.log",
+      "log_sha256": "a3680b6601c39b586ea892ad2bbaa58a7f72b62a64f73917b09aa8c5f188110e"
+    },
+    {
+      "owner": "specialist",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/inspect_dependencies.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "specialist/dependencies.log",
+      "log_sha256": "f8718de15f21971b04fd6428e3aac65b2c804ba4a33e2b861b67d437a2a14973"
+    },
+    {
+      "owner": "specialist",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/verify_baseline.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "specialist/baseline.log",
+      "log_sha256": "5f8930aa222bae03180e406413e730980769282936e75bc74837f4255169f071"
+    },
+    {
+      "owner": "specialist",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/verify_local_native.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 0,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "specialist/local-native.log",
+      "log_sha256": "dfa8608810dd8ba991d91352e3503bcb23c40f63e5d9746683def897459aa308"
+    },
+    {
+      "owner": "specialist",
+      "command": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/.venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24/specialist/probe_tag_helper.py",
+      "cwd": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace",
+      "exit_code": 1,
+      "import_location": "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/prepare-2026-1211-0244vb-2uotbnjf/workspace/src/codexspec/__init__.py",
+      "source_unchanged": true,
+      "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "tracked_sha256": "ad755f6c40d3bfd4f56dc36409acdc3dfc4c8c40e433a0f3e8a48edd596f085a",
+      "log": "specialist/tag-helper.log",
+      "log_sha256": "a9ee801b4c97a29e03acd91534487f59f91bb793c454171dc9c6c8db872e40f0"
+    }
+  ]
+}
+```
+
+#### Full scope inventory
+
+```json
+{
+  "projection_version": "codexspec-process-records-v1",
+  "withheld_paths": [
+    ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/implementation.md",
+    ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/review-code.md"
+  ],
+  "entries": [
+    {
+      "path": ".claude/commands/codexspec/commit-staged-helper.py",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:5958b8f2f35b5daefcebaae6e0a975640ba181e57001e0a8d12f5fcfbbd00e58",
+      "disposition": "verified by tool/generator",
+      "partition_ids": [
+        "P-P005",
+        "P-P007",
+        "S-P004"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/installation.json",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:3823a042d4242ae5b291272e72b4c3fe4a2a0cb4f05015bfdbd34d8257592d10",
+      "disposition": "verified by tool/generator",
+      "partition_ids": [
+        "P-P005",
+        "P-P007",
+        "S-P004"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/pitfalls/P-2026-1003-204985-4-cleanup-must-tolerate-disappearing-transient-files.md",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:9e49dc18bb7b1536c903a2ab42bee5ac0a574f975c0d05c31846aa0f6bb3d8e7",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P005",
+        "P-P007",
+        "P-P008"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/pitfalls/P-2026-1003-204985-5-mutation-tests-need-explicit-timestamp-changes.md",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:4612810d7d5d9f0f19d5aa4084d0f5d5dee3c4b973c662b18f1ed083c7bf2c45",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P005",
+        "P-P007",
+        "P-P008"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/pitfalls/P-2026-1129-1634js-1-isolate-nested-pytest-temporary-directories.md",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:aabc5a7513dd11744edde9a4e8fb4628031d2f57d985d774ed2d7b5510950aef",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "P-P008",
+        "S-P003",
+        "S-P004",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/pitfalls/P-2026-1211-0244vb-1-auditor-tool-environment-is-not-project-target.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:3e2027b4673898dde75bdec7e334201bffa5b17352f8d7af205f9538a02b6182",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "P-P008",
+        "S-P003",
+        "S-P004",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/pitfalls/P-2026-1211-0244vb-2-completed-job-logs-before-workflow-finish.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:2d38f178e9b10e6fea32ae84c99038a12a3803bd185c070411023e02972fae8e",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "P-P008",
+        "S-P003",
+        "S-P004",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/pitfalls/P-2026-1211-0244vb-3-nested-pytest-reports-need-private-paths.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:c13c26b9d6228bf4219026c2c9ab47a0c741d121120bd386c924ed9296e332de",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "P-P008",
+        "S-P003",
+        "S-P004",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/pitfalls/P-2026-1211-0244vb-4-python-ast-bindings-extend-beyond-name-nodes.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:437c802394a2917361dc634198a4dde78f6d39289cad53b261dd585109206be7",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P002",
+        "P-P008",
+        "S-P003",
+        "S-P004",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/pitfalls/P-2026-1211-0244vb-5-file-identities-can-be-recycled-after-close.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:874904d66cfddac7e33cdf180ff69793811c03fe064176ddccfe94b21bdfe877",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P005",
+        "P-P007",
+        "P-P008",
+        "S-P003",
+        "S-P004",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/pitfalls/P-2026-1211-0244vb-6-git-maintenance-outlives-commit-return.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:5d8c27a60b61eaefdd57ff3808e8c4137b3270c4e7a3a2d3ba83e23de9cdf016",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "P-P008",
+        "S-P003",
+        "S-P004",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/pitfalls/P-2026-1211-0244vb-7-native-path-strings-use-platform-separators.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:c7db880a85234ba8d222ed0644e0e2742db4c0a1643c194fb2539207444337b6",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "P-P008",
+        "S-P003",
+        "S-P004",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/strategies/S-2026-1211-0244vb-1-stable-checkout-during-mutating-gates.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:9d24ca230b41c08432b29f89f2de0759654634eccf80c4360231702005bae236",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "P-P008",
+        "S-P003",
+        "S-P004",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/profile/strategies/S-2026-1211-0244vb-2-isolate-latency-profiling-from-heavy-runs.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:0e91df1c11cf90a00dd80073ab1e9bb903f75cd8cc5f42c6fd20a67af249f503",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "P-P008",
+        "S-P003",
+        "S-P004",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/scripts/commit-staged-helper.py",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:48cd70e246f06821eaa15fbae74b837a8fece87168d7efcbbf48fe5a5e44b95c",
+      "disposition": "verified by tool/generator",
+      "partition_ids": [
+        "P-P005",
+        "P-P007",
+        "S-P004"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:2787fb32fc26b2fb1db2636ee9a639d48d4edf6bddc6770105739caaeca59a97",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/discovery-evidence.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:53245bbc6439986e8a49202484a32ca7a1f0b788a3619428b5e007dac03c70b6",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/atomic-reservation-repair.json",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed",
+        "unstaged"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:8cd3688b6eb2e435dd6f4a5a5c16a8d93fbacfd9507a289421db4906596c6012",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/baseline-collection.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:9badae519a7834ee386b6a3dd97aade97022ad569b2b7962d1e0a1bce747fd27",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/ci-baseline.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:3f7318bcc28d758adff07819fcb0bf7ae8aefffeff468162b9fb38090c37f358",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/consumer-install.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:db309663ba928d4be78cba35324471bd1c34bdf879e7b6bf0382574c53f0a284",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/current-actions.json",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed",
+        "unstaged"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:06e901583fe648515b92e8b8ae51b2cf3f5e706141550984cbb218bec45d87b4",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/current-consumer.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:04de67ed6f3ab7228771e3987b9788add276321b53679238361884a2c4471143",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/dependency-audit.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:cce9a9cc2364adda5956b360d9a757fbe1519f17ee19f33eddd8f2e9c2b587e0",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/git-profile.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:9b0d81e7fa9d339cf03a5aa46e8d7e81bbe966bef0fab089993bf90ab19add24",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/index-reservation-repair.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:7195ad78e44b69fd345a5ea31a21c520cab0714d0d11048dcd4da9ac92d90f8f",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/maintenance-repair.json",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed",
+        "unstaged"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:87912e157ef316fb455a217c28dd2bd530ce07eeb77eded6640609dfb21bd66e",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/marketplace-replay.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:1320eefe339538b8dcfe047d55d8c254c127baba3f96933786f4f0ba7f5c394d",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/native-actions.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:3ce78942b3a9d1376e6f79811e43894bf02eaa21cdfad69879f8cdd7662639f0",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/native-current.json",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed",
+        "unstaged"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:a6e306275ab55112c4f4b6a10c25cd91b591990a9550b85f793a62916c730bea",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/parallel-original-cases.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:4ab63d5ebd1fc879b2f49d8dee597e8112130cbab3ead45c9585a91150d78b25",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/pr90-tree-proof.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:37f4d3bd8c500f3dec0ecb0aa0012f806312fae5f663eb232986feb1e5dec120",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/serial-parallel-comparison.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:d54571e6f32c03b714155b50529cc126fbeb813e09de6443075413939a45e31f",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/windows-serial-coverage.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:8476b09d3fc153e346a07e592925086df873cfedace2c0b5e3d175eb2bad77b1",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/implementation.md",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed",
+        "unstaged"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": null,
+      "disposition": "excluded with explicit justification",
+      "partition_ids": [],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/plan.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:396de8bd89808d97357825f519db7423af3e9f932e4dc202a892bcca1cdb51d4",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:5a446a026b005b50ace7afc0512b74f0d2cc331d97549cf20e3f5b2df15cebf3",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/review-code.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": null,
+      "disposition": "excluded with explicit justification",
+      "partition_ids": [],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/review-design.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:9fbfde99ad72e201614846aa675b7da80f2f95c89b95820f275fe699f60166b6",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/review-plan.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:88b81c569b35fa7c3d260fd84b9d101ac07c361f51ea81b2f89e80f579271be7",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/review-spec.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:854dc2e6a25913d8931904699fe83dffdfac63585e1f2f4be3fb386e00f8b1ff",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/review-tasks.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:b9de862b6069aed0933fd48d6d9683fe1b4e0bff4892e90a3a0e401bfa1cb404",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:87113b81935fef92c0c163f143d5fbdec940faf170c19d2d155715abb5d13f6a",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/tasks.md",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed",
+        "unstaged"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:576818c00749da03fa5c81f0c0ff10bd913126d39971b7db87c50dc5b0e1561a",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/verification-evidence.md",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed",
+        "unstaged"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:9ad4121955ebd20cfcaadb235b5fabdf424287b934ebe1fdfb9cbfe0d5a589e8",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P007",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:b305685708a55a0b694d9124e4c5195a9465daec8d5ec07bfc2e0755f42a6750",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P003",
+        "P-P006",
+        "P-P007",
+        "S-P002",
+        "S-P003",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:1ca8354e7f524261bfa02ff14e002e264e473108c6e228021b2c6f9a8271c458",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P003",
+        "P-P006",
+        "P-P007",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": "CLAUDE.md",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:f72fc3fe728ef89adbb8d1b1eef282569ca802f3c5270892128dc6aca5ddfad6",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P006",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": "internal/ci_policy.py",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:b9c6b4348e517af64c2f5c8aacd7951c2d67ab7a31f0db2757d51b561f61ef7c",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P001",
+        "P-P002",
+        "P-P003",
+        "S-P001",
+        "S-P002"
+      ],
+      "carried": false
+    },
+    {
+      "path": "internal/references/ci.md",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:02193d7710c89cf9c951495dd939960d6149936403e5408119733ce260be6556",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P006",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": "internal/references/release.md",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:1d3de1af67c79928db683c9ab9a18575f9c93234323fdc86f29cafb1435d12b0",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P006",
+        "P-P008",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": "pyproject.toml",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:3c70db41c7eea517f19c55e7390f0b0c112b895ccbd0b9843250e94811145052",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P003",
+        "P-P006",
+        "P-P007",
+        "S-P005"
+      ],
+      "carried": false
+    },
+    {
+      "path": "src/codexspec/commit_runtime.py",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:d2e9008dd218c48fee4af7ede26d0c3fa15a32610cd5003992e4f2e99576caaa",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P005",
+        "P-P007",
+        "S-P004"
+      ],
+      "carried": false
+    },
+    {
+      "path": "tests/automation_test_support.py",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:fd45fb3226befbca9eee36e28559d81bb43fdcba3b998b9abeb5d5858ea2d214",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "S-P003"
+      ],
+      "carried": false
+    },
+    {
+      "path": "tests/fixtures/ci-full-success.json",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:744c7adf60db4d90acb510603f8d69fcd8ffed2ad7cd403aadeabd099eadb017",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P001",
+        "P-P002",
+        "P-P003",
+        "S-P001",
+        "S-P002"
+      ],
+      "carried": false
+    },
+    {
+      "path": "tests/test_automation_test_support.py",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:6d22b0b33b50ccf073d93a504ee3c494b8d4f530f37dd89f310d60edeb559a51",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "S-P003"
+      ],
+      "carried": false
+    },
+    {
+      "path": "tests/test_ci_policy.py",
+      "old_path": null,
+      "status": "A",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:0465c381a87cfe8170a5edc679dfa25b4dcc1f76afc49b6024b730bf48fd734e",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P001",
+        "P-P002",
+        "P-P003",
+        "S-P001",
+        "S-P002"
+      ],
+      "carried": false
+    },
+    {
+      "path": "tests/test_distill_commits.py",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:bf3d1736a1c583ba49b69e479d5be00817966414f31a93208224c79168c6b370",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P005",
+        "P-P007",
+        "S-P004"
+      ],
+      "carried": false
+    },
+    {
+      "path": "tests/test_distill_review_interfaces.py",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:c6f9735b381a27bd118437ecdc0686a5785a3fd120b8ad2f4885515d8257c2bb",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "S-P003"
+      ],
+      "carried": false
+    },
+    {
+      "path": "tests/test_installation_upgrade.py",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:ef17d4076f745645fed873d75a28b650e2683f097b0e93b16da64de98b32e17a",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "S-P003"
+      ],
+      "carried": false
+    },
+    {
+      "path": "tests/test_precommit_pytest_isolation.py",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:f56ae54060c760118848a979df09a66e49b8ac6fc67dd542070879e7319cca2a",
+      "disposition": "reviewed",
+      "partition_ids": [
+        "P-P004",
+        "P-P007",
+        "S-P003"
+      ],
+      "carried": false
+    },
+    {
+      "path": "uv.lock",
+      "old_path": null,
+      "status": "M",
+      "segments": [
+        "committed"
+      ],
+      "object_mode": "100644",
+      "kind": "file",
+      "evidence_digest": "sha256:cbe5282fbc2c0cdd9b36167e39e47fecdba220ff18c4d84f207814d702dcc867",
+      "disposition": "verified by tool/generator",
+      "partition_ids": [
+        "P-P003",
+        "P-P006",
+        "P-P007",
+        "S-P005"
+      ],
+      "carried": false
+    }
+  ]
+}
+```
+
+#### Round 2 caller treatment links
+
+- P-F001 / P-OUT001: [Repair 13](implementation.md#repair-13), independently reproduced and locally repaired; fresh reviewer verification pending.
+- S-F001 / S-FO002: [Repair 14](implementation.md#repair-14), independently reproduced and locally repaired; fresh reviewer verification pending.
+- M-P001: [Repair 15](implementation.md#repair-15), independently verified and applied. The original companion is preserved; later acceptance remains required.
+- Stable capture / unfinished gates: [Event 29](implementation.md#event-29). Round-2 FAIL remains unchanged.

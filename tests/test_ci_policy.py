@@ -262,6 +262,9 @@ def test_aggregate_gate_accepts_only_complete_expected_profile(mode):
         **{name: {"result": "success" if mode == "full" else "skipped"} for name in ("lint", "test", "build")},
         "marketplace": {"result": "success" if mode == "marketplace" else "skipped"},
     }
+    if mode == "marketplace":
+        results["assess"]["outputs"]["tag_commit"] = "a" * 40
+        results["reference"]["outputs"] = {"tag_commit": "a" * 40}
     policy.verify_gate(results)
     for job in results:
         for outcome in ("failure", "cancelled", "skipped"):
@@ -545,3 +548,162 @@ def test_tag_cli_version_is_independent_of_current_source(release_repo):
     )
     head = commit(repo)
     assert policy.validate_reference(repo, head, "Zts0hg/codexspec")["tag_commit"] == base
+
+
+def _source_bound_results(commit_id):
+    return {
+        "assess": {
+            "result": "success",
+            "outputs": {"mode": "marketplace", "marketplace_changed": "true", "tag_commit": commit_id},
+        },
+        "reference": {"result": "success", "outputs": {"tag_commit": commit_id}},
+        "marketplace": {"result": "success"},
+        **{name: {"result": "skipped"} for name in ("lint", "test", "build")},
+    }
+
+
+@pytest.mark.parametrize(
+    "defect", ["missing-proof", "missing-reference", "different", "short", "uppercase", "wrong-type"]
+)
+def test_source_binding_rejects_unbound_reference(defect):
+    results = _source_bound_results("a" * 40)
+    if defect == "missing-proof":
+        results["assess"]["outputs"].pop("tag_commit")
+    elif defect == "missing-reference":
+        results["reference"].pop("outputs")
+    elif defect == "different":
+        results["reference"]["outputs"]["tag_commit"] = "b" * 40
+    elif defect == "short":
+        results["assess"]["outputs"]["tag_commit"] = "a" * 39
+    elif defect == "uppercase":
+        results["assess"]["outputs"]["tag_commit"] = "A" * 40
+        results["reference"]["outputs"]["tag_commit"] = "A" * 40
+    else:
+        results["reference"]["outputs"] = None
+    with pytest.raises(policy.PolicyError, match="source"):
+        policy.verify_gate(results)
+
+
+@pytest.mark.parametrize("length", [40, 64])
+def test_source_binding_accepts_identical_object_ids(length):
+    policy.verify_gate(_source_bound_results("a" * length))
+
+
+def test_source_binding_rejects_tag_moved_between_jobs(release_repo):
+    repo, base, _, version = release_repo
+    git(repo, "checkout", "--detach", base)
+    source = repo / "src/codexspec/commit_runtime.py"
+    helper = repo / ".claude/commands/codexspec/commit-staged-helper.py"
+    original = source.read_bytes()
+    needle = b"if path.resolve() != path.absolute():"
+    assert original.count(needle) == 1
+    altered = original.replace(needle, b"if False:  # controlled source without directory redirect denial")
+    source.write_bytes(altered)
+    helper.write_bytes(altered)
+    unproved = commit(repo)
+    source.write_bytes(original)
+    helper.write_bytes(original)
+    proved = commit(repo)
+    git(repo, "tag", "-f", "v" + version, proved)
+    metadata = repo / policy.MARKETPLACE
+    data = json.loads(metadata.read_text())
+    data["plugins"][0]["source"]["ref"] = "v" + version
+    data["plugins"][0]["version"] = version
+    metadata.write_text(json.dumps(data))
+    head = commit(repo)
+    run, jobs = evidence(proved)
+    decision = policy.assess(repo, proved, head, "Zts0hg/codexspec", client_for(run, jobs))
+    assert decision["mode"] == "marketplace" and decision["tag_commit"] == proved
+    git(repo, "tag", "-f", "v" + version, unproved)
+    actual = policy.validate_reference(repo, head, "Zts0hg/codexspec")
+    assert actual["tag_commit"] == unproved != proved
+    results = _source_bound_results(proved)
+    results["reference"]["outputs"]["tag_commit"] = actual["tag_commit"]
+    with pytest.raises(policy.PolicyError, match="source"):
+        policy.verify_gate(results)
+
+
+def test_source_binding_reference_cli_exports_validated_commit(release_repo, tmp_path, monkeypatch, capsys):
+    repo, base, head, _ = release_repo
+    output = tmp_path / "reference-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    assert policy.main(["reference", "--root", str(repo), "--head", head, "--repository", "Zts0hg/codexspec"]) == 0
+    assert json.loads(capsys.readouterr().out)["tag_commit"] == base
+    assert output.read_text().splitlines() == ["tag_commit=" + base]
+
+
+@pytest.mark.parametrize("mode", ["full", "marketplace"])
+def test_source_binding_assessment_cli_exports_proof_commit(tmp_path, monkeypatch, mode):
+    output = tmp_path / "assessment-output"
+    source = "a" * 40
+    decision = {"mode": mode, "marketplace_changed": True, "reason": "test-control"}
+    if mode == "marketplace":
+        decision["tag_commit"] = source
+    monkeypatch.setattr(policy, "assess", lambda *args, **kwargs: decision)
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    assert policy.main(["assess", "--base", source, "--head", "b" * 40, "--repository", "Zts0hg/codexspec"]) == 0
+    assert "tag_commit=" + (source if mode == "marketplace" else "") in output.read_text().splitlines()
+
+
+def test_source_binding_workflow_propagates_both_commits():
+    import yaml
+
+    jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+    assert jobs["assess"]["outputs"]["tag_commit"] == "${{ steps.policy.outputs.tag_commit }}"
+    assert jobs["reference"]["outputs"]["tag_commit"] == "${{ steps.reference.outputs.tag_commit }}"
+    step = next(s for s in jobs["reference"]["steps"] if s["name"] == "Verify tag and exposed resources")
+    assert step["id"] == "reference"
+    assert {"assess", "reference"} <= set(jobs["gate"]["needs"])
+
+
+@pytest.mark.parametrize(
+    "resource,suffix",
+    [("helper", b"\ndef broken(:\n"), ("helper", b"\nreturn 1\n"), ("cli", b"\nreturn 1\n")],
+)
+def test_tagged_python_format_blocks_full_fallback(release_repo, resource, suffix):
+    repo, base, _, version = release_repo
+    git(repo, "checkout", "--detach", base)
+    names = (
+        ["src/codexspec/commit_runtime.py", ".claude/commands/codexspec/commit-staged-helper.py"]
+        if resource == "helper"
+        else ["src/codexspec/__init__.py"]
+    )
+    originals = {name: (repo / name).read_bytes() for name in names}
+    for name, content in originals.items():
+        (repo / name).write_bytes(content + suffix)
+    broken = commit(repo)
+    git(repo, "tag", "-f", "v" + version, broken)
+    for name, content in originals.items():
+        (repo / name).write_bytes(content)
+    metadata = repo / policy.MARKETPLACE
+    data = json.loads(metadata.read_text())
+    data["plugins"][0]["source"]["ref"] = "v" + version
+    data["plugins"][0]["version"] = version
+    metadata.write_text(json.dumps(data))
+    head = commit(repo)
+    assert policy.assess(repo, broken, head, "Zts0hg/codexspec", lambda _: None)["mode"] == "full"
+    with pytest.raises(policy.PolicyError, match="Python|CLI version"):
+        policy.validate_reference(repo, head, "Zts0hg/codexspec")
+
+
+def test_tagged_python_format_check_does_not_execute_code(release_repo, tmp_path):
+    repo, base, _, version = release_repo
+    git(repo, "checkout", "--detach", base)
+    sentinel = tmp_path / "tag-owned-code-executed"
+    names = ["src/codexspec/commit_runtime.py", ".claude/commands/codexspec/commit-staged-helper.py"]
+    originals = {name: (repo / name).read_bytes() for name in names}
+    payload = ("\nfrom pathlib import Path\nPath(" + repr(str(sentinel)) + ").write_text('executed')\n").encode()
+    for name, content in originals.items():
+        (repo / name).write_bytes(content + payload)
+    tagged = commit(repo)
+    git(repo, "tag", "-f", "v" + version, tagged)
+    for name, content in originals.items():
+        (repo / name).write_bytes(content)
+    metadata = repo / policy.MARKETPLACE
+    data = json.loads(metadata.read_text())
+    data["plugins"][0]["source"]["ref"] = "v" + version
+    data["plugins"][0]["version"] = version
+    metadata.write_text(json.dumps(data))
+    head = commit(repo)
+    assert policy.validate_reference(repo, head, "Zts0hg/codexspec")["tag_commit"] == tagged
+    assert not sentinel.exists()

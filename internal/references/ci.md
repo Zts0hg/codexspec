@@ -20,13 +20,19 @@ full fallback cannot hide a broken requested reference. The referenced tag's
 SessionStart must have one unfiltered native Git command handler with the
 supported quoted printf invocation and managed guidance. Missing, malformed or
 nonworking nested handlers fail independently of current-checkout test success;
-tag-owned commands are never executed by this validation.
+tag-owned commands are never executed by this validation. The tagged CLI and
+matching helper/runtime must also compile under the reference job's supported
+Python. Compilation disables inherited flags and does not execute tag-owned
+imports or statements; it is distinct from proving runtime behavior.
 
 Reuse additionally requires successful full source CI from the same repository,
 workflow path, push-to-main event and exact tag commit. Lint, all six matrix jobs,
 native Windows steps and actual build/archive/Twine steps must have executed and
 passed. A skipped/narrow run cannot certify source. Record the originating run URL
-and tag commit in ci-decision.json. Missing/inaccessible/incomplete/untrusted data
+and tag commit in ci-decision.json. Assessment also exports that immutable
+commit as a job output. The independently fetched reference exports the actual
+commit it validates; narrow aggregation requires canonical IDs and exact equality.
+A missing or changed source identity blocks reuse even when both jobs succeed. Missing/inaccessible/incomplete/untrusted data
 selects full verification. This proof covers immutable released source; it is not
 a generic result cache for a new environment. No generic PR-to-main reuse is
 introduced because matching code trees alone do not bind every Git/environment

@@ -2,25 +2,24 @@
 
 ## Current Verification Scope
 
-The last completed local native gate at bcaa616cfe4e0da7f7564d9f549a1400aabf8a29
-passes 3,010 cases, 106 existing skips and 60 subtests in 745.741 seconds,
-preserving every original outcome and covered unchanged product line. Its
-exact-head run 48692809735 fails only the added Windows GC snapshot key access;
-four Unix suites, both native Windows reports and locked lint pass. Build is
-skipped and aggregate fails. This failed source is not accepted or blindly retried.
+The current reference-boundary repair passes all 93 policy cases, including 17
+new source/format controls. Before repair, 14 of those new cases fail and three
+positive controls pass. After repair all 17 pass, including real-Git cross-job
+source movement, missing/malformed outputs, invalid tagged Python and no-execution
+sentinels. The existing actual v0.7.32 reference also passes and exports its real
+commit ([reference repair](evidence/reference-repair.json)). Full native,
+exact-head CI and fresh independent acceptance remain required for this worktree.
 
-The worktree corrects that snapshot while preserving complete metadata assertions
-and all original tests. All 49 upgrade cases pass in 15.59 seconds. A Windows-key
-format model supplements, but does not replace, the required native verification.
-Additional real-Git fault injection exposes marker initialization/descriptor
-recovery defects. The amended runtime prepares a complete private marker before
-exclusive acquisition and preserves ownership across close. The 77-case commit
-module, six expanded acquisition controls and six native Linux fault/recovery
-trials pass. Fresh archives pass 18 checks and Twine; actual old-wheel upgrade,
-fresh installation and standalone helper replay pass. See
-[reservation evidence](evidence/atomic-reservation-repair.json) and
-[consumer evidence](evidence/current-consumer.json). Full current-source native,
-supported-platform and independent review gates remain mandatory and pending.
+The last complete source verification is a8e1c1c before this reference repair:
+3,019 native passes, 106 existing skips and 60 subtests in 927.323 seconds;
+every original case outcome and covered unchanged product line is retained.
+Run 48703437857 succeeds on six complete 3,124-case suites, both zero-skip native
+Windows reports, lint/build, 18 archive checks, Twine and aggregate. Those results
+remain source-bound historical evidence, not acceptance of the new policy delta.
+Public package/install inputs and the fa0040 runtime are byte-identical, so the
+actual consumer/archive proof remains applicable to those unchanged inputs. The
+proof-selection/Git/API function sources are unchanged; the historical replay is
+retained at its original scope rather than claimed as a new live publication.
 
 Earlier corrected-runtime head 8a62210 passes complete run 48686576879 attempt 1:
 all six suites report 3,114 cases, all 3,027 original CI outcomes are retained and
@@ -211,14 +210,19 @@ discovery. This is a separately retained observation, not a causal claim that
 the cache explains the entire elapsed difference. Agent-owned heavy work was
 serialized; host/filesystem warmth and noncontemporaneous sampling remain limits.
 
-## Current packaged ownership correction
+## Packaged ownership verification and historical capture
 
 [Current consumer evidence](evidence/current-consumer.json) records actual old-to-new
 wheel installation, normal helper update, fresh-project initialization and native
 standalone partial-staging/idempotence checks. All 18 archive cases and both Twine
-checks pass. Runtime/copies match the corrected source, public command counts
-remain 27 per host, and default installation excludes xdist. Wheel metadata and
-members are unchanged; only the corrected runtime and RECORD bytes differ. These
-are packaging observations for the identical current product inputs. The full
-native gate passes at bcaa616, including the explicit-GC regression. Its exact-head
-matrix remains pending; package smoke checks do not replace that obligation.
+checks pass. Runtime/copies match the fa0040 source, public command counts remain
+27 per host, and default installation excludes xdist. Wheel metadata and members
+are unchanged; only the corrected runtime and RECORD bytes differ. The reference
+policy repair does not change these public package/install inputs.
+
+At the earlier bcaa616 capture on 2026-12-11, its native gate passed and its
+exact-head matrix was pending. That completed run 48692809735 subsequently failed
+the added Windows snapshot key, as retained in [Actions history](evidence/current-actions.json).
+This is a historical observation. Use [Current Verification Scope](#current-verification-scope)
+for the present source and remaining gates; package smoke checks never replace
+native or platform obligations.

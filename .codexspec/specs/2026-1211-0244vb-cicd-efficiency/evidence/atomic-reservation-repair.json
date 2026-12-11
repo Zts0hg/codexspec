@@ -158,9 +158,100 @@
   "propagation_method": "Normal codexspec init . --ai both --force --no-git; installation metadata updated by init.",
   "package_consumer": "current-consumer.json",
   "profile_commit": "e5c15e2a3a59fee23bfccf21845ccfd7381a41c8",
-  "remaining": [
-    "Complete native guarded serial hook with case/source-aware coverage comparison",
-    "Exact-head six supported combinations, native Windows, lint/build/archive/aggregate",
+  "full_native": {
+    "commit": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+    "tree": "9985166787f6c9777192ba4ab057e2da4edfbd32",
+    "unique_cases": 3125,
+    "outcomes": {
+      "passed": 3019,
+      "skipped": 106
+    },
+    "suite_attributes": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "106",
+      "tests": "3185",
+      "time": "927.323",
+      "timestamp": "2026-12-11T10:49:51.314272+08:00",
+      "hostname": "XMing.local"
+    },
+    "native_junit": "native-a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0.xml",
+    "junit_sha256": "48809b508bc522c0043283cd81bd92a365f51f13bdaaa4e685c002ff84bf17fe",
+    "coverage_sha256": "a274e6e368c7634a272764958885b2c4819426216377b307fe16080a198c3539",
+    "original_cases": 3028,
+    "missing_original_cases": [],
+    "original_outcome_changes": [],
+    "coverage": {
+      "covered_lines": 5855,
+      "num_statements": 6820,
+      "percent_covered": 85.85043988269794,
+      "percent_covered_display": "86",
+      "missing_lines": 965,
+      "excluded_lines": 40,
+      "percent_statements_covered": 85.85043988269794,
+      "percent_statements_covered_display": "86"
+    },
+    "unchanged_covered_lines_missing": {}
+  },
+  "supported_platform_verification": {
+    "run": 48703437857,
+    "head": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+    "all_six_complete": true,
+    "cases_per_suite": 3124,
+    "original_cases_per_suite": 3027,
+    "original_outcome_changes": [],
+    "unchanged_covered_lines_missing": {},
+    "native_windows_passes": [
+      3,
+      3
+    ],
+    "native_windows_skips": [
+      0,
+      0
+    ],
+    "new_controls": [
+      {
+        "name": "tests-windows-latest-python-3.12",
+        "initialization_and_competing_writer_passes": 9,
+        "gc_snapshot_passes": 1,
+        "skips": 0
+      },
+      {
+        "name": "tests-ubuntu-latest-python-3.11",
+        "initialization_and_competing_writer_passes": 9,
+        "gc_snapshot_passes": 1,
+        "skips": 0
+      },
+      {
+        "name": "tests-macos-latest-python-3.12",
+        "initialization_and_competing_writer_passes": 9,
+        "gc_snapshot_passes": 1,
+        "skips": 0
+      },
+      {
+        "name": "tests-macos-latest-python-3.11",
+        "initialization_and_competing_writer_passes": 9,
+        "gc_snapshot_passes": 1,
+        "skips": 0
+      },
+      {
+        "name": "tests-ubuntu-latest-python-3.12",
+        "initialization_and_competing_writer_passes": 9,
+        "gc_snapshot_passes": 1,
+        "skips": 0
+      },
+      {
+        "name": "tests-windows-latest-python-3.11",
+        "initialization_and_competing_writer_passes": 9,
+        "gc_snapshot_passes": 1,
+        "skips": 0
+      }
+    ],
+    "build_archive_cases": 18,
+    "twine_archives_passed": 2
+  },
+  "remaining_at_evidence_capture": [
     "Fresh isolated independent review"
   ]
 }

@@ -3,10 +3,10 @@
 ## Current Status
 
 - **Delivery status**: incomplete
-- **Current work / blockers**: T01–T07 complete. Reservation initialization recovery and the Windows GC snapshot are repaired in the worktree; targeted/native Linux and fresh package/install validation pass. Current full native/Actions (T08) and independent re-review (T09) remain required.
-- **Latest code review**: round 1 — FAIL, SF-001 (P2)
+- **Current work / blockers**: T01–T07 complete; T08 re-opened for the verified reference repairs. Reservation initialization recovery and the Windows GC snapshot are repaired in the worktree; targeted/native Linux and fresh package/install validation pass. Exact-head Actions at a8e1c1c is complete. Round 2 admits two reference defects and M-P001. Both code repairs and documentation clarification pass focused checks; full native/exact-head revalidation and fresh acceptance remain required.
+- **Latest code review**: round 2 — incremental FAIL, P-F001 and S-F001 (P2 each)
 - **Final complete review**: round 1 — FAIL; acceptance blocked
-- **Verification**: Head bcaa616 passes complete native verification (3,010 passed, 106 existing skips, 60 subtests), including explicit GC execution and every original outcome/covered unchanged product line. Run 48692809735 fails the added Windows snapshot key access; original outcomes/unchanged covered lines remain intact. New runtime fa0040 and portable snapshot require fresh complete native and exact-head Actions. Failed predecessor evidence is preserved.
+- **Verification**: Head a8e1c1c passes complete native verification (3,019 passed, 106 existing skips, 60 subtests; 927.323 seconds), preserving all original outcomes and covered unchanged product lines. Exact-head run 48703437857 succeeds on all six full suites, native Windows, lint/build/archive/Twine and aggregate. All failed predecessor runs remain preserved.
 - **Record checks**: Round 1 schema/source archive reconciled; non-record identity and final delivery checks continue.
 - **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
 - **Review history**: [review-code.md](review-code.md)
@@ -174,6 +174,7 @@ No review source conclusion was rewritten, and green CI does not override FAIL.
 - **Root cause**: reference checked only the nonempty outer SessionStart list. Current-target full verification cannot prove the different referenced tag's nested handler/executable contract.
 - **Action / verification**: Nine invalid nested-handler/invocation variants failed for DID NOT RAISE before the fix; the independent-tag positive control passed. A shared tag-owned validator now checks nested shape, unfiltered native Git exec form, fixed printf arguments, canonical quoting and managed guidance, without executing tag commands or comparing current text. All 11 focused positive/negative cases passed; all 81 policy/cache/launcher controls passed in two workers. The actual v0.7.32 Git/API replay still selects the proved marketplace profile. Full current native/remote gates and fresh independent review remain required.
 - **Disposition**: Code repair and focused verification complete; SFO-001 remains open for a fresh independent reviewer. Latest formal code result remains FAIL.
+- **Later verification**: Both fresh round-2 components verify [SFO-001](review-code.md#review-round-2-sfo-001). The original disposition above records its earlier state; the old formal FAIL is preserved.
 
 <a id="event-9"></a>
 
@@ -504,3 +505,194 @@ existing caller-state/recovery contract regressions, not an optimization waiver.
 - **Action**: Take the complete snapshot after the deliberate managed-file deletion; remove the new test's slash-key pop. Preserve every original upgrade assertion, snapshot helper, actual GC trace assertion and synchronous fixture setting.
 - **Verification**: A real-Git Windows-key-format control reproduces the old KeyError and passes the corrected complete snapshot. All 49 upgrade cases pass in 15.59 seconds. Native Windows remains required; the model is supplemental.
 - **Knowledge / process**: Automatic distill commits only the two profile deltas as e5c15e2a3a59fee23bfccf21845ccfd7381a41c8 and closes its private-index transaction. An initial finalizer invocation used system Python 3.9 and stopped before commit at unsupported write_text(newline=); retry with verified workspace Python 3.11 succeeds through native hooks. Caller staging is preserved. Formal review remains round 1 FAIL with SFO-001 open; T08/T09 and delivery remain incomplete.
+
+<a id="event-22"></a>
+
+### Event 22 — Complete atomic-reservation native gate and push exact source
+
+Normal guarded commit a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0 matches analyzed
+tree 9985166787f6c9777192ba4ab057e2da4edfbd32. All native hooks pass; the full
+serial suite passes 3,019 cases, 106 existing skips and 60 subtests in 927.323
+seconds. Every original case outcome and covered unchanged product line is
+retained; changed-contract coverage is separate. Product coverage is 5,855/6,820
+across 38 files. The immutable XML and hashes are retained immediately. The same
+14 original Git/hook cases pass in an isolated 73.89-second sample, with 1,081
+parent subprocess calls and one catalogue discovery. Noncontemporaneous samples
+do not support a fixed causal speed ratio.
+
+Automatic distill finds no reusable delta beyond the already captured lessons
+and exits without another profile write. Main remains e74b0ae with successful
+run 48605603962 before push. Draft PR 91 now contains this exact source; run
+48703437857 is in progress. No previous source's successful run substitutes for
+its required full matrix/native/build/gate proof. T08/T09, SFO-001 and terminal
+delivery remain incomplete pending actual remote and independent review results.
+
+<a id="event-23"></a>
+
+### Event 23 — Complete supported-platform verification without lost obligations
+
+Run 48703437857 attempt 1 succeeds for exact head a8e1c1c. Each of six full suites
+contains 3,124 cases and retains every original CI case outcome and covered
+unchanged product line. All nine added reservation initialization/competition
+controls and the complete GC snapshot pass without skips on all combinations.
+Both native Windows reports pass three cases with zero skips. Locked lint,
+build, 18 actual archive checks, both Twine archives and aggregate succeed.
+Ten successful job logs, raw reports and source-bound checkout/API evidence
+remain retained. Merge af87ebc957fb3596bfa0097314e253166db8ba50 has the expected
+e74b0ae/a8e1c1c parents and identical 9985166787f6c9777192ba4ab057e2da4edfbd32 tree.
+
+A Windows3.12 artifact download and two direct Build Package log downloads end
+in transport EOF; download retry, workflow-log fallback and connected GitHub
+job-log retrieval complete the evidence. No CI task is rerun. Failed transport
+attempts remain distinct from the successful workflow result. T08 completes;
+T09 and terminal delivery remain incomplete. Formal review remains round 1 FAIL
+and SFO-001 stays open for fresh independent verification.
+
+<a id="event-24"></a>
+
+### Event 24 — Start fresh incremental independent review
+
+All applicable source and updated-document gates are green. Round 2 invokes
+review-code on the complete selected feature, incremental from valid round 1.
+Fingerprint sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24 retains 60 paths and two explicit process-record exclusions.
+The calculated incremental scope reaches all 60 retained paths, with 30 changed
+paths and all 13 prior partitions affected. Twenty-four baseline resource hashes
+match. Only one validated neutral obligation, SFO-001, carries across rounds.
+
+The fresh isolated primary ci_primary_review_r2 is launched against the independent
+Git/environment mirror. A separate fresh trust specialist will run afterward;
+neither receives prior findings, completed coverage or the other's output. No
+round-2 result exists yet; round 1 remains the latest formal FAIL and delivery
+remains incomplete. [Round 2 attempt](review-code.md#review-round-2).
+
+<a id="event-25"></a>
+
+### Event 25 — Retain the primary's provisional cross-job source observation
+
+While round 2 is still running, its isolated primary reports a real-Git control:
+assessment selects marketplace mode using a successful proof for tag commit C;
+a tag movement to a different valid ancestor B permits later independent
+reference validation and aggregation while lint/test/build stay skipped. The
+primary is strengthening the differing-source control and finishing its selected
+274-case run before returning its packet. This is attributed provisional evidence,
+not a coordinator-verified finding or a formal round verdict. The specialist
+has not started; source remains frozen. No repair is applied during the review.
+
+<a id="event-26"></a>
+
+### Event 26 — Receive the primary component and start the independent specialist
+
+Round 2 primary completes its component as FAIL with P-F001 (P2), locating the
+assessed-tag proof handoff at .github/workflows/ci.yml:111. All 274 selected cases
+pass in 2,030.13 seconds, but its newly expected source-binding regression exits 1
+in real temporary Git objects. Twelve contracts, eight partitions and all 28
+enumerated task scenarios are accounted for; SFO-001 is independently verified.
+The component separately reports documentation suggestion M-P001 and three
+non-blocking historical/experiment limits. These are not yet a reconciled formal
+round result; no source repair is applied.
+
+Fresh isolated ci_trust_specialist_r2 is launched on the same frozen fingerprint
+after the primary returns. It receives only the original neutral incoming
+obligation and current evidence, with no primary findings, conclusions, coverage
+or suggestions. Its report remains pending. Coordinator read-only verification
+and final envelope reconciliation precede any repair. [Round 2](review-code.md#review-round-2).
+
+<a id="event-27"></a>
+
+### Event 27 — Independently reproduce the reported source handoff
+
+The coordinator independently constructs real temporary Git ancestors and invokes
+the selected workspace's actual reference and aggregate CLIs. Saved assessment
+proof authorizes commit 7c4f55ab090bf77b512b5a437fd21ae9e3a8ee98; after the private
+tag moves, reference accepts a03b0e9d86cb95bc57a97b8dcdf9e8372b9f9898 and aggregate
+returns success while full jobs are skipped. The alternative source has a
+synchronized runtime/helper with a deliberately omitted directory-redirect guard.
+A fresh reassessment correctly chooses full, isolating the gap to the saved
+cross-job authorization. These are fixture commits, not repository branch/tag
+changes. No tag-owned code executes. Selected source/status/hashes remain unchanged.
+
+The result, script and actual CLI log are retained at the external review store's
+coordinator-round2-verification directory, with relocation.json preserving their
+original execution paths. They are outside specialist inputs; the specialist
+explicitly confirms it never read coordinator-prefixed or primary outputs.
+M-P001's older bcaa616 pending statement is independently confirmed against the
+completed a8e1c1c status. Source and documentation repairs await formal component
+reconciliation; the frozen non-record evidence is not modified during review.
+
+<a id="event-28"></a>
+
+### Event 28 — Validate and archive round 2 FAIL
+
+Round 2 completes as incremental FAIL on fingerprint sha256:320d5e8cec3dc1cb0b62e76e45840534f451db2401b9c21b9f8343bf9346aa24. Fresh primary and independent trust specialist
+admit P-F001 and S-F001, both P2; no severity filter or successful CI waives them.
+All 18 contracts, 13 review partitions and two bounded root-cause searches are
+complete. The 62-entry inventory retains 60 freshly covered paths and two exact
+process-record exclusions. Each reviewer independently verifies source/digests,
+current supported-platform reports and original-case/line retention. Their 274-case
+runs pass in 2,030.13 and 1,535.37 seconds; new rejection controls fail as evidence
+for the admitted defects. All sixteen command pre/post source snapshots match.
+
+Both reviewers verify incoming SFO-001 after repair 3; its originating report stays
+FAIL. Active new obligations P-OUT001 and S-FO002 are preserved separately. M-P001's
+older pending-matrix statement is independently confirmed; automatic maintenance
+is enabled, with application pending the frozen archive boundary. Coordinator
+P-F001 reproduction is in Event 27; S-F001 caller reproduction is next. The two
+new resource/source boundaries are not a recurrence of the verified startup-hook
+obligation. No new product decision is needed to enforce the existing contracts.
+
+Initial result assembly stops on the specialist's relative resource-path/digest
+format, then on a scalar variant scope and partition work-state classifications.
+Original attempts remain in external format-attempt1/format-attempt2. Both source
+reviewers re-emit only completed-work metadata, retaining findings, checks,
+follow-up and target; no tests or review rounds repeat. Resources are normalized
+against their declared root and exact hashes, and the completed root envelope
+passes strict schema 3 plus maintenance schema 1. Source report SHA-256 is
+b33fa784372c54521b3cba5ba2d767f4504669c42fc0ef77300d4ac9b3063779.
+
+The exact coordinated human report/validated JSON, both complete component human
+reports, source-packet hashes, all command attestations and full scope inventory
+are archived in [round 2](review-code.md#review-round-2). Raw repeated source hash
+maps stay unchanged in the external packets. Delivery remains incomplete; archive
+fidelity and non-record projection checks precede source repairs.
+
+<a id="repair-13"></a>
+
+### Repair 13 — Bind reused proof to the independently checked source
+
+- **Origin / independent verification**: [Round 2 P-F001](review-code.md#review-round-2-p-f001), P-OUT001; Event 27 records the actual coordinator CLI/Git reproduction. The archived non-record projection remains exactly 320d5e8c after report publication; archive fidelity/links pass before implementation changes.
+- **Action**: Assessment and reference export their resolved tag commits through declared job/step outputs. Narrow aggregation requires a canonical 40/64-hex source identity and equality. Missing, malformed or changed values block omission; full mode retains its complete checks. The existing positive narrow gate fixture supplies the new mandatory outputs without weakening any original assertion.
+- **Verification**: Seventeen new source/format cases first produce 14 expected failures and three positive passes in 71.48 seconds. All 17 then pass in 109.70 seconds. They cover actual valid-ancestor tag movement with differing runtime/helper, absent/invalid output data, both object-ID widths, actual reference CLI output, assessment serialization and workflow propagation. Full policy module passes all 93 cases in 139.74 seconds. No live tags are modified or tag programs executed. Full native and exact-head verification remain pending.
+
+<a id="repair-14"></a>
+
+### Repair 14 — Validate tagged Python compilation independently of current code
+
+- **Origin / independent verification**: [Round 2 S-F001](review-code.md#review-round-2-s-f001), S-FO002. A separate coordinator real-Git fixture produces equal invalid helper/runtime bytes, restores valid current files and selects full. Actual reference and aggregate CLIs return success although Python compilation rejects the tagged program; selected source and Git status remain unchanged. The fixture/data stay outside reviewer inputs.
+- **Action**: Compile the tagged CLI AST and matched helper/runtime bytes with dont_inherit=True. Keep declaration, equality, hook and graph checks. No imports or statements from tagged code execute. Class sweep also exercises an AST-accepted module-level return in the CLI; compilation rejects it. This is format validation, not a claim of arbitrary runtime safety.
+- **Verification**: Three real-Git malformed/uncompilable tag controls fail before the repair and pass afterward. A syntactically valid tagged sentinel stays unexecuted. The complete 17-case delta and 93-case policy module pass. Actual historical v0.7.32 reference passes the amended validator and exports 4f8f330603f7891ab24aabca2a097074985a9122. Existing Objects/assess/full_proof/pages/API function sources are byte-identical to their previously validated source; historical replay remains explicitly historical. Package/install inputs and fa0040 runtime bytes are unchanged.
+
+<a id="repair-15"></a>
+
+### Repair 15 — Date the older matrix observation
+
+- **Origin / assessment**: [Round 2 M-P001](review-code.md#review-round-2-m-p001), independently confirmed in Event 27. Automatic maintenance is enabled. The older bcaa616 pending statement appeared under a current heading despite a later completed source summary.
+- **Action**: Preserve it as the explicit 2026-12-11 historical capture, include its later actual Windows failure and link to one current scope. Preserve all raw observations, source identities, limitations and verification obligations. Public behavior and compatibility are unchanged.
+
+<a id="event-29"></a>
+
+### Event 29 — Complete focused reference repairs and stable knowledge capture
+
+The two functional repairs and documentation maintenance are implemented. RED,
+GREEN, full module, independent witnesses, source hashes and unchanged-input
+proof are retained in evidence/reference-repair.json. Ruff passes after one test
+line is formatted; this does not replace the full current-source gates.
+
+The deferred automatic distill executes at its named stable boundary, before
+business staging. Separate knowledge commit 8dbb5bf1bd07895a9af06ad6465ecce0aeedbc86
+contains only its three profile paths: extend relational source binding, add the
+Python compilation pitfall and mark the two AST records as consolidation
+candidates without merging. Native hooks pass, the caller index remains empty
+and business edits remain unstaged; its transaction is closed. No human vetting
+or remote publication is inferred from candidate capture. T08 is reopened for
+full native/exact-head revalidation, T09 remains pending fresh review and the
+formal round-2 FAIL/outgoing obligations are not silently cleared.

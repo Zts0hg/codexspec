@@ -102,6 +102,16 @@
         "hostname": "XMing.local"
       }
     },
-    "native_windows_pending": true
+    "native_windows_pending": false,
+    "full_native": {
+      "commit": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+      "unique_cases": 3125,
+      "passed": 3019,
+      "skipped": 106,
+      "seconds": 927.323,
+      "gc_regression": "passed without skip"
+    },
+    "supported_source_run": 48703437857,
+    "new_gc_case": "Passed without skip on all six supported combinations"
   }
 }

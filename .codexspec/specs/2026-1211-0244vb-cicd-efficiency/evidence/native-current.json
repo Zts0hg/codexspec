@@ -1,15 +1,15 @@
 {
-  "commit": "bcaa616cfe4e0da7f7564d9f549a1400aabf8a29",
-  "tree": "a46f3507dd7264f52e4689968e540229fe9ed062",
-  "native_junit": "native-bcaa616cfe4e0da7f7564d9f549a1400aabf8a29.xml",
-  "junit_sha256": "996a68942c0a8a208203cc935d1c37abb7c6bbfaadd2c821cfa1417281561145",
+  "commit": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
+  "tree": "9985166787f6c9777192ba4ab057e2da4edfbd32",
+  "native_junit": "native-a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0.xml",
+  "junit_sha256": "48809b508bc522c0043283cd81bd92a365f51f13bdaaa4e685c002ff84bf17fe",
   "baseline_original_collection_bridge": "parallel.xml",
   "baseline_junit_sha256": "b44edfe95967cf69e94db739b2bb113521d8db0f6b8137c53beb33acc12d8f89",
   "baseline_coverage_sha256": "0037a021fa6256de191a362ae3189c50b02fe1c31e77ae84148ad962a56f2e37",
-  "coverage_sha256": "31476db552b52ab5cd6db842e5cee265a01adc705af15d77c30be8acb243b206",
-  "unique_cases": 3116,
+  "coverage_sha256": "a274e6e368c7634a272764958885b2c4819426216377b307fe16080a198c3539",
+  "unique_cases": 3125,
   "outcomes": {
-    "passed": 3010,
+    "passed": 3019,
     "skipped": 106
   },
   "suite_attributes": {
@@ -17,9 +17,9 @@
     "errors": "0",
     "failures": "0",
     "skipped": "106",
-    "tests": "3176",
-    "time": "745.741",
-    "timestamp": "2026-12-11T09:32:43.483014+08:00",
+    "tests": "3185",
+    "time": "927.323",
+    "timestamp": "2026-12-11T10:49:51.314272+08:00",
     "hostname": "XMing.local"
   },
   "original_cases": 3028,
@@ -27,7 +27,7 @@
   "original_outcome_changes": [],
   "source_coverage_comparison": {
     "baseline_source_ref": "e74b0ae4871ff4403f02fc38805321933b960fd1",
-    "current_source_ref": "bcaa616cfe4e0da7f7564d9f549a1400aabf8a29",
+    "current_source_ref": "a8e1c1c62a61b6c866eee956f8d19f2afb8e10b0",
     "unchanged_baseline_product_lines_missing": {},
     "changed_contract_regions": [
       {
@@ -39,7 +39,7 @@
         ],
         "current_region": [
           763,
-          821
+          846
         ],
         "baseline_executed_lines_in_replaced_contract": [
           763,
@@ -87,51 +87,67 @@
           767,
           768,
           769,
+          770,
+          771,
           772,
-          773,
           774,
           775,
           776,
           777,
           778,
+          779,
           780,
-          781,
           782,
           783,
           784,
-          785,
           786,
           787,
-          788,
-          789,
-          791,
-          792,
           793,
           794,
           795,
           796,
           797,
-          798,
           799,
           800,
           801,
           802,
-          803,
-          804,
-          805,
           809,
           810,
           811,
           812,
+          813,
+          814,
           815,
           816,
           817,
           818,
+          819,
           820,
-          821
+          821,
+          822,
+          823,
+          824,
+          825,
+          826,
+          827,
+          831,
+          832,
+          833,
+          834,
+          836,
+          837,
+          838,
+          839,
+          841,
+          842,
+          843,
+          845,
+          846
         ],
         "current_unexecuted_statement_lines_in_replaced_contract": [
-          808
+          785,
+          805,
+          830
         ],
         "verification_basis": "Original real-Git caller-index/foreign-lock/recovery assertions retained; new recycled-identity and vanished-reservation controls execute without skips. Native Linux forced-reuse trials also preserve text, empty and valid-index foreign payloads."
       }
@@ -163,7 +179,7 @@
       },
       "src/codexspec/commit_runtime.py": {
         "baseline_sha256": "e10a985db82a172ee26230591ae41b8cd1c94e3ff8c01eedbfea82822ba1e207",
-        "current_sha256": "b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02"
+        "current_sha256": "fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297"
       },
       "src/codexspec/distill_review/__init__.py": {
         "baseline_sha256": "7fb44a50f065b26bbc5c5839b8cc7b83f509006c7f516ecd4aa03f999503ca26",
@@ -293,15 +309,14 @@
     "comparison_method": "Exact unchanged source lines are mapped before/after the explicitly replaced ownership function. Changed contract statements are reported separately and verified by preserved and added behavioral controls; line numbers across edited source are not compared as if unchanged."
   },
   "coverage": {
-    "covered_lines": 5841,
-    "num_statements": 6804,
-    "percent_covered": 85.84656084656085,
+    "covered_lines": 5855,
+    "num_statements": 6820,
+    "percent_covered": 85.85043988269794,
     "percent_covered_display": "86",
-    "missing_lines": 963,
+    "missing_lines": 965,
     "excluded_lines": 40,
-    "percent_statements_covered": 85.84656084656085,
+    "percent_statements_covered": 85.85043988269794,
     "percent_statements_covered_display": "86"
   },
-  "product_files": 38,
-  "comparison_method": "Retain every original case ID/outcome; hash all product source. All other 37 source files must be byte-identical. Map exact unchanged lines around the replaced runtime function and require every formerly covered unchanged line to remain executed; report changed-function coverage separately and require the original/recycled/removed real-Git recovery cases to pass."
+  "product_files": 38
 }
