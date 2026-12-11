@@ -2,15 +2,22 @@
 
 ## Current Verification Scope
 
-The latest complete local native gate at 2f0235b passed 3,007 cases with 106 existing
-skips and 60 successful subtests; all 3,028 original cases and baseline covered
-lines were retained for that source ([local evidence](evidence/native-current.json)).
-Its remote run 48674014542 failed one original Linux 3.11 lock-replacement case.
-The current ownership correction passes 71 focused tests and native Linux
-recycled-identity controls; refreshed full native, packaging/install and supported
-Actions verification remain pending. Earlier head 9ada4d5 passed
-all six 3,109-case suites, both native Windows sentinels, lint, build and aggregate
-in run 48669943256; these results belong to that earlier source.
+The complete local native gate at 8a622109e5fb35e17b6fbfe4134d9a144247724d
+passed 3,009 cases with 106 existing skips and 60 successful subtests in
+1,288.755 seconds. All 3,028 original case outcomes remain unchanged. The
+source-aware comparison preserves every covered unchanged product line across
+38 files; the replaced ownership function is reported separately
+([local evidence](evidence/native-current.json)). Current-source archives and
+installed consumers pass; exact-head Actions run 48686576879 remains pending.
+The subsequent test-fixture maintenance correction passes all 49 installation
+upgrade cases; its refreshed native and exact-head checks remain mandatory
+([maintenance evidence](evidence/maintenance-repair.json)).
+
+Earlier run 48674014542 failed two original cases: the diagnosed Linux 3.11
+index-ownership race and a macOS 3.11 full-directory snapshot changed by detached
+Git maintenance. The latter is independently investigated without excluding
+Git metadata or weakening assertions. Earlier head 9ada4d5 passed all six suites
+and native/build gates in run 48669943256; that result belongs to its own source.
 
 The initial implementation at f010c8f passed the complete local native serial
 hook and targeted parallel controls; head 1a8b217 passed all six native Actions
@@ -198,5 +205,5 @@ standalone partial-staging/idempotence checks. All 18 archive cases and both Twi
 checks pass. Runtime/copies match the corrected source, public command counts
 remain 27 per host, and default installation excludes xdist. Wheel metadata and
 members are unchanged; only the corrected runtime and RECORD bytes differ. These
-are current-source packaging observations; the full native and exact-head matrix
-gates remain pending and are not replaced by this smoke check.
+are current-source packaging observations; the full native gate also passes for 8a62210. Its exact-head matrix
+gate remains pending and is not replaced by this smoke check.

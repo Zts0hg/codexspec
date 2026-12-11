@@ -16,6 +16,9 @@ def repo(tmp_path):
     root = tmp_path / "repo"
     root.mkdir()
     git(root, "init")
+    # Preserve full .git snapshots while allowing real maintenance to finish.
+    git(root, "config", "maintenance.autoDetach", "false")
+    git(root, "config", "gc.autoDetach", "false")
     file = root / ".codexspec/scripts/common.sh"
     file.parent.mkdir(parents=True)
     file.write_bytes(b"old\n")
@@ -317,3 +320,51 @@ def test_t04_s02_s04_crlf_protection_follows_git_policy(repo, autocrlf, attribut
         with pytest.raises(ValueError, match="unstaged"):
             apply_plan(plan(repo))
         assert snapshot(repo) == before
+
+
+def test_automatic_git_maintenance_completes_before_snapshot(repo, tmp_path, monkeypatch):
+    import json
+
+    # Force real automatic GC rather than relying on the host's object threshold.
+    objects = tmp_path / "loose-inputs"
+    objects.mkdir()
+    paths = []
+    for number in range(1200):
+        path = objects / str(number)
+        path.write_text(str(number))
+        paths.append(str(path))
+    subprocess.run(
+        ["git", "-C", str(repo), "hash-object", "-w", "--stdin-paths"],
+        input=("\n".join(paths) + "\n").encode(),
+        check=True,
+        capture_output=True,
+    )
+    trace = tmp_path / "maintenance-trace.json"
+    monkeypatch.setenv("GIT_TRACE2_EVENT", str(trace))
+    git(
+        repo,
+        "-c",
+        "gc.auto=1",
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "commit",
+        "--allow-empty",
+        "-m",
+        "maintenance",
+    )
+    events = [json.loads(line) for line in trace.read_text().splitlines()]
+    names = {event["name"] for event in events if event["event"] == "cmd_name"}
+    assert {"maintenance", "gc"} <= names
+    started = {event["sid"] for event in events if event["event"] == "start"}
+    finished = {event["sid"] for event in events if event["event"] == "exit"}
+    assert started <= finished
+    assert not (repo / ".git/gc.pid").exists()
+    assert not (repo / ".git/objects/maintenance.lock").exists()
+    before = snapshot(repo)
+    (repo / ".codexspec/scripts/common.sh").unlink()
+    before.pop(".codexspec/scripts/common.sh")
+    with pytest.raises(ValueError):
+        preflight(plan(repo))
+    assert snapshot(repo) == before

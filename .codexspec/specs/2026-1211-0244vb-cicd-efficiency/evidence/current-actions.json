@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "current_head": "2f0235bb49e6ffc55f3da345425f3cc4bc1758e6",
-  "current_status": "failure",
+  "current_head": "8a622109e5fb35e17b6fbfe4134d9a144247724d",
+  "current_status": "in_progress",
   "completed_runs": [
     {
       "baseline_run": 48646461313,
@@ -325,8 +325,26 @@
       ],
       "failed_original_case": "tests.test_distill_commits::test_replaced_index_lock_preserves_foreign_bytes_and_recovers",
       "failure": "DID NOT RAISE AutomationError (lost_distill_index_lock)",
-      "blind_rerun": false
+      "blind_rerun": false,
+      "failed_original_cases": [
+        {
+          "platform": "ubuntu-latest",
+          "python": "3.11",
+          "case": "tests.test_distill_commits::test_replaced_index_lock_preserves_foreign_bytes_and_recovers",
+          "failure": "DID NOT RAISE AutomationError (lost_distill_index_lock)"
+        },
+        {
+          "platform": "macos-latest",
+          "python": "3.11",
+          "case": "tests.test_installation_upgrade::test_t04_s02_s03_s04_modified_paths_are_unchanged[deleted]",
+          "failure": "Snapshot loses .git/objects/maintenance.lock while detached Git maintenance finishes",
+          "job_id": 149607249917,
+          "log_sha256": "5e79bef07f1d8b9469bf7c575e8c3f62c34761adbd7267b022abdae6d9708824"
+        }
+      ]
     }
   ],
-  "pending_runtime_source_sha256": "b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02"
+  "current_run": 48686576879,
+  "current_url": "https://github.com/Zts0hg/codexspec/actions/runs/48686576879",
+  "current_runtime_source_sha256": "b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02"
 }

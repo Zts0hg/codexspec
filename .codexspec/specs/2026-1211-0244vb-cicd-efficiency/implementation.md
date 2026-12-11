@@ -3,10 +3,10 @@
 ## Current Status
 
 - **Delivery status**: incomplete
-- **Current work / blockers**: T01–T07 complete. A reproduced shared index-reservation race has been repaired; current full local/package/install/remote validation (T08) and fresh independent re-review (T09) remain required.
+- **Current work / blockers**: T01–T07 complete. A reproduced shared index-reservation race has been repaired; product native/package/install validation passes at 8a62210; the maintenance fixture correction requires its full native/remote gates (T08) and fresh independent re-review (T09).
 - **Latest code review**: round 1 — FAIL, SF-001 (P2)
 - **Final complete review**: round 1 — FAIL; acceptance blocked
-- **Verification**: Head 2f0235b passed local native verification but failed one original Linux 3.11 lock-replacement case in run 48674014542. The amended runtime passes 71 distill tests and three native Linux recycled-inode/recovery controls; full current-source gates remain pending.
+- **Verification**: Head 8a62210 passed full native verification (3,009 passed, 106 existing skips), source-aware unchanged-line preservation and package/install checks. Exact-head run 48686576879 is pending. Historical run 48674014542 failed Linux ownership and macOS detached-maintenance cases; both are retained.
 - **Record checks**: Round 1 schema/source archive reconciled; non-record identity and final delivery checks continue.
 - **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
 - **Review history**: [review-code.md](review-code.md)
@@ -367,3 +367,35 @@ lines and unrelated product-source edits. They are synthetic method checks, not
 product coverage evidence. The complete native gate for this changed runtime
 remains mandatory before its next push, followed by all exact-head remote checks
 and fresh independent review. Current delivery remains incomplete.
+
+<a id="event-17"></a>
+
+### Event 17 — Corrected full native result and complete historical failure accounting
+
+Normal guarded commit 8a622109e5fb35e17b6fbfe4134d9a144247724d publishes exactly
+analyzed tree a6a234441047da750faba41034fa29f648fe054b. All native hooks pass;
+the full serial suite passes 3,009 cases, 106 existing skips and 60 subtests in
+1,288.755 seconds. The immediate immutable report and source-aware coverage
+comparison are retained in evidence/native-current.json. Every original case
+and formerly covered unchanged product line remains present; changed ownership
+code is reported separately. Main remains e74b0ae with successful CI. The source
+is pushed to draft PR 91; exact-head run 48686576879 is in progress.
+
+Correction to Event 15's incomplete job summary: the actual macOS 3.11 job also
+failed. Its full snapshot lost .git/objects/maintenance.lock while background
+Git maintenance finished; Linux 3.12, macOS 3.12 and both Windows jobs passed.
+The complete macOS failed log and its hash are retained. Native Git reproduction
+also observes detached maintenance continuing after commit return and interfering
+with temporary-directory cleanup. This is being investigated as an independent
+fixture-lifecycle issue; no snapshot filtering, assertion weakening or blind
+rerun is used. Formal review round 1 remains FAIL and delivery remains incomplete.
+
+<a id="repair-9"></a>
+
+### Repair 9 — Finish fixture maintenance before complete repository snapshots
+
+- **Origin / authority**: Event 17's corrected macOS failure accounting; CON-001 and REQ-006 require preserving genuine integration assertions while diagnosing intermittent failures.
+- **Independent verification**: Native Git 2.39.5 leaves GC running after a successful commit: the probe observes gc.pid and ten descendant trace events after commit exit. With both detachment options false, neither remains. The first regression attempt omitted explicit fixture identity and failed too early; the corrected real-Git regression fails at the intended live-gc.pid assertion. Both attempts remain retained.
+- **Action**: Set maintenance.autoDetach=false and gc.autoDetach=false only in the installation-upgrade repository fixture before its first commit. Automatic maintenance still runs. The original snapshot helper and every original test assertion remain unchanged; no Git metadata is filtered.
+- **Verification**: The added test creates 1,200 loose objects, forces actual automatic GC, verifies maintenance/gc trace completion and absent live reservations, then retains the complete snapshot through a rejected upgrade. All 49 module cases pass in 13.36 seconds. Full native and exact-head Actions remain mandatory. Product bytes are unchanged, so the actual package/consumer proof continues to apply to its identical runtime, metadata, templates and dependencies.
+- **Knowledge**: Automatic distill committed only its two profile paths as c24cb05878d4048b840e32c99896ccacd4843d05, preserving caller source and staging; its transaction is closed. The new candidate and earlier transient-cleanup pitfall are marked for human consolidation. Evidence is in evidence/maintenance-repair.json. Formal review remains round 1 FAIL; delivery is incomplete.
