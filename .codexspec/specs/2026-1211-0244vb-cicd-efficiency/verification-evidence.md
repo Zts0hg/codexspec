@@ -2,15 +2,29 @@
 
 ## Current Verification Scope
 
+These receipts are a source-bound snapshot for the code repair at 31c6c24.
+Later commits that publish evidence and review records receive separate exact-head
+checks. Their results and final acceptance are tracked in the two process records;
+this snapshot does not claim verification of a later Git head.
+
 The current reference-boundary repair passes all 93 policy cases, including 17
 new source/format controls. Before repair, 14 of those new cases fail and three
 positive controls pass. After repair all 17 pass, including real-Git cross-job
 source movement, missing/malformed outputs, invalid tagged Python and no-execution
 sentinels. The existing actual v0.7.32 reference also passes and exports its real
-commit ([reference repair](evidence/reference-repair.json)). Full native,
-exact-head CI and fresh independent acceptance remain required for this worktree.
+commit ([reference repair](evidence/reference-repair.json)). The normal full native
+hook now passes at 31c6c24: 3,036 passes, 106 existing skips and 60 subtests in
+2,452.212 seconds, preserving all original outcomes and covered unchanged product
+lines. Exact-head run 48729254499 passes all six complete 3,141-case suites,
+both three-pass/zero-skip native Windows reports, locked lint, real build, 18
+archive cases, both Twine archives and aggregate. Every original CI outcome and
+covered unchanged product line remains. All 3,125 native and 3,124 per-platform
+cases from the prior accepted feature source also retain their outcomes/covered
+unchanged lines; all 17 additional policy controls pass per suite. Fresh independent
+acceptance remains required. The noncontemporaneous local duration is not a
+claimed speedup.
 
-The last complete source verification is a8e1c1c before this reference repair:
+The preceding complete source verification is a8e1c1c before this reference repair:
 3,019 native passes, 106 existing skips and 60 subtests in 927.323 seconds;
 every original case outcome and covered unchanged product line is retained.
 Run 48703437857 succeeds on six complete 3,124-case suites, both zero-skip native

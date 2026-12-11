@@ -3,11 +3,11 @@
 ## Current Status
 
 - **Delivery status**: incomplete
-- **Current work / blockers**: T01–T07 complete; T08 re-opened for the verified reference repairs. Reservation initialization recovery and the Windows GC snapshot are repaired in the worktree; targeted/native Linux and fresh package/install validation pass. Exact-head Actions at a8e1c1c is complete. Round 2 admits two reference defects and M-P001. Both code repairs and documentation clarification pass focused checks; full native/exact-head revalidation and fresh acceptance remain required.
-- **Latest code review**: round 2 — incremental FAIL, P-F001 and S-F001 (P2 each)
+- **Current work / blockers**: T01–T08 complete. Round 3 incremental review passes with both incoming obligations verified. T09 review/repair execution and source-record reconciliation are complete as a checkpoint. Mandatory new complete acceptance remains pending; delivery is incomplete.
+- **Latest code review**: round 3 — incremental PASS; zero P0–P3, maintenance suggestions or coverage gaps
 - **Final complete review**: round 1 — FAIL; acceptance blocked
-- **Verification**: Head a8e1c1c passes complete native verification (3,019 passed, 106 existing skips, 60 subtests; 927.323 seconds), preserving all original outcomes and covered unchanged product lines. Exact-head run 48703437857 succeeds on all six full suites, native Windows, lint/build/archive/Twine and aggregate. All failed predecessor runs remain preserved.
-- **Record checks**: Round 1 schema/source archive reconciled; non-record identity and final delivery checks continue.
+- **Verification**: Head 31c6c24 passes the normal native hook: 3,036 passes, 106 existing skips and 60 successful subtests in 2,452.212 seconds; every original case outcome and covered unchanged product line is retained. Exact-head run 48729254499 passes all six 3,141-case suites, both three-pass/zero-skip native Windows reports, lint/build/archive/Twine and aggregate. Every original outcome/covered unchanged line and every case/covered unchanged line from accepted source a8e1c1c remain.
+- **Record checks**: Rounds 1–3 source archives, links and exact validated JSON reconcile. Round-3 non-record projection remains unchanged after publication. Terminal delivery remains incomplete pending a fresh complete review.
 - **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
 - **Review history**: [review-code.md](review-code.md)
 
@@ -663,6 +663,8 @@ fidelity and non-record projection checks precede source repairs.
 - **Action**: Assessment and reference export their resolved tag commits through declared job/step outputs. Narrow aggregation requires a canonical 40/64-hex source identity and equality. Missing, malformed or changed values block omission; full mode retains its complete checks. The existing positive narrow gate fixture supplies the new mandatory outputs without weakening any original assertion.
 - **Verification**: Seventeen new source/format cases first produce 14 expected failures and three positive passes in 71.48 seconds. All 17 then pass in 109.70 seconds. They cover actual valid-ancestor tag movement with differing runtime/helper, absent/invalid output data, both object-ID widths, actual reference CLI output, assessment serialization and workflow propagation. Full policy module passes all 93 cases in 139.74 seconds. No live tags are modified or tag programs executed. Full native and exact-head verification remain pending.
 
+- **Later independent verification**: [Round 3 P-OUT001](review-code.md#review-round-3-p-out001) is verified by both fresh reviewers. The original round-2 FAIL remains historical; final complete acceptance is still required.
+
 <a id="repair-14"></a>
 
 ### Repair 14 — Validate tagged Python compilation independently of current code
@@ -670,6 +672,8 @@ fidelity and non-record projection checks precede source repairs.
 - **Origin / independent verification**: [Round 2 S-F001](review-code.md#review-round-2-s-f001), S-FO002. A separate coordinator real-Git fixture produces equal invalid helper/runtime bytes, restores valid current files and selects full. Actual reference and aggregate CLIs return success although Python compilation rejects the tagged program; selected source and Git status remain unchanged. The fixture/data stay outside reviewer inputs.
 - **Action**: Compile the tagged CLI AST and matched helper/runtime bytes with dont_inherit=True. Keep declaration, equality, hook and graph checks. No imports or statements from tagged code execute. Class sweep also exercises an AST-accepted module-level return in the CLI; compilation rejects it. This is format validation, not a claim of arbitrary runtime safety.
 - **Verification**: Three real-Git malformed/uncompilable tag controls fail before the repair and pass afterward. A syntactically valid tagged sentinel stays unexecuted. The complete 17-case delta and 93-case policy module pass. Actual historical v0.7.32 reference passes the amended validator and exports 4f8f330603f7891ab24aabca2a097074985a9122. Existing Objects/assess/full_proof/pages/API function sources are byte-identical to their previously validated source; historical replay remains explicitly historical. Package/install inputs and fa0040 runtime bytes are unchanged.
+
+- **Later independent verification**: [Round 3 S-FO002](review-code.md#review-round-3-s-fo002) is verified by both fresh reviewers. The original round-2 FAIL remains historical; final complete acceptance is still required.
 
 <a id="repair-15"></a>
 
@@ -696,3 +700,189 @@ and business edits remain unstaged; its transaction is closed. No human vetting
 or remote publication is inferred from candidate capture. T08 is reopened for
 full native/exact-head revalidation, T09 remains pending fresh review and the
 formal round-2 FAIL/outgoing obligations are not silently cleared.
+
+<a id="event-30"></a>
+
+### Event 30 — Complete native reference-repair validation and push exact source
+
+Normal guarded commit 31c6c24e86e7b7d07e0d8338cf8c4308cd9cb3be matches the
+analyzed tree 2c00b1118dcbe5ab1cbb004fb468dc7bc9b39fa0. The full serial hook
+passes 3,036 cases, 106 existing skips and 60 subtests in 2,452.212 seconds. All
+3,028 original outcomes and covered unchanged product lines remain; product
+coverage is 5,855/6,820 statements across 38 files. The XML is copied immediately
+to its immutable commit-named file, with hashes and comparisons retained.
+
+A service restart interrupts the conversation but leaves the original hook/test
+processes running. Read-only recovery confirms their identities and unchanged
+index; no test or commit is repeated. The long native duration is retained as
+observed, not presented as a speed improvement. Host load and low free disk space
+are observed but their causal contribution is not established.
+
+Post-commit automatic distill has no new reusable delta after 8dbb5bf and exits
+without profile/index writes. Main remains e74b0ae with successful CI 48605603962
+before push. Draft PR 91 receives this exact source, triggering run 48729254499.
+No merge or release occurs. Full remote verification and fresh incremental then
+complete independent acceptance remain required; the round-2 FAIL and two
+outgoing obligations stay open.
+
+<a id="event-31"></a>
+
+### Event 31 — Complete source-bound reference-repair platform verification
+
+Run 48729254499 attempt 1 succeeds for exact head 31c6c24. Every six-combination
+suite contains 3,141 cases, retaining every original 3,027 CI outcome and covered
+unchanged product line. A second comparison against accepted a8e1c1c retains all
+3,124 prior feature cases per platform and 3,125 native cases, including the
+reservation/GC controls and their covered unchanged lines. All 17 new policy
+cases pass without skips per complete suite. Both native Windows reports pass
+three cases without skips. Locked lint, actual build, 18 archive cases in 2.30
+seconds, both Twine archives and aggregate succeed.
+
+Ten completed successful job logs and all nine source-bound artifacts are
+retained. Checkout 741d02e91e20948ba661598f336329b12d3a520b has e74b0ae/31c6c24
+parents and the same 2c00b1118dcbe5ab1cbb004fb468dc7bc9b39fa0 tree. The first
+lint-log connector response has no structured log; the repeated read succeeds,
+without a CI task rerun. Its initial payload is unavailable, rather than assigned
+an invented transport cause. Actual run/step/start-delay timings remain in
+evidence/current-actions.json; hosted durations are not a causal speed ratio.
+
+T08 completes. Updated evidence/documents still receive applicable static checks
+before review. T09, the formal round-2 FAIL and its two incoming obligations
+remain incomplete until fresh reviewers independently establish acceptance.
+
+<a id="event-32"></a>
+
+### Event 32 — Start fresh incremental review after complete repair validation
+
+All applicable full native, exact-head supported-platform and updated-document
+manual gates pass; source hashes remain unchanged. Round 3 invokes review-code
+on the complete selected feature, incremental from validated round 2. Fingerprint
+sha256:07e49827708a50e744ef5bcbd2189999fc0348e3338534acbda2f1cc8d6542c3 retains 63 non-record paths and the two explicit process-record exclusions.
+The scope calculation finds 14 changed entries, 11 affected prior partitions and
+all 18 prior contracts; all 63 retained entries receive fresh review, with no
+carried entries. All 24 baseline resource digests match. The two validated neutral
+incoming obligations are P-OUT001 and S-FO002; neither is caller-cleared.
+
+Fresh isolated primary ci_primary_review_r3 begins in the independent Git and
+environment mirror. A new independent authorization/trust specialist runs after
+the primary, without its outputs. Only allowed raw evidence, current source and
+neutral obligations are supplied. No round-3 verdict exists; round 2 remains the
+latest formal FAIL and delivery remains incomplete.
+[Round 3 attempt](review-code.md#review-round-3).
+
+<a id="event-33"></a>
+
+### Event 33 — Independently reconcile task scenarios and retained assertions
+
+The implementation caller checks all 28 enumerated task scenarios against actual
+asserting test bodies, source hashes and source-bound operational evidence. The
+record distinguishes hosted recovery procedure evidence from automated capacity
+emulation; no test is claimed to simulate the hosted scheduler. Native platform,
+archive/installation, complete-suite retention, replay/measurement limits and
+failed-state preservation remain tied to their actual receipts.
+
+Every assertion AST in every pre-existing policy test remains identical to
+a8e1c1c. Its positive narrow fixture additionally supplies the mandatory source
+outputs; no existing assertion or mutation loop is removed. The caller's separate
+external scenario-selfcheck-round3.json preserves mappings and source locations.
+It is not supplied to the fresh reviewers and does not replace their independent
+assessment or establish a review verdict. Round 3 remains in progress.
+
+<a id="event-34"></a>
+
+### Event 34 — Preserve a reviewer-owned safety interruption
+
+The round-3 primary intentionally sends SIGINT to its uniquely identified pytest
+process after 106 passes in 452.16 seconds. Before nested pytest modules, it
+notices its external harness clears inherited PYTEST_ADDOPTS, which could permit
+a child to create a mirror-local cache. The exact exit-2 log/XML and matching
+pre/post source snapshots are retained. The caller independently confirms those
+snapshots match and mirror .pytest_cache is absent; no project mutation or test
+failure is established.
+
+The primary resumes the remaining four modules as a separately recorded
+190-collected-case run, inheriting -p no:cacheprovider with external temp/report
+locations. It will account for overlap rather than sum attempts as unique
+coverage. Actual-CLI source-handoff and invalid-tag-format probes are reported
+passed by the primary, still provisional until its completed packet and final
+coordination. This is one unfinished review round, not a fabricated formal
+INCONCLUSIVE/FAIL or a source repair. Latest formal result remains round-2 FAIL.
+
+<a id="event-35"></a>
+
+### Event 35 — Receive the primary component and start the independent specialist
+
+The round-3 primary completes its component with no admitted findings, maintenance
+suggestions or gaps. It independently verifies both incoming obligations using
+real Git and the current reference/aggregate CLIs, with twelve contracts, ten
+partitions, all 65 descriptors and 28 task scenarios covered. This is a component
+result, not the overall round verdict.
+
+The caller independently reconciles six actual command records and matching
+pre/post snapshots. The interrupted XML contains 106 named completed passes and
+one nameless time-only record for unfinished work; the resumed run contains 190
+passes. Five named cases overlap, yielding exactly 291 distinct completed passes.
+The unfinished record is not counted as a case or inferred as a product failure.
+All raw attempts and snapshots remain retained.
+
+Fresh isolated ci_trust_specialist_r3 starts on the same frozen target. It receives
+only allowed source/raw evidence and neutral obligations, without the primary's
+findings, conclusions, command results or coverage. Generic nested-cache safety
+instructions apply before execution. The source remains frozen and round 2 stays
+the latest formal FAIL until both components and the coordinated result validate.
+
+<a id="event-36"></a>
+
+### Event 36 — Update the draft PR with source-bound progress
+
+Draft PR 91's early verification counts are replaced with actual business-source
+31c6c24 native/CI results, retained obligations, measured discovery counts and
+explicitly pending independent acceptance. The connected GitHub integration
+returns API 403 Resource not accessible by integration on the metadata update.
+The authenticated repository gh client updates the same draft using a UTF-8
+body file; a separate connected read confirms the body and unchanged head/draft
+state. No code, tag, publication or merge changes. The description retains the
+40.9-minute native duration and does not claim a fixed speed ratio.
+
+<a id="event-37"></a>
+
+### Event 37 — Validate and archive incremental round 3 PASS
+
+Both independent components complete on fingerprint
+sha256:07e49827708a50e744ef5bcbd2189999fc0348e3338534acbda2f1cc8d6542c3.
+The source-bound union passes strict schema 3 and maintenance schema 1: zero
+P0–P3, suggestions, gaps or decisions; all 18 contracts and 16 partitions complete.
+Both incoming obligations are independently verified; none remain open. All
+65 descriptors, 63 retained digests, 24 resource hashes and 11 project command
+pre/post source snapshots reconcile. The primary and specialist each establish
+291 distinct completed local checks. Interrupted/auxiliary inspection attempts
+remain attributed, without guessing success or repeating source checks for format.
+
+Initial coordinator assembly stops on the primary's relative resource-root
+notation. Resolving it against the declared mirror verifies identical resource
+bytes and leaves both source packets unchanged. The complete coordinated human
+report, exact validated JSON/companion, both source human reports, packet hashes,
+compact command attestations and full inventory are archived in
+[round 3](review-code.md#review-round-3).
+
+Record source-fidelity and non-record projection checks precede any further
+non-record change. This incremental PASS does not complete delivery: a new fresh
+complete review remains mandatory. No merge or release is authorized by this
+intermediate result.
+
+<a id="event-38"></a>
+
+### Event 38 — Prepare the reviewed evidence checkpoint for final acceptance
+
+Round-3 source-report fidelity, exact result/companion, component human reports
+and navigation checks pass. The same non-record projection remains
+07e49827708a50e744ef5bcbd2189999fc0348e3338534acbda2f1cc8d6542c3 after
+record publication. No later source change is smuggled into that review result.
+
+The task checkbox records finished review/repair and source-record reconciliation
+work; the mandatory new complete acceptance remains explicitly pending and
+delivery stays incomplete. Verification receipts are labeled as the 31c6c24
+code-repair snapshot. Later record-only head checks remain separate, preventing
+a receipt's source identity from silently becoming a claim about a new Git head.
+This documentation checkpoint receives applicable checks and a guarded commit
+before push, then its own exact-head CI before final fresh complete review.

@@ -96,7 +96,7 @@ No task authorizes merging or publishing a release.
 
 ## P6 — Acceptance and delivery evidence
 
-- [ ] **T08 — Verify quality, performance and exact-target CI.**
+- [x] **T08 — Verify quality, performance and exact-target CI.**
   Outcome: evidence/ and discovery-evidence.md record before/after actual profiles,
   full serial/parallel cases/outcomes and coverage, applicable static/docs/package/
   install checks and actual exact-head six-combination CI. Depends: T06, T07.
@@ -116,13 +116,17 @@ No task authorizes merging or publishing a release.
   push only after applicable local gates, use draft PR to obtain exact-target CI;
   retain worktree and do not merge/publish.
 
-- [ ] **T09 — Complete independent review and reconcile process records.**
+- [x] **T09 — Complete independent review and reconcile process records.**
   Outcome: implementation.md and review-code.md preserve actual work, review
   attempts/findings/treatments/results and current delivery state. Depends: T08.
   Covers: REQ-001, REQ-002, REQ-009, REQ-010, NFR-001, NFR-002; Plan: P6.
   Verification: fresh complete feature review under review-code protocol; repair
   verified defects and revalidate affected gates; source-report fidelity, stable
   anchors/links and separate record-delivery checks pass. No guessed verdicts.
+  Execution checkpoint: review/repair work and source-record reconciliation are
+  complete through round 3. This checkbox records performed work, not final code
+  acceptance. The mandatory new complete review remains pending under the
+  implementation workflow; delivery stays incomplete until it passes.
 
 ## Coverage
 
