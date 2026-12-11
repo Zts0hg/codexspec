@@ -3,10 +3,10 @@
 ## Current Status
 
 - **Delivery status**: incomplete
-- **Current work / blockers**: T01–T07 complete. A reproduced shared index-reservation race has been repaired; product native/package/install validation passes at 8a62210; the maintenance fixture correction requires its full native/remote gates (T08) and fresh independent re-review (T09).
+- **Current work / blockers**: T01–T07 complete. A reproduced shared index-reservation race has been repaired; product native/package/install validation passes. Run 48689700817 exposes a GC-task premise in the added regression; its explicit-task correction requires full gates (T08) and independent re-review (T09).
 - **Latest code review**: round 1 — FAIL, SF-001 (P2)
 - **Final complete review**: round 1 — FAIL; acceptance blocked
-- **Verification**: Head 8a62210 passed full native verification (3,009 passed, 106 existing skips), source-aware unchanged-line preservation and package/install checks. Exact-head run 48686576879 is pending. Historical run 48674014542 failed Linux ownership and macOS detached-maintenance cases; both are retained.
+- **Verification**: Head 72ec94e passes local Git 2.39.5 full native verification (3,010 passed, 106 existing skips), but run 48689700817 rejects its new regression because Git 2.56.1 does not enable GC under the default strategy. Explicit task enablement preserves all assertions and passes 49 focused cases; refreshed full gates remain required. Product inputs retain the successful 8a62210 six-platform/package/install proof.
 - **Record checks**: Round 1 schema/source archive reconciled; non-record identity and final delivery checks continue.
 - **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
 - **Review history**: [review-code.md](review-code.md)
@@ -399,3 +399,54 @@ rerun is used. Formal review round 1 remains FAIL and delivery remains incomplet
 - **Action**: Set maintenance.autoDetach=false and gc.autoDetach=false only in the installation-upgrade repository fixture before its first commit. Automatic maintenance still runs. The original snapshot helper and every original test assertion remain unchanged; no Git metadata is filtered.
 - **Verification**: The added test creates 1,200 loose objects, forces actual automatic GC, verifies maintenance/gc trace completion and absent live reservations, then retains the complete snapshot through a rejected upgrade. All 49 module cases pass in 13.36 seconds. Full native and exact-head Actions remain mandatory. Product bytes are unchanged, so the actual package/consumer proof continues to apply to its identical runtime, metadata, templates and dependencies.
 - **Knowledge**: Automatic distill committed only its two profile paths as c24cb05878d4048b840e32c99896ccacd4843d05, preserving caller source and staging; its transaction is closed. The new candidate and earlier transient-cleanup pitfall are marked for human consolidation. Evidence is in evidence/maintenance-repair.json. Formal review remains round 1 FAIL; delivery is incomplete.
+
+<a id="event-18"></a>
+
+### Event 18 — Complete maintenance native gate and supported-platform ownership proof
+
+Normal guarded commit 72ec94e20fccf7b9573ecec1381b22351d29feaa matches analyzed
+tree 8c2fd996f0b265ae5333f6e9628eb77249cb3ad0. Native hooks pass and the full
+serial suite passes 3,010 cases, 106 existing skips and 60 subtests in 847.843
+seconds. Its immediate immutable report preserves every original case outcome
+and covered unchanged product line; product coverage remains 5,841/6,804. No
+new reusable knowledge beyond the already captured maintenance lesson was found.
+Main remains e74b0ae with successful CI before pushing; run 48689700817 now
+verifies this exact head and remains pending.
+
+The preceding corrected-runtime run 48686576879 succeeds on all six supported
+combinations (3,114 cases each), retaining all 3,027 original CI outcomes and
+all covered unchanged product lines. Both Windows native reports contain three
+passes with zero skips. Lint, build, 18 actual archive cases and aggregate pass.
+All ten successful job logs are hashed and retained. Actual checkout/API proof
+binds merge 365da7e3a204efb28300d9b66a5b9a9ca3544cc6 to e74b0ae and 8a62210,
+with identical a6a234441047da750faba41034fa29f648fe054b source tree.
+
+The first external comparator stopped on Windows backslash path keys, before
+producing a comparison. Its log remains retained. A separate comparator only
+canonicalizes separators and rejects alias collisions, absolute paths and parent
+traversal; one positive and three denial controls pass. The initial positive
+control used a doubled separator and was correctly rejected, then corrected to
+the actual Windows input. Raw coverage artifacts remain unchanged. This method
+correction is not a product defect or a CI rerun. Formal round 1 remains FAIL;
+T08 awaits the newly pushed fixture state and T09 awaits independent re-review.
+
+<a id="event-19"></a>
+
+### Event 19 — Remote regression premise remains blocking
+
+Run 48689700817 lint job 149661680544 fails the added maintenance regression:
+Git 2.56.1 trace names contain commit and maintenance, with no gc command.
+The same failure appears in completed matrix jobs; remaining jobs continue to
+be observed. This is a failed test precondition, not runner capacity, and no
+blind rerun is used. Native 72ec94e verification remains evidence for its actual
+Git 2.39.5 environment; it does not establish this newer Git behavior.
+
+<a id="repair-10"></a>
+
+### Repair 10 — Select the regression's GC task independently of Git defaults
+
+- **Origin / root cause**: Event 19. Official Git 2.56.1 builtin/gc.c initialize_task_config selects geometric_strategy for unscheduled maintenance, which excludes GC. Lowering gc.auto alone does not enable that task. Per-task enabled configuration overrides the strategy.
+- **Independent verification**: A real local repository with maintenance.gc.enabled=false reproduces the same missing-GC assertion. The initial standalone probe used the macOS /var alias and was refused by existing path protection; resolving its real temporary path established the intended control. No product path protection was changed.
+- **Action**: Add only command-local maintenance.gc.enabled=true to the new regression commit. Original tests, full snapshots, existing regression assertions and both synchronous fixture settings remain intact; maintenance is not disabled.
+- **Verification**: With repository GC disabled, the corrected test observes actual GC in both controls. Detached maintenance is still rejected; synchronous maintenance completes and the entire repository snapshot survives rejected preflight unchanged. All 49 module cases pass in 11.22 seconds. Current full native and supported-platform checks remain mandatory before re-review.
+- **Knowledge / state**: Separate automatic profile commit 30196db715eba88306f64a7506f3b0756d028546 records only this verified task-selection delta and primary source; the private-index transaction is closed. Evidence is in evidence/maintenance-repair.json. Formal round 1 remains FAIL; T08/T09 and delivery remain incomplete.

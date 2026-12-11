@@ -34,8 +34,49 @@
   "new_control": "Force real automatic GC with 1200 loose objects; assert maintenance/gc trace completion, absent live reservations and unchanged full snapshot after rejected upgrade.",
   "product_source_sha256": "b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02",
   "remaining": [
-    "complete native gate for the fixture change",
+    "complete native gate for explicit-GC regression control",
     "exact-head supported matrix",
     "fresh independent code review"
-  ]
+  ],
+  "full_native": {
+    "commit": "72ec94e20fccf7b9573ecec1381b22351d29feaa",
+    "unique_cases": 3116,
+    "outcomes": {
+      "passed": 3010,
+      "skipped": 106
+    },
+    "junit_sha256": "f5e0c4df069d793f828876689f4dd7e64ca2ab77de3d225b40e0afab95dffa95",
+    "seconds": 847.843
+  },
+  "gc_task_premise_correction": {
+    "source_run": 48689700817,
+    "failed_lint_job": 149661680544,
+    "source_head": "72ec94e20fccf7b9573ecec1381b22351d29feaa",
+    "git_version": "2.56.1",
+    "failure": "Trace names contain commit and maintenance but no gc; GC was not enabled by the default geometric strategy.",
+    "source_reference": "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/gc.c",
+    "source_contract": "initialize_task_config defaults to geometric_strategy; per-task maintenance.gc.enabled overrides the strategy.",
+    "native_control_git": "2.39.5",
+    "native_negative_control": "With GC disabled in repository config, the pre-correction regression fails at the same missing-GC assertion.",
+    "correction": "Add command-local maintenance.gc.enabled=true to the regression commit; retain all existing assertions and synchronous fixture settings.",
+    "post_correction_controls": [
+      {
+        "detach": true,
+        "repository_gc_enabled": false,
+        "forced_gc_observed": true,
+        "regression_rejects": true
+      },
+      {
+        "detach": false,
+        "repository_gc_enabled": false,
+        "forced_gc_observed": true,
+        "full_snapshot_preserved": true
+      }
+    ],
+    "green_cases": 49,
+    "green_seconds": 11.22,
+    "green_log_sha256": "d45c2f0713b17e08dfe2e3837b28e57a074645fbd03c89ee2e7285e53f8f93dc",
+    "green_junit_sha256": "956281955fc7852a285197dde27600bf8472bc623401c7b314b53ea2d0f9aabc",
+    "probe_setup_gap": "The first standalone control used the macOS /var alias and was correctly refused by installation path protection; resolving the actual temporary path established the intended native reproduction."
+  }
 }

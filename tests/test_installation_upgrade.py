@@ -346,6 +346,8 @@ def test_automatic_git_maintenance_completes_before_snapshot(repo, tmp_path, mon
         "-c",
         "gc.auto=1",
         "-c",
+        "maintenance.gc.enabled=true",
+        "-c",
         "user.name=Test",
         "-c",
         "user.email=test@example.invalid",

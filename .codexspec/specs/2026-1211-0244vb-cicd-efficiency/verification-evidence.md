@@ -2,22 +2,29 @@
 
 ## Current Verification Scope
 
-The complete local native gate at 8a622109e5fb35e17b6fbfe4134d9a144247724d
-passed 3,009 cases with 106 existing skips and 60 successful subtests in
-1,288.755 seconds. All 3,028 original case outcomes remain unchanged. The
-source-aware comparison preserves every covered unchanged product line across
-38 files; the replaced ownership function is reported separately
-([local evidence](evidence/native-current.json)). Current-source archives and
-installed consumers pass; exact-head Actions run 48686576879 remains pending.
-The subsequent test-fixture maintenance correction passes all 49 installation
-upgrade cases; its refreshed native and exact-head checks remain mandatory
-([maintenance evidence](evidence/maintenance-repair.json)).
+The complete local native gate at 72ec94e20fccf7b9573ecec1381b22351d29feaa
+passes 3,010 cases with 106 existing skips and 60 subtests in 847.843 seconds.
+All 3,028 original case outcomes remain unchanged; every formerly covered
+unchanged product line across 38 files remains covered. The changed ownership
+function's coverage is reported separately ([local evidence](evidence/native-current.json)).
+The same corrected runtime passes actual archive/consumer checks. The maintenance
+fixture correction retains complete metadata assertions and passes its forced-GC
+regression and all 49 installation-upgrade cases
+([maintenance evidence](evidence/maintenance-repair.json)). Its exact-head Actions
+run 48689700817 fails the new regression's GC-execution premise on Git 2.56.1.
+The command-local GC task correction passes the same 49 cases in 11.22 seconds;
+its refreshed native and exact-head checks remain mandatory.
 
-Earlier run 48674014542 failed two original cases: the diagnosed Linux 3.11
-index-ownership race and a macOS 3.11 full-directory snapshot changed by detached
-Git maintenance. The latter is independently investigated without excluding
-Git metadata or weakening assertions. Earlier head 9ada4d5 passed all six suites
-and native/build gates in run 48669943256; that result belongs to its own source.
+Earlier corrected-runtime head 8a62210 passes complete run 48686576879 attempt 1:
+all six suites report 3,114 cases, all 3,027 original CI outcomes are retained and
+no formerly covered unchanged product line is missing. Both native Windows reports
+have three passes and zero skips. Lint, all 18 actual archive checks, build and
+aggregate pass. Ten completed successful job logs and source-bound merge checkout
+proof are retained in [Actions evidence](evidence/current-actions.json).
+
+Historical run 48674014542 failed Linux 3.11 index ownership and macOS 3.11 detached
+Git maintenance snapshot cases. Both defects were diagnosed and repaired while
+retaining original assertions. No blind rerun of that failed source is used.
 
 The initial implementation at f010c8f passed the complete local native serial
 hook and targeted parallel controls; head 1a8b217 passed all six native Actions
@@ -205,5 +212,7 @@ standalone partial-staging/idempotence checks. All 18 archive cases and both Twi
 checks pass. Runtime/copies match the corrected source, public command counts
 remain 27 per host, and default installation excludes xdist. Wheel metadata and
 members are unchanged; only the corrected runtime and RECORD bytes differ. These
-are current-source packaging observations; the full native gate also passes for 8a62210. Its exact-head matrix
-gate remains pending and is not replaced by this smoke check.
+are packaging observations for the identical current product inputs. The full
+native gate passes at 72ec94e. Its exact-head run exposes the GC-task premise;
+the corrected regression still requires fresh full native and matrix checks.
+Package smoke checks do not replace those obligations.
