@@ -2,10 +2,15 @@
 
 ## Current Verification Scope
 
-The latest completed local native gate at 9ada4d5 passed 3,004 cases with 106 existing
-skips and 60 successful subtests; all 3,028 original cases and every baseline
-executed product line remain verified ([current local evidence](evidence/native-current.json)).
-The amended version-binding validator still requires a new complete native and exact-head remote gate.
+The latest complete local native gate at 2f0235b passed 3,007 cases with 106 existing
+skips and 60 successful subtests; all 3,028 original cases and baseline covered
+lines were retained for that source ([local evidence](evidence/native-current.json)).
+Its remote run 48674014542 failed one original Linux 3.11 lock-replacement case.
+The current ownership correction passes 71 focused tests and native Linux
+recycled-identity controls; refreshed full native, packaging/install and supported
+Actions verification remain pending. Earlier head 9ada4d5 passed
+all six 3,109-case suites, both native Windows sentinels, lint, build and aggregate
+in run 48669943256; these results belong to that earlier source.
 
 The initial implementation at f010c8f passed the complete local native serial
 hook and targeted parallel controls; head 1a8b217 passed all six native Actions
@@ -161,8 +166,37 @@ the serial baseline exactly across all 32 nonempty product files.
 | T06 S4; spec S06 | PR-only concurrency contract controls; distinct main verification retained; exact merge/head tree proof; generic cross-target reuse declined |
 | T07; spec S02/S03/S09 | Hook-stage ownership inspected and exercised by guarded code commit; separate build/environment obligations and publisher integrity retained |
 | T08 S4; spec S01/S11 | Six historical profiles and current live run; carried results, replay/live distinctions, queue versus executed timing explicitly recorded |
-| T08 S5; spec S10 | Historical empty-runner capacity cancellations and recovery evidence; continued recovery procedure; current queued jobs waited until all passed without retry |
+| T08 S5; spec S10 | Historical capacity recovery retained; actual run 48674014542 code failure was diagnosed as recycled lock identity and repaired, with original assertions retained; refreshed gates remain required |
 
 Independent code review, its findings and treatment, and archive-delivery checks
 are recorded only in [review-code.md](review-code.md) and
 [implementation.md](implementation.md).
+
+## Coverage across the ownership correction
+
+The product source was unchanged during the earlier serial/parallel comparisons.
+The subsequent ownership repair replaces `_distill_locked_index` in `commit_runtime.py`.
+For that change, compare source hashes and map exact unchanged lines before/after
+the replaced function, requiring every formerly covered unchanged product line
+still to execute. Report the replaced function's actual coverage separately and
+verify all preserved caller-index/foreign-lock/recovery assertions plus the added
+recycled-identity and vanished-reservation controls. A raw line-number comparison
+across edited code is not evidence of preserved or lost coverage. This method
+keeps all other product source byte-identical and rejects unaccounted source edits.
+
+The final ownership-corrected runtime also passed the same 14 original profile
+IDs in 56.47 seconds, with 1081 parent subprocess calls and one catalogue
+discovery. This is a separately retained observation, not a causal claim that
+the cache explains the entire elapsed difference. Agent-owned heavy work was
+serialized; host/filesystem warmth and noncontemporaneous sampling remain limits.
+
+## Current packaged ownership correction
+
+[Current consumer evidence](evidence/current-consumer.json) records actual old-to-new
+wheel installation, normal helper update, fresh-project initialization and native
+standalone partial-staging/idempotence checks. All 18 archive cases and both Twine
+checks pass. Runtime/copies match the corrected source, public command counts
+remain 27 per host, and default installation excludes xdist. Wheel metadata and
+members are unchanged; only the corrected runtime and RECORD bytes differ. These
+are current-source packaging observations; the full native and exact-head matrix
+gates remain pending and are not replaced by this smoke check.

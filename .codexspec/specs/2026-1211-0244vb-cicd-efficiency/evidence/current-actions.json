@@ -1,0 +1,332 @@
+{
+  "schema_version": 1,
+  "current_head": "2f0235bb49e6ffc55f3da345425f3cc4bc1758e6",
+  "current_status": "failure",
+  "completed_runs": [
+    {
+      "baseline_run": 48646461313,
+      "current_run": 48669943256,
+      "head_sha": "9ada4d52705d0f4480303850df1e7f8ebd095dc0",
+      "run_attempt": 1,
+      "rows": [
+        {
+          "name": "tests-windows-latest-python-3.12",
+          "artifact_id": 16467921782,
+          "job_id": 149593138553,
+          "unique_cases": 3109,
+          "outcomes": {
+            "skipped": 227,
+            "passed": 2882
+          },
+          "junit_sha256": "5168407dffab4aa9798d4e92b061d5524937d73a68dd70a6f2a82397069ee263",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5687,
+            "num_statements": 6795,
+            "percent_covered": 83.69389256806475,
+            "percent_covered_display": "84",
+            "missing_lines": 1108,
+            "excluded_lines": 40,
+            "percent_statements_covered": 83.69389256806475,
+            "percent_statements_covered_display": "84"
+          }
+        },
+        {
+          "name": "tests-macos-latest-python-3.12",
+          "artifact_id": 16467825722,
+          "job_id": 149593138714,
+          "unique_cases": 3109,
+          "outcomes": {
+            "skipped": 55,
+            "passed": 3054
+          },
+          "junit_sha256": "502cc68f30a0dd6ee945a4e957832e5f798a03720fbfb22baad91e914dff8cae",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5830,
+            "num_statements": 6795,
+            "percent_covered": 85.79838116261958,
+            "percent_covered_display": "86",
+            "missing_lines": 965,
+            "excluded_lines": 40,
+            "percent_statements_covered": 85.79838116261958,
+            "percent_statements_covered_display": "86"
+          }
+        },
+        {
+          "name": "windows-native-python-3.11",
+          "artifact_id": 16467725225,
+          "job_id": 149593138605,
+          "unique_cases": 3,
+          "outcomes": {
+            "passed": 3
+          },
+          "junit_sha256": "d3563bca669ed7facc5164192e2766b54e316d18cbba023efba692a89aee1966"
+        },
+        {
+          "name": "tests-windows-latest-python-3.11",
+          "artifact_id": 16467627406,
+          "job_id": 149593138605,
+          "unique_cases": 3109,
+          "outcomes": {
+            "skipped": 227,
+            "passed": 2882
+          },
+          "junit_sha256": "fb4a5de221f0a6c7e38b2e453392f9b7e61a49d9ef3d307958129a5ecd365738",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5687,
+            "num_statements": 6795,
+            "percent_covered": 83.69389256806475,
+            "percent_covered_display": "84",
+            "missing_lines": 1108,
+            "excluded_lines": 40,
+            "percent_statements_covered": 83.69389256806475,
+            "percent_statements_covered_display": "84"
+          }
+        },
+        {
+          "name": "tests-ubuntu-latest-python-3.12",
+          "artifact_id": 16467158378,
+          "job_id": 149593138880,
+          "unique_cases": 3109,
+          "outcomes": {
+            "skipped": 85,
+            "passed": 3024
+          },
+          "junit_sha256": "77c5c87648675f47ee5d4fda7f499671ef7a63091e296b982e1f1e028c956184",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5829,
+            "num_statements": 6795,
+            "percent_covered": 85.78366445916114,
+            "percent_covered_display": "86",
+            "missing_lines": 966,
+            "excluded_lines": 40,
+            "percent_statements_covered": 85.78366445916114,
+            "percent_statements_covered_display": "86"
+          }
+        },
+        {
+          "name": "windows-native-python-3.12",
+          "artifact_id": 16467107502,
+          "job_id": 149593138553,
+          "unique_cases": 3,
+          "outcomes": {
+            "passed": 3
+          },
+          "junit_sha256": "250af54dc488293892bd5ff10d65f3f694544feb6a407b9cf466e60ac51f9ec4"
+        },
+        {
+          "name": "tests-ubuntu-latest-python-3.11",
+          "artifact_id": 16467018329,
+          "job_id": 149593138686,
+          "unique_cases": 3109,
+          "outcomes": {
+            "skipped": 85,
+            "passed": 3024
+          },
+          "junit_sha256": "2141dcf49f0969ed0b5964693f5d3052f5fcf3a17a77148a356c3ee8760464c5",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5829,
+            "num_statements": 6795,
+            "percent_covered": 85.78366445916114,
+            "percent_covered_display": "86",
+            "missing_lines": 966,
+            "excluded_lines": 40,
+            "percent_statements_covered": 85.78366445916114,
+            "percent_statements_covered_display": "86"
+          }
+        },
+        {
+          "name": "tests-macos-latest-python-3.11",
+          "artifact_id": 16466479491,
+          "job_id": 149593138735,
+          "unique_cases": 3109,
+          "outcomes": {
+            "skipped": 55,
+            "passed": 3054
+          },
+          "junit_sha256": "d0e246d5357c63aa67235a8e001745e14267fdec502b1634a34628369a971334",
+          "original_cases": 3027,
+          "missing_original_cases": [],
+          "original_outcome_changes": [],
+          "baseline_product_lines_missing": {},
+          "coverage": {
+            "covered_lines": 5830,
+            "num_statements": 6795,
+            "percent_covered": 85.79838116261958,
+            "percent_covered_display": "86",
+            "missing_lines": 965,
+            "excluded_lines": 40,
+            "percent_statements_covered": 85.79838116261958,
+            "percent_statements_covered_display": "86"
+          }
+        }
+      ],
+      "checkout": {
+        "merge_sha": "32054b5c0034b3f7a421d5e7cb81de3640cc3552",
+        "parents": [
+          "e74b0ae4871ff4403f02fc38805321933b960fd1",
+          "9ada4d52705d0f4480303850df1e7f8ebd095dc0"
+        ],
+        "tree": "246eb4378e4c62bfdebc131faa6541097b00f24e",
+        "sha_in_actual_checkout_log": true,
+        "head": "9ada4d52705d0f4480303850df1e7f8ebd095dc0"
+      },
+      "job_logs": [
+        {
+          "job": "Assess verification inputs",
+          "id": 149593008792,
+          "sha256": "0a35c88fa7a296fd072283810976d2339dfeb6d6c82c6709856ac4cbbc8b0cea",
+          "bytes": 23092
+        },
+        {
+          "job": "Test (Python 3.12, windows-latest)",
+          "id": 149593138553,
+          "sha256": "f5462827108e26fdd935a077a220b974e03e835a73424f64d19c0a03ec92aaad",
+          "bytes": 918888
+        },
+        {
+          "job": "Test (Python 3.11, windows-latest)",
+          "id": 149593138605,
+          "sha256": "e4426147ad09fc10b715c0a56f86a833bf403715eba62a977c38390e568e2b1b",
+          "bytes": 919334
+        },
+        {
+          "job": "Lint (Pre-commit)",
+          "id": 149593138613,
+          "sha256": "7977159bdc385f751614992e2be146cdc1fcafe19fb62b11a501b06f9c7f4e9a",
+          "bytes": 28071
+        },
+        {
+          "job": "Test (Python 3.11, ubuntu-latest)",
+          "id": 149593138686,
+          "sha256": "ffc28c44a916473ef0ca68065fea14e448541fa6e78f3e2ba8bf60e4e377e11b",
+          "bytes": 936232
+        },
+        {
+          "job": "Test (Python 3.12, macos-latest)",
+          "id": 149593138714,
+          "sha256": "acc858a3887bb1fadb85bd707b6e876ffade23395153f330abecbca8caa50bd5",
+          "bytes": 928577
+        },
+        {
+          "job": "Test (Python 3.11, macos-latest)",
+          "id": 149593138735,
+          "sha256": "84256702b0a6af79448a4be530e342037851fea49d76aea9907db1147ea93e5f",
+          "bytes": 928581
+        },
+        {
+          "job": "Test (Python 3.12, ubuntu-latest)",
+          "id": 149593138880,
+          "sha256": "76a41105b0984730415a1aa8b444eb68f0e1cc9b9b7974d742f82a6393e75803",
+          "bytes": 929450
+        },
+        {
+          "job": "Build Package",
+          "id": 149603788616,
+          "sha256": "ea4a9ce6f426035c30b0182b1346426fe0a255201a77f96042a189131b8d9fa9",
+          "bytes": 40256
+        },
+        {
+          "job": "Verification complete",
+          "id": 149604039716,
+          "sha256": "88f55c592ec73071056fe3e81bff3a5a5fb8f8ef3719d1626b559b8c7c2c8a71",
+          "bytes": 13535
+        }
+      ],
+      "dispatch_to_last_job_completion_seconds": 1175.0,
+      "url": "https://github.com/Zts0hg/codexspec/actions/runs/48669943256"
+    },
+    {
+      "current_run": 48674014542,
+      "head_sha": "2f0235bb49e6ffc55f3da345425f3cc4bc1758e6",
+      "run_attempt": 1,
+      "conclusion": "failure",
+      "url": "https://github.com/Zts0hg/codexspec/actions/runs/48674014542",
+      "jobs": [
+        {
+          "id": 149607175916,
+          "name": "Assess verification inputs",
+          "conclusion": "success"
+        },
+        {
+          "id": 149607249815,
+          "name": "Lint (Pre-commit)",
+          "conclusion": "success"
+        },
+        {
+          "id": 149607249917,
+          "name": "Test (Python 3.11, macos-latest)",
+          "conclusion": "failure"
+        },
+        {
+          "id": 149607249971,
+          "name": "Test (Python 3.11, windows-latest)",
+          "conclusion": "success"
+        },
+        {
+          "id": 149607249974,
+          "name": "Test (Python 3.11, ubuntu-latest)",
+          "conclusion": "failure"
+        },
+        {
+          "id": 149607249981,
+          "name": "Test (Python 3.12, macos-latest)",
+          "conclusion": "success"
+        },
+        {
+          "id": 149607249991,
+          "name": "Test (Python 3.12, windows-latest)",
+          "conclusion": "success"
+        },
+        {
+          "id": 149607249995,
+          "name": "Test (Python 3.12, ubuntu-latest)",
+          "conclusion": "success"
+        },
+        {
+          "id": 149607252122,
+          "name": "Verify marketplace reference",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 149607252796,
+          "name": "Marketplace contracts",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 149618599536,
+          "name": "Verification complete",
+          "conclusion": "failure"
+        },
+        {
+          "id": 149618600735,
+          "name": "Build Package",
+          "conclusion": "skipped"
+        }
+      ],
+      "failed_original_case": "tests.test_distill_commits::test_replaced_index_lock_preserves_foreign_bytes_and_recovers",
+      "failure": "DID NOT RAISE AutomationError (lost_distill_index_lock)",
+      "blind_rerun": false
+    }
+  ],
+  "pending_runtime_source_sha256": "b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02"
+}

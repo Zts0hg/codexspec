@@ -3,10 +3,10 @@
 ## Current Status
 
 - **Delivery status**: incomplete
-- **Current work / blockers**: T01–T07 complete. Referenced-tag and report-ownership repairs require new exact-head remote verification (T08) and fresh independent re-review (T09).
+- **Current work / blockers**: T01–T07 complete. A reproduced shared index-reservation race has been repaired; current full local/package/install/remote validation (T08) and fresh independent re-review (T09) remain required.
 - **Latest code review**: round 1 — FAIL, SF-001 (P2)
 - **Final complete review**: round 1 — FAIL; acceptance blocked
-- **Verification**: Commit 9ada4d5 passed the complete native hook: 3,004 passed, 106 existing skips, 60 subtests; every original case and baseline covered line is retained. The exact head was pushed to draft PR #91 for new remote verification. All six prior platform Actions suites passed in run 48646461313; that run predates these repairs.
+- **Verification**: Head 2f0235b passed local native verification but failed one original Linux 3.11 lock-replacement case in run 48674014542. The amended runtime passes 71 distill tests and three native Linux recycled-inode/recovery controls; full current-source gates remain pending.
 - **Record checks**: Round 1 schema/source archive reconciled; non-record identity and final delivery checks continue.
 - **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
 - **Review history**: [review-code.md](review-code.md)
@@ -29,8 +29,10 @@ Initial implementation events and the self-check repair are recorded below.
 
 ## Final Verification
 
-Local verification is complete as recorded in Event 3. Exact-head remote
-verification and independent review remain pending; no final delivery is claimed.
+Earlier milestones retain their source identities below. The current shared
+runtime correction requires complete native, archive/install and exact-head
+platform verification followed by fresh independent review. Delivery remains
+incomplete; earlier successful results do not establish acceptance of this source.
 
 ## Unresolved Matters and Historical Gaps
 
@@ -290,3 +292,78 @@ remote completion and fresh review remain outstanding. No merge or release occur
 - **Independent verification**: Three new real-Git tag cases append a function definition, import alias or exception-handler target named `__version__`, then restore current source. All three incorrectly passed reference validation at 9ada4d5; regression tests failed with DID NOT RAISE.
 - **Action**: Isolate the tag-owned declaration validator. Include names carried directly by definition, import, exception and pattern nodes, as well as Name assignment/deletion nodes. Wildcard imports leave the name set unknown and block the proof. No tag code is executed, and valid-tag validation remains independent of current-source text.
 - **Verification / state**: All 145 policy/environment/report/network controls passed in 47.88 seconds. The full native gate for this amended repair is pending. Automatic distill captured the verified AST binding pitfall in separate private-index commit e4c317a; the transaction is closed. The already pushed 9ada4d5 run remains historical verification of its own source; it cannot establish acceptance of this changed source. Formal round 1 remains FAIL until fresh independent review.
+
+<a id="event-14"></a>
+
+### Event 14 — Complete amended native verification and historical Actions checkpoint
+
+Guarded commit 2f0235bb49e6ffc55f3da345425f3cc4bc1758e6 matches analyzed tree
+95a77fef8f3ec26c28020a2a6638685b14cbb118. Its full native gate passed 3,007
+cases, 106 existing skips and 60 successful subtests in 732.398 seconds. The
+immediate immutable XML has SHA-256
+314efd5844e52bd256c39fbb6542258331281fca62acb870c688768fdf0f1db6.
+All 3,028 original case outcomes and baseline product lines are retained across
+38 files; coverage is 5,830/6,795. Automatic distill has no new conceptual delta.
+Main remained e74b0ae with successful CI before pushing this amended source.
+
+Separately, run 48669943256 completed successfully for 9ada4d5. Every one of its
+six full reports has 3,109 cases, no failure/error, all 3,027 original floated-
+dependency identities/outcomes and every per-platform baseline executed line.
+Both Windows native reports have three passes and zero skips. Ten successful
+job logs are retained, including the actual 18 archive cases. Checkout log/API
+bind merge 32054b5c0034b3f7a421d5e7cb81de3640cc3552 to parents e74b0ae and
+9ada4d5 and the identical 246eb4378e4c62bfdebc131faa6541097b00f24e tree.
+These are historical results, not a substitute for 2f0235b's new remote gate.
+T08 and T09 remain incomplete; latest formal review remains round 1 FAIL.
+
+<a id="event-15"></a>
+
+### Event 15 — Required Linux failure remains blocking
+
+Run 48674014542 attempt 1 for 2f0235b failed the original Linux/Python 3.11
+case test_replaced_index_lock_preserves_foreign_bytes_and_recovers: DID NOT
+RAISE AutomationError at the required lost_distill_index_lock assertion.
+Linux 3.12, both macOS and both Windows suites passed, and both native Windows
+sentinels passed. The workflow correctly blocked final acceptance. Raw run/jobs,
+artifact-ID directories and the completed failed job log are retained. No blind
+rerun was used and this failure is not classified as runner capacity.
+
+<a id="repair-8"></a>
+
+### Repair 8 — Recycled native file identity must not publish a foreign lock
+
+- **Origin / authority**: Event 15; REQ-006/NFR-001 and distill-version-management CON-002 require retaining caller-owned staging and bytes. No new product decision is needed to restore that existing contract.
+- **Independent root cause**: Device/inode pairs can repeat after close and unlink. A native Linux probe repeated the identity 1,000/1,000 times, including repeated example time fields. Three real-Git trials allocated the retired inode explicitly: old code reported committed while publishing foreign bytes as the caller index and removing the foreign reservation. Ordinary distinct-inode controls rejected correctly, confirming that the identity comparison explains the difference.
+- **Regression evidence**: The original test and every assertion remain unchanged. A new controlled observation of recycled identity reuses that complete real-Git partial-staging/recovery case. Its first model incorrectly captured unrelated descriptors and failed during recovery; narrowing observation to the actual lock descriptor produced the intended DID NOT RAISE failure. A separate real removed-reservation case checks failure and recovery without duplicate commits.
+- **Action**: Keep a random 32-byte ownership marker separate from the private candidate index, with the candidate on the original index filesystem. Both publication and cleanup validate identity plus bounded marker bytes. Flush candidate bytes, preserve mode 0600 and atomically publish only the candidate; retain the writer-close boundary. Unknown/foreign reservations remain untouched.
+- **Actual verification**: Original/recycled focused cases passed (2, 6.88 seconds), then all 71 distill tests passed (142.35 seconds). Native Linux forced reuse with text, empty and valid-original-index payloads preserved the caller index and foreign lock, recovered the same completed commit, retained staged/working README bytes and left no reservation. The diagnostic used Python 3.15.2/Git 2.54.1; supported Python 3.11/3.12 Actions remain required.
+- **Propagation**: Normal codexspec init . --ai both --force --no-git derived both helper copies and their installation hashes. Source/copies share SHA-256 b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02; distribution and maintainer checks passed. Generated files were not hand-edited.
+- **Knowledge / state**: Separate private-index commit af8d1ac captured the verified file-identity pitfall and marked the related timestamp record for human consolidation. Native hooks passed, Python was inapplicable to its two Markdown paths, caller code/docs/staging were preserved and the transaction was closed. Full current-source verification, packaging/consumer checks and independent review remain blocking. Formal round 1 remains FAIL; SFO-001 has not been silently cleared.
+
+<a id="event-16"></a>
+
+### Event 16 — Stable-source profile and packaged runtime propagation
+
+All-file manual gates passed after their Markdown formatting corrections; source
+and both normal-init helper copies retain b2f030e839e4252a3557f38df5b154425f3a37cd40af64281634694ccf2ccf02.
+The same 14 original real Git/hook profile IDs passed in an isolated 56.47-second
+sample: 1,081 parent subprocess calls and one catalogue discovery. Earlier
+samples retain their contexts; host/filesystem warmth and noncontemporaneous
+measurements prevent attributing the entire elapsed difference to the cache.
+
+Fresh wheel/sdist build and 18 archive checks passed (3.34 seconds); Twine passed
+both archives. Wheel members are unchanged, with only commit_runtime.py and its
+RECORD entry differing from the prior wheel; METADATA is identical. A default
+consumer environment upgraded the actual old wheel to the new wheel, normally
+updated both helper copies, preserved user files and context bodies, and then
+initialized a fresh project with 27 Claude commands and 27 Codex skills. No
+maintainer command or default xdist dependency appeared. Both installed helpers
+ran with -I -S. The installed runtime retained real partial staging, idempotent
+completed-request replay, two total fixture commits and no leftover index.lock.
+Module paths resolve inside the consumer environment and helper hashes bind the checks to installed wheel code.
+
+Source-aware coverage method controls reject dropped unchanged pre/post-function
+lines and unrelated product-source edits. They are synthetic method checks, not
+product coverage evidence. The complete native gate for this changed runtime
+remains mandatory before its next push, followed by all exact-head remote checks
+and fresh independent review. Current delivery remains incomplete.

@@ -762,51 +762,62 @@ def _distill_index_signature(path: Path) -> dict[str, Any]:
 
 @contextmanager
 def _distill_locked_index(repository: Path, git: GitRunner, paths: set[str]) -> Iterator[dict[str, Any]]:
-    """Hold Git's native writer lock; publish only explicitly completed work."""
+    """Hold Git's native writer reservation; publish only explicitly completed work."""
     original = Path(git.run(repository, "rev-parse", "--path-format=absolute", "--git-path", "index").stdout.strip())
     lock = original.with_name(original.name + ".lock")
     _distill_safe(original)
     _distill_safe(lock)
-    try:
-        descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError as exc:
-        raise AutomationError("distill_index_busy", "another Git writer owns index.lock") from exc
-    identity = os.fstat(descriptor)
-    try:
-        with (
-            os.fdopen(descriptor, "wb") as output,
-            tempfile.TemporaryDirectory(prefix="codexspec-distill-index-") as temporary,
-        ):
-            index = Path(temporary) / "index"
-            source = _distill_index_signature(original)
-            shutil.copyfile(original, index)
-            before = _distill_entries(repository, git, original)
-            prepared = {"index": index, "source": source, "publish": False}
-            yield prepared
-            if not prepared["publish"]:
-                return
-            after = _distill_entries(repository, git, index)
-            if {p: e for p, e in before.items() if p not in paths} != {
-                p: e for p, e in after.items() if p not in paths
-            }:
-                raise AutomationError("stale_distill_staging", "finalization changed unrelated entries")
-            output.write(index.read_bytes())
-            output.flush()
-            os.fsync(output.fileno())
-            # Close before replace: Windows does not allow replacing an open file.
-        _distill_safe(lock)
+    # A separate candidate in the same filesystem permits atomic publication
+    # while the native reservation retains its unique ownership marker.
+    with tempfile.TemporaryDirectory(prefix="codexspec-distill-index-", dir=original.parent) as temporary:
+        marker = os.urandom(32)
         try:
-            current = lock.lstat()
-        except FileNotFoundError as exc:
-            raise AutomationError("lost_distill_index_lock") from exc
-        if (current.st_dev, current.st_ino) != (identity.st_dev, identity.st_ino):
-            raise AutomationError("lost_distill_index_lock")
-        _distill_safe(original)
-        os.replace(lock, original)
-    finally:
-        if lock.exists():
-            current = lock.lstat()
-            if (current.st_dev, current.st_ino) == (identity.st_dev, identity.st_ino):
+            descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError as exc:
+            raise AutomationError("distill_index_busy", "another Git writer owns index.lock") from exc
+        identity = os.fstat(descriptor)
+
+        def owns_lock() -> bool:
+            try:
+                _distill_safe(lock)
+                current = lock.lstat()
+                if (current.st_dev, current.st_ino) != (identity.st_dev, identity.st_ino):
+                    return False
+                with lock.open("rb") as source:
+                    return source.read(len(marker) + 1) == marker
+            except (OSError, AutomationError):
+                return False
+
+        try:
+            with os.fdopen(descriptor, "wb") as output:
+                output.write(marker)
+                output.flush()
+                os.fsync(output.fileno())
+                index = Path(temporary) / "index"
+                source = _distill_index_signature(original)
+                shutil.copyfile(original, index)
+                before = _distill_entries(repository, git, original)
+                prepared = {"index": index, "source": source, "publish": False}
+                yield prepared
+                if not prepared["publish"]:
+                    return
+                after = _distill_entries(repository, git, index)
+                if {p: e for p, e in before.items() if p not in paths} != {
+                    p: e for p, e in after.items() if p not in paths
+                }:
+                    raise AutomationError("stale_distill_staging", "finalization changed unrelated entries")
+                _distill_safe(index)
+                index.chmod(0o600)
+                with index.open("r+b") as candidate:
+                    os.fsync(candidate.fileno())
+                # Close before publication so Windows replacement controls and
+                # interrupted-publication recovery retain the same boundary.
+            if not owns_lock():
+                raise AutomationError("lost_distill_index_lock")
+            _distill_safe(original)
+            os.replace(index, original)
+        finally:
+            if owns_lock():
                 lock.unlink()
 
 

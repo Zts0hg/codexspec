@@ -1018,3 +1018,78 @@ def test_prepared_tree_rejects_hidden_unowned_gitlink(repo, monkeypatch):
     monkeypatch.setattr(GitRunner, "run", introduce_unowned_path)
     with pytest.raises(AutomationError, match="prepared tree changes unowned paths"):
         prepare(repo, transaction)
+
+
+def test_recycled_index_lock_preserves_foreign_bytes_and_recovers(repo, monkeypatch):
+    """Model native Linux inode reuse while retaining every real-Git assertion."""
+    import codexspec.commit_runtime as runtime
+
+    lock = repo / ".git/index.lock"
+    fstat = runtime.os.fstat
+    lstat = Path.lstat
+    owner = {}
+    observations = []
+
+    def remember_owner(descriptor):
+        info = fstat(descriptor)
+        try:
+            actual = lstat(lock)
+        except FileNotFoundError:
+            return info
+        if (info.st_dev, info.st_ino) == (actual.st_dev, actual.st_ino):
+            owner["identity"] = (info.st_dev, info.st_ino)
+        return info
+
+    def recycled_identity(path, *args, **kwargs):
+        info = lstat(path, *args, **kwargs)
+        if path == lock and "identity" in owner:
+            values = list(info)
+            values[2], values[1] = owner["identity"]
+            observations.append(True)
+            return os.stat_result(values)
+        return info
+
+    monkeypatch.setattr(runtime.os, "fstat", remember_owner)
+    monkeypatch.setattr(Path, "lstat", recycled_identity)
+    # Only the observed identity is controlled; Git, files, lock replacement,
+    # partial staging, commit creation and recovery all use the original case.
+    test_replaced_index_lock_preserves_foreign_bytes_and_recovers(repo, monkeypatch)
+    assert observations
+
+
+def test_removed_index_lock_preserves_original_index_and_recovers(repo, monkeypatch):
+    """A vanished reservation blocks publication and retains commit recovery."""
+    import codexspec.commit_runtime as runtime
+
+    transaction = start()
+    write(repo)
+    prepared = prepare(repo, transaction)
+    original_index = (repo / ".git/index").read_bytes()
+    lock = repo / ".git/index.lock"
+    fdopen = runtime.os.fdopen
+    first = True
+
+    @contextmanager
+    def remove_after_close(*args, **kwargs):
+        nonlocal first
+        with fdopen(*args, **kwargs) as stream:
+            is_lock = first
+            first = False
+            yield stream
+        if is_lock:
+            assert stream.closed
+            lock.unlink()
+
+    monkeypatch.setattr(runtime.os, "fdopen", remove_after_close)
+    with pytest.raises(AutomationError, match="lost_distill_index_lock"):
+        commit(transaction, prepared)
+    assert (repo / ".git/index").read_bytes() == original_index
+    assert not lock.exists()
+    assert git(repo, "rev-list", "--count", "HEAD").stdout.strip() == "2"
+    assert (repo / RECORD).read_text() == "knowledge\n"
+
+    monkeypatch.setattr(runtime.os, "fdopen", fdopen)
+    assert commit(transaction, prepared)["state"] == "committed"
+    assert git(repo, "rev-list", "--count", "HEAD").stdout.strip() == "2"
+    assert git(repo, "status", "--porcelain").stdout == ""
+    assert not lock.exists()

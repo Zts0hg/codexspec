@@ -1,11 +1,15 @@
 {
-  "commit": "9ada4d52705d0f4480303850df1e7f8ebd095dc0",
-  "tree": "246eb4378e4c62bfdebc131faa6541097b00f24e",
-  "native_junit": "native-9ada4d52705d0f4480303850df1e7f8ebd095dc0.xml",
-  "junit_sha256": "f7c13beaa4fedea4ed10693e2cb10a6c8fa64ed31d24d2366068d1eea81c9a8a",
-  "unique_cases": 3110,
+  "commit": "2f0235bb49e6ffc55f3da345425f3cc4bc1758e6",
+  "tree": "95a77fef8f3ec26c28020a2a6638685b14cbb118",
+  "native_junit": "native-2f0235bb49e6ffc55f3da345425f3cc4bc1758e6.xml",
+  "junit_sha256": "314efd5844e52bd256c39fbb6542258331281fca62acb870c688768fdf0f1db6",
+  "baseline_original_collection_bridge": "parallel.xml",
+  "baseline_junit_sha256": "b44edfe95967cf69e94db739b2bb113521d8db0f6b8137c53beb33acc12d8f89",
+  "baseline_coverage_sha256": "0037a021fa6256de191a362ae3189c50b02fe1c31e77ae84148ad962a56f2e37",
+  "coverage_sha256": "a699cf4c177056e304fad5552a96932f471cc0670d963bcc570d5ee1020923b1",
+  "unique_cases": 3113,
   "outcomes": {
-    "passed": 3004,
+    "passed": 3007,
     "skipped": 106
   },
   "suite_attributes": {
@@ -13,9 +17,9 @@
     "errors": "0",
     "failures": "0",
     "skipped": "106",
-    "tests": "3170",
-    "time": "752.336",
-    "timestamp": "2026-12-11T06:58:20.174273+08:00",
+    "tests": "3173",
+    "time": "732.398",
+    "timestamp": "2026-12-11T07:23:28.655210+08:00",
     "hostname": "XMing.local"
   },
   "original_cases": 3028,
@@ -33,5 +37,5 @@
     "percent_statements_covered_display": "86"
   },
   "product_files": 38,
-  "comparison_method": "Original cases come from the retained initial complete parallel XML, excluding only the two feature-added policy/cache modules. Coverage comparison requires every initially executed product line to remain executed; new covered lines are permitted."
+  "comparison_method": "Original case IDs/outcomes use the retained complete initial parallel XML, excluding only the two feature-added policy/cache modules. Every baseline executed product line must remain executed; new covered lines are permitted."
 }

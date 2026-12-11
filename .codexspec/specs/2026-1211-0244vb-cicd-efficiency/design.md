@@ -123,8 +123,8 @@ PATH/binary/selector changes invalidate it. Unknown/script launchers and failed
 catalogue discovery retain fresh discovery. Every call re-reads os.environ and
 removes the catalogue plus the conservative fallback set, protecting hostile
 caller indexes/configuration. Retain explicit per-repository fixture identities.
-This extends the existing GitRunner pattern of retaining names while rebuilding
-the environment, without changing the shipped runtime.
+The catalogue optimization extends the existing GitRunner pattern of retaining
+names while rebuilding the environment and changes tests only.
 
 Nested launcher probes use a private JUnit output and assert the caller's hook
 report remains byte-identical. Retain the original real HTTP integration tests;
@@ -137,6 +137,26 @@ there is no assertion-rerun-to-green plugin or reduced collection. Validate seri
 and parallel executed case identities/results and covered product lines before
 accepting parallel scheduling. New subprocess/caller-index/PATH-switch controls
 verify fixture optimization. Keep native Windows checks serial and unskippable.
+
+#### Caller-index reservation correctness during race investigation
+
+An actual matrix failure exposed a pre-existing device/inode reuse error in
+shared distill index finalization. Restore the existing caller-owned-state
+contract rather than weakening its test. Keep a random marker in the native
+index.lock reservation and the candidate index in a private directory on the
+original index filesystem. Validate identity and marker before publication and
+cleanup; flush the candidate, retain mode 0600 and atomically replace the index.
+Keep the writer-close boundary required by Windows. The native reservation
+remains held until cleanup; foreign or unknown ownership remains untouched.
+
+This is a correctness repair under REQ-006/NFR-001 and the confirmed distill
+caller-state requirements, not a speed exemption or new public API. Preserve
+all original real-Git assertions and add deterministic recycled-identity and
+vanished-reservation controls. Propagate the standard-library source through
+normal init to both helper copies and installation hashes. Recheck archives,
+fresh installation/update and every supported native platform before acceptance.
+Map unchanged covered lines by source offsets around the replaced ownership
+function; report its new coverage and behavioral controls separately.
 
 ### C5 — Local release sequencing and recovery guidance
 
