@@ -10,3 +10,4 @@
 - evidence.state: Historical logs and current-source reproduction agree; the evaluation runner's 32 tests pass after the correction.
 - provenance: distill during PR CI investigation, 2026-10-03; derivation: inferred; confidence: high
 - status: candidate
+- consolidation: candidate; cluster: git-background-lifecycle
