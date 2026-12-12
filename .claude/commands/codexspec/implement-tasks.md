@@ -185,11 +185,16 @@ host-resolved ${CLAUDE_PLUGIN_ROOT}/templates/docs/ when available. If templates
 are unavailable, follow this section's complete content contract, never discard
 existing records or write outside the resolved feature directory.
 
-These are human process records, not the external review runtime ledger. Keep one
-continuous feature history. Do not group history by command invocation. Do not
-repeat completed implementation solely because the command is invoked again:
-reconcile task progress with current code and verified evidence, then resume
-unfinished work. New requirements, defects or changed code may require targeted
+Write for a reader who needs to understand the change without a cache or chat.
+Quick notes are fine during execution. Capture what affects a decision, verification,
+risk or recovery. In implementation.md explain what changed, why, how it was
+checked and what remains. In review-code.md keep the evidence and conclusions
+of each review round. Link to details instead of retelling the same story.
+
+Keep one continuous feature history separate from the external review runtime
+ledger. Do not group history by command invocation. Do not repeat completed
+implementation solely because the command is invoked again. Reconcile task
+progress with current code and verified evidence, then resume unfinished work. New requirements, defects or changed code may require targeted
 work and re-verification. Retain the highest existing round and event identifiers;
 continue from them without renumbering or duplicating an already recorded event.
 Disclose missing pre-adoption or interrupted history; no bulk backfill is required.
@@ -215,26 +220,41 @@ action and outcome readable in implementation.md. A formal report may carry
 separate archival navigation outside its preserved report body; do not edit the
 reviewer's conclusion to add a response or retroactively change FAIL to PASS.
 
-Persist significant events as they happen:
+Record significant events as they happen under the appropriate heading.
+Extend a related entry when useful. Keep these facts where applicable.
 
-- initial work and important deviations: affected tasks, actual changes,
-  technical basis and authoritative decision links;
-- each review attempt: continuous round identity, scope, code-state identity,
-  actual report and validated result/maintenance evidence; retain unavailable,
-  interrupted or malformed attempts as such, without fabricating a formal verdict;
-- each treatment: source problem, independent verification, actual repair,
-  significant failed repairs, actual verification and outcomes, refutation evidence,
-  maintenance dispositions, pending decisions and later re-review links;
-- verification milestones and stops: actual commands/checks, covered scenarios,
-  skips/unavailable checks and reasons, remaining work and recovery context.
+- For initial work and important deviations, record affected tasks, actual
+  changes, technical basis and authoritative decision links.
+- For each review attempt, keep its continuous round identity, scope, reviewed
+  state and evidence as specified below. Retain unavailable, interrupted or
+  malformed attempts as such, without fabricating a formal verdict.
+- For each treatment, record the source problem, independent verification,
+  actual repair, significant failed repairs, actual verification and outcomes,
+  refutation evidence, maintenance dispositions, pending decisions and later
+  re-review links.
+- At verification milestones and stops, record actual checks and commands, covered
+  scenarios, skipped or unavailable checks and reasons, remaining work and recovery context.
 
-Archive the human report and validated result evidence in review-code.md so key
-facts do not depend on a local cache. Heading nesting may be adapted for Markdown,
-but preserve the report's facts and verdict; retain the exact validated JSON
-result and maintenance companion in fenced blocks when available. Validate the
-current invocation's returned blocks before archiving; never parse the accumulating
-multi-round document as if it were a single fresh result. Do not use an old archive
-as a substitute for fresh code-review evidence.
+Validate the current invocation's original defect result and maintenance companion
+under 7.2 before archiving. Never parse the accumulating history as one fresh
+result or use it as a substitute for fresh review evidence.
+
+Preserve the six-section human report once per formal round in review-code.md.
+Keep its wording and verdict, adjusting heading depth only. Separate the two
+machine blocks even when embedded in a single message with the report.
+Keep full JSON in the external review store under the existing storage and
+recovery rules. Do not append duplicate component reports, raw verification logs,
+per-entry inventories or command receipts. Outside the report, identify the source
+round and reviewed fingerprint when established. Add only necessary unique facts
+from validated results and primary or specialist evidence, with their source
+identity. Include distinct limitations and the origins of maintenance and
+follow-up obligations.
+A cache path alone cannot establish provenance. Record missing evidence honestly.
+
+On resumption, reconcile older inline payloads against the preserved reports and
+available source evidence. Remove a redundant copy only after preserving every
+necessary fact and its attribution. If fidelity cannot be established, protect the
+original, disclose the gap and follow the recovery rules in 7.5 and 7.7.
 
 Keep requirement/design changes in their owning artifacts and reference them.
 Continue task checkboxes in tasks.md and link existing issues.md for detailed
@@ -652,14 +672,45 @@ or a commit.
 
 #### 7.7 Record Delivery Check
 
-After validating each actual review result, archive it and record its treatment
-under Continuous Feature Records. On completion or a controlled stop, reconcile
-the two current summaries and check:
+After each result, apply Continuous Feature Records and link its treatment.
+At a controlled stop, reconcile both summaries, check the available records
+against the evidence and link checks below, and state unfinished work and recovery
+steps. Quick notes can remain while delivery is incomplete.
+
+Before declaring complete delivery, perform this final review yourself, outside
+the independent code review.
+
+1. **Read both records in full**, including earlier rounds and resumed work.
+   Identify the decisions, changes, failures, checks, remaining risks and evidence
+   that explain the outcome. Check both accounts against the actual sources.
+2. **Edit the pair** for a reader taking over the work. Put events in their proper
+   sections and preserve chronology within them. Group repeated attempts by
+   problem and outcome. Remove routine progress updates, unrelated housekeeping,
+   temporary paths and obsolete status from editorial text. Update the summaries.
+   Keep stable anchors, significant failed attempts, historical outcomes and the
+   formal reports. Put corrections and later evidence outside those reports.
+3. **Recheck the edited records** together against the sources and the checks below.
+   A running log fails even when every link works. Repairs filed under unresolved
+   matters, duplicated evidence and missing unique evidence all require correction.
+   A detailed report may be necessary. There is no length limit.
+
+For example, collapse repeated test launches into the material failure, its cause,
+the correction and the verified result. Keep a failed repair that explains a
+regression. Link to the originating finding and later review.
+
+For each failed check, identify the location, reason and needed change, correct
+the records and repeat the review and checks. If a safe correction is impossible,
+preserve the evidence and report the gap. Verify all of the following.
 
 - all significant events since adoption, attempted rounds and every reported
   finding/maintenance disposition are present; historical gaps are explicit;
-- source-result fidelity: report facts, verdict, target, scope and validated JSON
-  match the actual returned evidence; earlier conclusions have not been rewritten;
+- source-result fidelity: the formal report, verdict, target, scope, attribution
+  and unique facts agree with the original validated results and component evidence,
+  and earlier conclusions have not been rewritten;
+- clear headings and focused entries that make actions, reasons and remaining
+  risks understandable without replaying commands or reading a local cache;
+- no routine narration, duplicate reports, copied machine payloads or stale
+  summaries in the finished account. Keep brief context needed at the point of use;
 - unique continuous round/event anchors and no broken links; origin, treatment and
   later re-review can be followed in both directions;
 - actual verification is tied to the appropriate code state, including skipped or

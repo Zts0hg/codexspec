@@ -341,9 +341,12 @@ Also togglable via `/codexspec:config` or `codexspec config --auto-distill on|of
 `implement-tasks` maintains feature-local `implementation.md` and `review-code.md`
 as continuous human history, with current status at the top and linked implementation,
 repair and review evidence. A new command invocation resumes unfinished work; it does
-not reset human round IDs or replay completed tasks. Runtime cache state remains
-separate. Source instructions and the two `templates/docs/` record templates define
-writing, adoption, continuity and delivery checks.
+not reset human round IDs or replay completed tasks. Quick notes support resumption.
+Before delivery the implementer reads both records in full, organizes them and
+rechecks clarity, necessity and source fidelity.
+Keep each formal human report once with unique facts and provenance. Validate both
+machine results before separating them and keep the full JSON in the external store.
+The implement-tasks source and both `templates/docs/` record templates define these rules.
 
 Only the resolved feature's two actual process records are withheld from fresh
 primary/specialist review input. `templates/review-code/change-review.md` defines

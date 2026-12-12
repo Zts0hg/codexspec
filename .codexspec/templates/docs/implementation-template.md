@@ -2,10 +2,13 @@
 
 <!--
 Use language.document, falling back to language.output then English.
-This is a continuous feature history, not an invocation log. Preserve existing
-events and stable anchors; resume unfinished work. Replace example content only
-with actual evidence. Keep summaries current without rewriting past outcomes.
-These process records are withheld from fresh code reviewers.
+Explain significant changes, reasons, verification and remaining risks.
+Quick notes may accumulate during work. Resume unfinished work and add each
+entry under the appropriate heading, before the next section of equal rank.
+Before delivery, read both records in full. Group related attempts, remove
+routine narration, update current status and recheck facts, links and placement.
+Keep important failures, past outcomes and stable anchors. Use real evidence
+in place of examples. Withhold both records from fresh code reviewers.
 -->
 
 ## Current Status
@@ -15,7 +18,7 @@ These process records are withheld from fresh code reviewers.
 - **Latest code review**: not performed
 - **Final complete review**: not performed
 - **Verification**: [Actual results and their code state; planned work is pending]
-- **Record checks**: [Completeness, source fidelity, anchors/links, history, summary]
+- **Record checks**: [Full editorial review and recheck, including evidence, structure and links]
 - **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
 - **Review history**: [review-code.md](review-code.md)
 
@@ -34,7 +37,7 @@ These process records are withheld from fresh code reviewers.
 
 ## Repairs and Significant Events
 
-<!-- Append actual batches/events; do not create empty fictional repairs. -->
+<!-- Insert significant batches here in chronological order. Omit empty examples. -->
 
 <a id="repair-1"></a>
 
@@ -58,5 +61,5 @@ These process records are withheld from fresh code reviewers.
 
 ## Unresolved Matters and Historical Gaps
 
-[Link existing issues.md when present. State missing pre-adoption evidence;
-do not reconstruct unavailable history or erase evidence on a failed write.]
+[Name open risks, missing history and recovery steps. Link existing issues.md
+when present. Never reconstruct unavailable evidence or erase it on a failed write.]

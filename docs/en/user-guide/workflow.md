@@ -32,19 +32,20 @@ Replace `<feature-dir>` with the feature directory returned during discovery.
 Continue in its worktree or pass its explicit path; this retains the same feature
 identity across commands and sessions.
 
-Implementation also maintains two files in the feature directory:
-`implementation.md` records significant work, verified repairs and actual checks;
-`review-code.md` preserves each formal review round and its verdict. Records
-accumulate throughout the same feature, with current status at the top. Resuming
-continues unfinished work without resetting history or repeating completed tasks.
-Round/finding links connect problems, repairs and later verification.
+In the feature directory, `implementation.md` explains significant changes,
+repairs, checks and remaining risks. `review-code.md` preserves each formal human
+report and verdict, with any additional evidence needed to understand the outcome
+without the review cache. Full machine results stay in external review storage.
+Both files show current status first and link findings to repairs and later checks.
+Resuming continues the same history without repeating completed work.
 
-A code-review PASS and complete delivery are distinct. The implementation workflow
-separately validates record completeness, links and fidelity to actual reports;
-missing records still prevent complete delivery. These two process records are
-withheld from fresh code reviewers to avoid carrying earlier conclusions into a
-new review. Every other selected file remains in scope. Publishing only genuine
-review results does not require another code review when other evidence is unchanged.
+During implementation, quick notes are enough to resume. Before delivery,
+`implement-tasks` reads both files in full, organizes the account and removes
+repetition. It then checks the edited records against the evidence and verifies
+their structure, clarity and links. Incomplete records block delivery even after
+a code-review PASS. Fresh code reviewers see every other selected file but never
+these two histories. Publishing genuine review results alone requires no further
+code review when the other evidence is unchanged.
 
 <a id="specify-clarify-and-analyze"></a>
 
