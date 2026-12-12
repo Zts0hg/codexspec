@@ -32,6 +32,69 @@ def implement(request):
     return normalized(paths[request.param])
 
 
+def test_capture_preserves_progress_without_treating_notes_as_finished(implement):
+    capture = implement.split("## Continuous Feature Records", 1)[1].split("## Instructions", 1)[0]
+    assert "Quick notes are fine during execution" in capture
+    assert "resume unfinished work" in capture
+    assert "without renumbering or duplicating" in capture
+    assert "significant failed repairs" in capture
+    assert "remaining work and recovery context" in capture
+    assert "problem summary, action and outcome readable" in capture
+
+
+def test_archive_separates_the_formal_report_from_machine_and_component_output(implement):
+    capture = implement.split("## Continuous Feature Records", 1)[1].split("## Instructions", 1)[0]
+    assert capture.index("Validate the current invocation") < capture.index(
+        "Preserve the six-section human report once"
+    )
+    assert "even when embedded in a single message" in capture
+    assert "Keep full JSON in the external review store" in capture
+    assert "unique facts" in capture and "source identity" in capture
+    assert "Do not append duplicate component reports" in capture
+    assert "without a cache" in capture
+    assert "retain the exact validated JSON" not in implement
+    assert "malformed attempts" in capture
+    assert "reconcile older inline payloads" in capture
+    assert "protect the original, disclose the gap" in capture
+    assert "use a fresh complete review, and disclose the gap" in implement
+
+
+def test_delivery_requires_whole_document_editing_then_recheck(implement):
+    gate = implement.split("#### 7.7 Record Delivery Check", 1)[1].split("### 8.", 1)[0]
+    assert gate.index("Read both records in full") < gate.index("Edit the pair") < gate.index("Recheck the edited")
+    assert "including earlier rounds" in gate
+    assert "Keep stable anchors" in gate
+    assert "A running log fails even when every link works" in gate
+    assert "under unresolved matters" in gate
+    assert "Keep a failed repair that explains a regression" in gate
+    assert "no routine narration, duplicate reports, copied machine payloads" in gate
+    assert "correct the records and repeat" in gate
+    assert "delivery is incomplete" in gate
+    assert "code-review PASS remains" in gate
+
+
+def test_record_quality_preserves_needed_detail_and_the_original_gate(implement):
+    gate = implement.split("#### 7.7 Record Delivery Check", 1)[1].split("### 8.", 1)[0]
+    assert "no length limit" in gate
+    assert "missing unique evidence" in gate
+    assert "earlier conclusions have not been rewritten" in gate
+    assert "A successful envelope additionally requires" in implement
+    assert "malformed companion cannot authorize" in implement
+    assert "same non-record projection" in gate
+
+
+def test_document_prompts_guide_placement_and_final_review():
+    implementation = normalized(DOCS / "implementation-template.md")
+    review = normalized(DOCS / "review-code-template.md")
+    assert "under the appropriate heading" in implementation
+    assert "read both records in full" in implementation
+    assert "read both records in full" in review
+    assert "six-section" in review and "once" in review
+    assert "unique facts" in review and "source identity" in review
+    assert "Keep full JSON in the external review store" in review
+    assert "in fenced JSON blocks" not in review
+
+
 def test_s02_resume_preserves_feature_history(implement):
     for obligation in [
         "Continuous Feature Records",
@@ -176,3 +239,5 @@ def test_s01_s11_init_installs_both_record_templates(tmp_path, ai, document_newl
         content = normalized(entry)
         assert "Continuous Feature Records" in content
         assert "Record Delivery Check" in content
+        assert "Read both records in full" in content
+        assert "Keep full JSON in the external review store" in content

@@ -30,6 +30,26 @@ The full maintainer development guide lives in **`CLAUDE.md`**: architecture and
 
 Read `CLAUDE.md` and `docs/internal/repository-layout.md` before changing templates, packaging, or `init` behavior.
 
+### Separate feature development and dogfooding commits
+
+We use CodexSpec to develop CodexSpec (dogfooding). When an iteration changes
+both groups below, keep them in separate commits in the same PR so reviewers
+can inspect the product changes independently.
+
+- **Feature development** covers code, tests, documentation and other changes
+  outside `.codexspec/`, `.claude/` and `.agents/`. Commit each command source
+  together with its generated distribution template in `templates/commands/`.
+- **Dogfooding** covers the iteration's changes under those three directories.
+  Use `chore(dogfooding)` and describe the staged changes, for example
+  `chore(dogfooding): sync installed commands and feature records`.
+  Self-bootstrap means syncing this repository's installed copies and manifest
+  with the updated product. Preserve authored records in `.codexspec/specs/`
+  when regenerating installed files.
+
+Check the staged paths and invoke `$codexspec:commit-staged` for each nonempty
+group separately. Keep automatic knowledge commits separate. Choose an order
+that passes each commit's hooks and verify the combined result before pushing.
+
 ### Repository Maintenance
 
 The repo-only Codex skills `$codexspec:translate-docs` and
