@@ -1,0 +1,12 @@
+### P-2026-1211-0244vb-11: Classify special files before hashing output contents
+
+- claim: A verification evidence collector must establish an object's file type before reading its contents and persist the real command outcome before supplementary output scans.
+- type: pitfall
+- scope/when: taking filesystem snapshots of generated test fixtures or other output trees that can contain FIFOs, sockets, device nodes or symbolic links
+- root-cause: A path returned as a file by directory traversal is not necessarily a regular file. A test can intentionally create a FIFO with a normal-looking filename. Calling read_bytes on it can block while opening the pipe; recording the child exit and source snapshot only after that scan then hides already available command evidence behind the collector failure.
+- workaround: Inspect with lstat. Hash only regular files, record symbolic-link targets without following them, and record special objects by type and metadata without opening their streams. When regular-file identity matters, pin and validate the opened descriptor before reading. Persist the actual child exit and immutable source/Git snapshot before optional large output scans. Preserve a blocked capture and its genuine command result; use only explicitly scoped, attributed recovery and never delete fixtures, invent an exit status or silently rerun tests to hide the capture failure. See [[P-2026-1011-105126-1]] for the separate destination-type preflight contract.
+- lesson: Filesystem traversal and filename extensions do not establish content-read safety. Keep essential verification evidence independent of supplementary output collection.
+- evidence.facts: A review-owned collector blocked in FileIO.open after a test child ended. A non-reading metadata scan found three generated FIFOs. Authorized zero-byte nonblocking writer open/close recovery resumed the original collector; device, inode, type, link count, size and recorded timestamps remained unchanged. A separate collector then handled special objects by type. This observation concerns the collector and does not establish a product verdict.
+- evidence.state: Mechanism and bounded recovery observed in feature 2026-1211-0244vb-cicd-efficiency; capture-special-files.json, capture-sample.txt and capture-recovery.json retain attribution. The current feature process record preserves this event separately from the test command outcome.
+- provenance: distill @implement-tasks, 2026-12-11, derivation: inferred, confidence: high
+- status: candidate

@@ -2,14 +2,10 @@
 
 ## Current Status
 
-- **Delivery status**: incomplete
-- **Current work / blockers**: T01–T08 complete. Round 3 incremental review passes with both incoming obligations verified. T09 review/repair execution and source-record reconciliation are complete as a checkpoint. Mandatory new complete acceptance remains pending; delivery is incomplete.
-- **Latest code review**: round 3 — incremental PASS; zero P0–P3, maintenance suggestions or coverage gaps
-- **Final complete review**: round 1 — FAIL; acceptance blocked
-- **Verification**: Head 31c6c24 passes the normal native hook: 3,036 passes, 106 existing skips and 60 successful subtests in 2,452.212 seconds; every original case outcome and covered unchanged product line is retained. Exact-head run 48729254499 passes all six 3,141-case suites, both three-pass/zero-skip native Windows reports, lint/build/archive/Twine and aggregate. Every original outcome/covered unchanged line and every case/covered unchanged line from accepted source a8e1c1c remain.
-- **Record checks**: Rounds 1–3 source archives, links and exact validated JSON reconcile. Round-3 non-record projection remains unchanged after publication. Terminal delivery remains incomplete pending a fresh complete review.
-- **Authority**: [requirements.md](requirements.md), [tasks.md](tasks.md)
-- **Review history**: [review-code.md](review-code.md)
+- **Delivery status**: complete. Tasks T01–T09 are complete for `e06f556`. [PR #91](https://github.com/Zts0hg/codexspec/pull/91) merged as `2e09262` with the same source tree. The merge passed CI and documentation deployment. This feature did not publish a release.
+- **Final review**: The [complete review in round 6](review-code.md#review-round-6) returned PASS. No P0–P3 defects, maintenance items or scenario decisions remain open. The report documents five nonblocking limitations.
+- **Verification**: [CI for the reviewed commit](https://github.com/Zts0hg/codexspec/actions/runs/48756745502) passed on all six platform and Python combinations. [Event 50](#event-50) records the independent checks and [Event 51](#event-51) records verification after merge.
+- **Requirements and progress**: [requirements.md](requirements.md), [tasks.md](tasks.md). The [review history](review-code.md) preserves the scope, outcome and limitations of each round.
 
 ## Initial Implementation
 
@@ -29,14 +25,11 @@ Initial implementation events and the self-check repair are recorded below.
 
 ## Final Verification
 
-Earlier milestones retain their source identities below. The current shared
-runtime correction requires complete native, archive/install and exact-head
-platform verification followed by fresh independent review. Delivery remains
-incomplete; earlier successful results do not establish acceptance of this source.
+The [final CI run](#event-45) preserved all original case outcomes and coverage of unchanged product lines. The [independent reviewers](#event-50) verified the [round 4 profiling correction](#repair-16) and confirmed coverage of all 28 scenarios. The earlier native serial run belongs to `31c6c24`. See [verification evidence](verification-evidence.md) for the timing comparisons and their limits.
 
 ## Unresolved Matters and Historical Gaps
 
-No unresolved requirement decisions. A future live marketplace publication is outside this feature; real-Git replay will be distinguished from live CI.
+All requirement decisions are resolved. Marketplace checks used real Git operations and historical API data. A new live publication was outside the scope of this work.
 
 <a id="implementation-2"></a>
 
@@ -886,3 +879,107 @@ code-repair snapshot. Later record-only head checks remain separate, preventing
 a receipt's source identity from silently becoming a claim about a new Git head.
 This documentation checkpoint receives applicable checks and a guarded commit
 before push, then its own exact-head CI before final fresh complete review.
+
+<a id="event-39"></a>
+
+### Event 39 — Publish the evidence checkpoint
+
+Commit `629f9c9` updated seven evidence and documentation files. Local documentation checks passed. Runtime, test, workflow, dependency and packaging inputs matched `31c6c24`, where the native serial suite had run.
+
+<a id="event-40"></a>
+
+### Event 40 — Verify the source tested by CI
+
+The pull request checkout `d2980f3` combined `e74b0ae` and `629f9c9`. Its tree matched the submitted commit, establishing which source the checkpoint results cover.
+
+<a id="event-41"></a>
+
+### Event 41 — Verify the checkpoint across all six environments
+
+[CI run 48739732355](https://github.com/Zts0hg/codexspec/actions/runs/48739732355) passed in 1,187 seconds. Each environment ran 3,141 cases and preserved the outcomes and covered unchanged lines from the original baseline and `31c6c24`. Both native Windows jobs passed all three junction checks without skips. Lint, build, 18 archive checks, Twine validation of both distributions and the aggregate check passed. [Round 4](review-code.md#review-round-4) reviewed this checkpoint in full.
+
+<a id="event-42"></a>
+
+### Event 42 — Identify ambiguous profiling evidence
+
+The primary reviewer found that an earlier profiling record listed Python 3.9.6 without saying which tool used it. The pytest log identified Python 3.11.13. The description also called that earlier runtime final, although a later sample existed. The two samples needed distinct labels to support a meaningful comparison.
+
+<a id="event-43"></a>
+
+### Event 43 — Record the full review and its maintenance suggestion
+
+[Round 4](review-code.md#review-round-4) passed with no P0–P3 defects. The primary reviewer and specialist independently covered 28 scenarios, with 291 and 242 focused tests passing respectively. The suites overlap. The report records the scope of the dependency audit and the absence of a new live marketplace experiment.
+
+The review raised one maintenance suggestion, M-P001, about the profiling labels. The logs and runtime hashes confirmed the issue and informed [Repair 16](#repair-16).
+
+<a id="repair-16"></a>
+
+### Repair 16 — Label historical profile interpreter and runtime sources
+
+- **Origin**: Validated round-4 maintenance M-P001 at fingerprint sha256:341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d. This differs from the earlier round-2 suggestion with the same local ID.
+- **Independent verification**: Both raw producing logs and original JSON/runtime hashes establish separate b2f030 (14 passes, 56.47 seconds) and fa0040 (14 passes, 73.89 seconds) observations. The earlier unqualified python=3.9.6 role is unestablished; its producing pytest log states Python 3.11.13. No collector/profiler identity or complete environment equivalence is inferred.
+- **Action / compatibility**: Retain every existing JSON value recursively and all original log, source, profile and JUnit identities. Add explicit observed pytest roles and earlier/later sample context; replace the misleading earlier-final narrative with source-specific history and unchanged sampling limits. Only evidence/git-profile.json and verification-evidence.md change outside the two process records. Runtime, workflow, assertions, dependencies, package inputs and verification obligations do not change.
+- **Archive boundary**: Round-4 exact report/envelopes, both component humans, links and full inventory reconcile; the post-archive non-record fingerprint is unchanged. The original round-4 PASS/companion remains immutable.
+- **Verification / disposition**: The input hashes, raw log hashes and recursive preservation checks passed. The [subsequent CI run](#event-45) passed. After the incremental review was interrupted, both reviewers [verified this change in round 6](review-code.md#review-round-6-m-p001).
+
+<a id="event-44"></a>
+
+### Event 44 — Publish the profiling clarification
+
+Commit `e06f556ddc527f354f71b3d1931b90543b278d8e` changed only [the profiling data](evidence/git-profile.json) and [the accompanying explanation](verification-evidence.md). The applicable local checks passed. The change preserved the original measurements and all product and test inputs.
+
+<a id="event-45"></a>
+
+### Event 45 — Verify the reviewed commit
+
+[CI run 48756745502](https://github.com/Zts0hg/codexspec/actions/runs/48756745502) passed on its first attempt in 1,051 seconds from dispatch to the last job finishing. The checkout `9853ad6` had the same tree as `e06f556`. Each of the six environments preserved all 3,027 original outcomes, all 3,141 outcomes from `629f9c9` and the previously covered lines of unchanged product code.
+
+Both native Windows jobs passed three cases each with zero skips. Lint, the build, 18 archive checks, Twine checks for both distributions and the aggregate check passed. [Round 5](review-code.md#review-round-5) began with this verified source.
+
+<a id="event-46"></a>
+
+### Event 46 — Stop the interrupted incremental review
+
+The primary reviewer reported 236 passes before cache cleanup removed the underlying receipts. An inventory tool exposed a previous reviewer's conclusions to the first specialist, who stopped before running project checks. The replacement specialist lost the verification workspace and inputs during the cleanup. [Round 5](review-code.md#review-round-5) produced no coordinated verdict.
+
+The source and CI results survived, but the incremental review baseline was unavailable. [Round 6](review-code.md#review-round-6) therefore assessed the full scope afresh and carried forward no coverage.
+
+<a id="event-47"></a>
+
+### Event 47 — Reestablish independent review inputs
+
+After tool access was restored, both reviewers independently reread the required sources and standards. They confirmed the original fingerprint and the contents and modes of all 63 review inputs before running checks. Partial reads during recovery contributed no coverage.
+
+<a id="event-48"></a>
+
+### Event 48 — Correct the fixture location
+
+The first primary reviewer passed 101 policy and cache checks. A separate run had 179 passes and 11 CLI failures because the temporary fixtures inherited the enclosing repository's configuration. The attempt ended incomplete. Moving the test fixtures outside any Git checkout restored the intended conditions for independent verification.
+
+<a id="event-49"></a>
+
+### Event 49 — Distinguish passing tests from an incomplete review
+
+The second primary reviewer's first command stopped before collection because a fixture directory was missing. The next run passed 3,036 tests with 106 existing skips, but 36 bytecode files and one log appeared outside the permitted output directory. The suite exited with code 0 and the safety check with code 90. The review remained incomplete.
+
+Python subprocesses using `-I -S` ignored the inherited bytecode settings. The final review used a disposable clone inside the permitted output directory and kept temporary fixtures outside the clone. Both [incomplete attempts](review-code.md#round-6-incomplete-attempts) remain separate from the accepted results.
+
+<a id="event-50"></a>
+
+### Event 50 — Complete independent verification and accept delivery
+
+The final primary reviewer ran the full suite on `e06f556` with 3,036 passes and 106 existing skips. The specialist independently passed 250 focused tests with no skips. These suites overlap. Tracked source, Git status, index and refs remained unchanged throughout the checks.
+
+Pytest finished in 3,399.83 seconds. The evidence collector then blocked while opening three named pipes created by tests. A zero-byte recovery preserved the original exit code and file metadata. Total elapsed time including collection and recovery was 4,161.25 seconds. Subsequent collection classified special files before reading contents.
+
+[Round 6](review-code.md#review-round-6) passed across 16 contracts and 13 review partitions. Both reviewers verified [Repair 16](review-code.md#review-round-6-m-p001). All 28 scenarios and 29 critical test functions were matched to the six CI reports. All original assertions in the 117 affected test functions remained intact. The report records five nonblocking limitations, including the scope of the dependency audit. The required packaging and installation evidence came from CI and the separate consumer checks.
+
+The final record checks confirmed the original reports and results, links, scenario coverage and unchanged reviewed inputs. This completed the acceptance deferred at the T09 checkpoint in [tasks.md](tasks.md).
+
+<a id="event-51"></a>
+
+### Event 51 — Verify the merged source
+
+[PR #91](https://github.com/Zts0hg/codexspec/pull/91) merged into main on 2026-12-11 at 16:18 UTC as `2e09262f0c83b70e5105e33ae83b8698000a737d`. Its tree `208c2c47592e2bdec009713af523f1de66dab5c9` matched the reviewed commit `e06f556`.
+
+[Post-merge CI](https://github.com/Zts0hg/codexspec/actions/runs/48823432161) passed on Linux, macOS and Windows with Python 3.11 and 3.12. Both native Windows junction checks, lint, packaging and aggregate verification passed. The macOS jobs ran after waiting for hosted runners. The timing analysis treats queue time separately. [Documentation deployment](https://github.com/Zts0hg/codexspec/actions/runs/48823432165) also succeeded.

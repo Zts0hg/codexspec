@@ -2,12 +2,9 @@
 
 ## Current Review Status
 
-- **Active attempt**: none; round 3 completed and validated; fresh complete acceptance follows
-- **Latest review**: round 3 — incremental PASS (zero P0–P3, maintenance or gaps)
-- **Latest scope / code state**: incremental / sha256:07e49827708a50e744ef5bcbd2189999fc0348e3338534acbda2f1cc8d6542c3
-- **Final complete review**: round 1 — historical FAIL; new complete acceptance remains required
-- **Implementation delivery**: [implementation.md](implementation.md)
-- **Archive validation**: Rounds 1–3 actual source reports and exact validated envelopes are archived. Round-3 source fidelity, navigation and unchanged non-record projection checks pass; terminal delivery remains incomplete pending a fresh complete review.
+- **Final review**: [Round 6](#review-round-6) returned PASS for the complete review of `e06f556ddc527f354f71b3d1931b90543b278d8e`. No P0–P3 defects or maintenance suggestions remain open. The report lists five nonblocking limitations.
+- **Delivery**: [Implementation acceptance](implementation.md#event-50) is complete. [PR #91](https://github.com/Zts0hg/codexspec/pull/91) merged as `2e09262` and passed [post-merge CI and documentation deployment](implementation.md#event-51).
+- **Reading the archive**: Each verdict applies to the source named in that round. The original reports and validated results preserve the reviewers’ words, including paths from the execution environment. The summaries below identify interrupted attempts and subsequent resolutions.
 
 ## Review Rounds
 
@@ -6603,3 +6600,2406 @@ None for the assigned specialist obligations. No mandatory native or current-sou
   ]
 }
 ```
+
+<a id="review-round-4"></a>
+
+### Round 4 — Complete review passed
+
+The primary reviewer and an independent specialist in authorization and trust assessed `629f9c92f5345b9b57d9c2e91384291a32930370` against merge base `e74b0ae` after [checkpoint CI](implementation.md#event-41). Of 65 entries, 60 were reviewed directly and three verified by tools. Only the two process records were excluded from fresh review. Neither reviewer relied on earlier coverage.
+
+The review found no P0–P3 defects. [Event 42](implementation.md#event-42) describes the ambiguous profiling labels behind maintenance suggestion M-P001. [Event 43](implementation.md#event-43) records the verdict. After [Repair 16](implementation.md#repair-16), both reviewers [verified the clarification in round 6](#review-round-6-m-p001).
+
+The original coordinated report has SHA-256 `d7327aa65d0c1529e9db5a1ed38a04093729377b2adebf82e2b6f81d11d7d4da`. Its human report, validated result and maintenance record follow.
+
+#### Preserved coordinated human report
+
+```markdown
+## Verdict
+**PASS** — 全量隔离主审和独立 authorization/trust 专项审查均已完成，未发现 P0–P3 缺陷。另有一项已独立核实的证据说明维护建议，自动维护启用，尚待落实及重新审查；本次代码 PASS 不代表实现交付已完成。
+
+## Scope
+默认完整功能目标，HEAD 629f9c92f5345b9b57d9c2e91384291a32930370，基准 origin/main，merge-base e74b0ae4871ff4403f02fc38805321933b960fd1。本轮为完整审查，非增量；指纹 sha256:341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d，投影 codexspec-process-records-v1；记录目录为本报告所在目录。
+
+完整清单65项：60项已审查、3项由工具/生成校验验证，63项保留内容全部重新审查，无沿用覆盖；仅当前功能的 implementation.md 与 review-code.md 两项过程记录按协议排除内容但保留描述符，无代码分区。两位全新隔离审查者均独立复算指纹、所有63项摘要及镜像内容；主审8项契约7个语义分区，专项7项契约6个分区，共15项契约13个分区，全部完成。每位审查者均逐项核对28个任务场景。独立专项未接收主审结论或历史覆盖结果；decided_by 为 reviewer。
+
+LOG/BUS/SEC/CON/ROB/PER/MAI 七维度均完成。十项适用风险边界包括可信输入复用、原生子进程/钩子、文件系统与索引发布、解析/配置、恢复状态、Actions 数据、并发、打包/CLI兼容、凭据/输出及构建依赖。Python/shell 细则适用；其他语言/框架没有受影响执行语义。协调者逐项核对所选标准的当前内容摘要，精确范围和完成证据保存在 standards.json。
+
+## Findings
+None. P0–P3 均为零，未产生缺陷跟进约束；全部必需审查工作完成后才形成此结论。
+
+### Maintenance Suggestions
+M-P001，evidence/git-profile.json:105：为不同来源的耗时样本说明 Python 字段角色，并在 verification-evidence.md 区分较早 b2f030 运行时的56.47秒样本与后续 fa0040 原子保留实现的73.89秒样本。较早样本原始 python 字段为3.9.6，但产生该样本的 pytest 日志标明3.11.13；现有证据无法确定3.9.6属于收集器还是提取器，因此不能宣称原始值错误。保留原始字段、日志、时长、来源及环境不可等同的限制，补充明确角色和历史关系，改善现有证据的可理解性。完整建议和兼容边界见目标绑定的维护伴随结果；协调者已独立核对原始数据，目前尚未修改冻结来源。
+
+## Requirements Coverage
+完整评估 NEED-001..006、CON-001、DEC-001..002、OUT-001、REQ-001..010、NFR-001..002，以及适用的历史发布顺序、原生执行、调用者暂存状态/所有权和恢复要求。28个任务场景均有断言、原生执行或适用操作证据。
+
+全量路径保留锁定依赖与浮动依赖、六组平台/Python、原生 Windows、归档/构建/安装与其他调用方覆盖；窄路径以类型严格的元数据变更、封闭输入清单等价、成功可信来源及跨任务不可变源身份相同为前提。无法证明等价的 PR/main、文档与发布器重复检查保留。外部故障持续恢复与本地 distill 附加内容提交的有界恢复分别适用。本轮未合并、发布或执行新的线上 marketplace 实验。
+
+## Verification Summary
+协调者核对15条项目命令的真实工作目录、退出码、日志、导入位置和前后源码/Git身份快照。所有快照相同，执行与导入均位于独立镜像，缓存、临时目录与报告均在各自外部输出目录。主审一次自有输入比较脚本误拆 pt-BR 而退出1，保留失败痕迹后修正并完成核对；此为审查工具问题，未判为产品失败或隐去。其余命令成功，未修改项目、安装依赖或执行 tag 内代码。
+
+主审新执行291项测试全部通过，耗时1992.705秒；专项新执行242项全部通过、无跳过，包括93项策略、8项目录缓存、80项 distill提交、56项接口及5项嵌套钩子隔离。两者有重叠，不能合计为533项不同测试。分发一致性、维护技能生成检查、适用 Ruff 和当前策略真实 Git/历史 API 回放也完成。
+
+双方独立核对当前实际 CI 48739732355：源629f9c9，检出 d2980f39e361d3880c0d45764f3db8b63f64dad9，父提交为所述 base/head，树与 head 一致。十份成功任务日志和九份工件完整，六组套件各3141项且无失败/错误，两份原生 Windows 各三项通过零跳过，实际归档18项通过，两份 Twine 成功。全部原始和上一轮各平台用例结果、已覆盖的未改动产品行均保留；pytest版本导致的参数展示差异由未改动源码及顺序明确映射。
+
+原生串行完整收据仍归属业务源码31c6c24：3142项，3036通过、106既有跳过、60成功子测试，2452.212秒，保留全部3028项原始本地结果。当前文档检查点的运行时/工作流/测试/依赖/打包输入与该源码相同，文档另有正常钩子检查；未把旧原生收据改标为新 HEAD 执行。14项 Git/钩子样本、安装/升级消费者证据与重复执行计数保留真实范围。宿主负载及环境不等价，未声称固定提速或本地总时长已改善。
+
+## Coverage Gaps
+S-G001，非阻塞：既有隔离 pip-audit 钩子检查的是工具环境，不能作为项目环境安全证明；另存项目锁定依赖审计及未变化的历史告警，新引入开发依赖不在受影响包中。
+
+S-G002，非阻塞：该功能尚未合并，未授权或声称新的线上 marketplace 发布及合并后实验。当前来源的真实 Git/历史 API 回放、负向控制及实际当前 HEAD 全量 CI 覆盖本轮实现义务。没有缺失的必需执行、待决场景或未解决缺陷约束；维护建议和过程记录交付仍由调用方完成。
+```
+
+#### Validated result — schema 3
+
+```json
+{
+  "schema_version": "3",
+  "mode": "defect",
+  "verdict": "PASS",
+  "review_scope": {
+    "kind": "complete",
+    "since": null
+  },
+  "decided_by": "reviewer",
+  "target": {
+    "selector": "default",
+    "fingerprint": "sha256:341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d",
+    "complete_feature": true,
+    "empty": false,
+    "base_ref": "origin/main",
+    "merge_base_sha": "e74b0ae4871ff4403f02fc38805321933b960fd1",
+    "commit_sha": null,
+    "parent_sha": null,
+    "inventory_count": 65
+  },
+  "requirements_coverage": {
+    "status": "complete",
+    "feature": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency"
+  },
+  "verification": {
+    "status": "complete",
+    "commands": [
+      "python -m pytest tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_distill_commits.py tests/test_installation_upgrade.py tests/test_precommit_pytest_isolation.py tests/test_distill_review_interfaces.py -q --junitxml=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/primary/focused.xml --basetemp=/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/primary/tmp/focused --durations=15",
+      "python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/primary/reconcile.py",
+      "python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/primary/audit_inputs.py",
+      "python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/primary/audit_inputs.py",
+      "python internal/command_template_fragments.py --check-distribution",
+      "python -m internal.maintainer_doc_skills --check",
+      "python -m ruff check internal/ci_policy.py src/codexspec/commit_runtime.py tests/automation_test_support.py tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_distill_commits.py tests/test_distill_review_interfaces.py tests/test_installation_upgrade.py tests/test_precommit_pytest_isolation.py --no-cache",
+      "python -m ruff format --check --no-cache internal/ci_policy.py src/codexspec/commit_runtime.py tests/automation_test_support.py tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_distill_commits.py tests/test_distill_review_interfaces.py tests/test_installation_upgrade.py tests/test_precommit_pytest_isolation.py",
+      "python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/primary/policy_replay.py",
+      "python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/primary/windows_baseline.py",
+      ".venv/bin/python -c 'import sys,codexspec; print(sys.executable); print(sys.prefix); print(codexspec.__file__)'",
+      ".venv/bin/python -m pytest tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_distill_commits.py tests/test_precommit_pytest_isolation.py tests/test_distill_review_interfaces.py -q --basetemp /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/tmp/focused --junitxml /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/focused.xml",
+      ".venv/bin/python -m internal.maintainer_doc_skills --check",
+      ".venv/bin/python internal/command_template_fragments.py --check-distribution",
+      ".venv/bin/python /Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/replay.py"
+    ]
+  },
+  "findings": [],
+  "finding_counts": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+  },
+  "review_coverage": {
+    "contracts": [
+      {
+        "id": "P-C001",
+        "statement": "Account for the complete selected target and derive review obligations from confirmed requirements, preserving exact source and evidence identities.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md:NEED-001, NEED-002, NEED-006, CON-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/tasks.md",
+          ".codexspec/review-code/change-review.md"
+        ],
+        "producers": [
+          "resolver manifest and raw retained states",
+          "confirmed requirements and historical decisions"
+        ],
+        "propagation": [
+          "domain-separated canonical fingerprint",
+          "per-entry evidence digest",
+          "semantic partition mapping"
+        ],
+        "consumers": [
+          "all five review passes",
+          "requirements and scenario coverage"
+        ],
+        "entry_surfaces": [
+          "default merge-base-to-worktree review with explicit feature context"
+        ],
+        "scenarios": [
+          "65 descriptors, 63 retained and two exact process-record exclusions",
+          "no incremental carry or incoming obligations",
+          "original source paths preserved in hashing"
+        ],
+        "evidence": [
+          "digests.json: independently reproduced fingerprint and every retained digest",
+          "input-reconciliation.json: all 63 mirror byte/mode identities match frozen states",
+          "per-path-coverage.json: every retained path has completed semantic partitions",
+          "scenario-coverage.json: all 28 task scenarios"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C002",
+        "statement": "Only the closed marketplace pointer change with equivalent Git inventory and complete trusted released-source proof may omit full jobs; the independently validated reference must bind the same immutable source.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md:NEED-005, DEC-001, CON-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md:C2, D1",
+          "internal/references/ci.md"
+        ],
+        "producers": [
+          "Objects inventory and strict JSON",
+          "trusted Actions runs/jobs/steps",
+          "tag-owned static resource validation"
+        ],
+        "propagation": [
+          "assess result and fixed Actions outputs",
+          "reference output tag_commit",
+          "aggregate equality check"
+        ],
+        "consumers": [
+          "marketplace job conditions",
+          "verify_gate"
+        ],
+        "entry_surfaces": [
+          "assess CLI",
+          "reference CLI",
+          "gate CLI"
+        ],
+        "scenarios": [
+          "canonical pointer-only update",
+          "mixed/source/mode/dependency/policy changes",
+          "malformed precision-sensitive JSON and invalid tag layouts",
+          "wrong/incomplete/failed/cancelled/skipped source evidence",
+          "moved tags between or within jobs",
+          "noncompilable tagged Python without execution"
+        ],
+        "evidence": [
+          "internal/ci_policy.py complete entry-to-consumer trace",
+          "focused.xml: 93 policy cases",
+          "policy-replay.json: actual historical Git objects and trusted run 48593326913 select marketplace; actual current source selects full",
+          "current-assessment-actions-output.txt: fixed outputs",
+          "tests/test_ci_policy.py: source-handoff, compile-only and no-execution controls"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C003",
+        "statement": "Every full-mode current target executes the retained locked lane, all six floated platform/Python suites, serial native Windows sentinels, actual archives/Twine and a fail-closed aggregate; obsolete PR cancellation must not cancel distinct main commits.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md:CON-001, NEED-003..006",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md:C3, C4",
+          ".codexspec/memory/constitution.md:Remote Push Gate",
+          ".codexspec/specs/2026-1130-1529r2-tool-runtime-reliability/requirements.md:Decisions"
+        ],
+        "producers": [
+          "workflow triggers/concurrency",
+          "assessment mode and marketplace_changed"
+        ],
+        "propagation": [
+          "job needs/if conditions",
+          "six-job matrix and report artifacts",
+          "always aggregate"
+        ],
+        "consumers": [
+          "Verification complete job",
+          "maintainer exact-target observation"
+        ],
+        "entry_surfaces": [
+          "pull_request and main push workflows"
+        ],
+        "scenarios": [
+          "full mode and narrow mode",
+          "unknown/failed assessment",
+          "unexpected skip/failure/cancellation",
+          "separate main SHAs and obsolete same-PR runs",
+          "three required native Windows cases on each Python version"
+        ],
+        "evidence": [
+          ".github/workflows/ci.yml job/step and cross-job output trace",
+          "provider-reconciliation.json: current run 48739732355, 12 jobs, ten executions, six 3141-case suites, both 3-pass native sentinels, actual checkout/tree binding",
+          "provider-reconciliation.json job_logs: all ten original logs independently hashed and inspected",
+          "policy-replay.json: current provider results satisfy actual aggregate",
+          "focused.xml: workflow and aggregate negative controls"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C004",
+        "statement": "Cache only a bounded native-Git variable-name catalogue while rebuilding caller environments and preserving real integration assertions, independent worker/temp/report ownership and attributed failure semantics.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md:NEED-004, CON-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md:C4",
+          ".codexspec/profile/pitfalls/P-2026-0829-0035hy-1-foreign-git-clears-local-environment.md"
+        ],
+        "producers": [
+          "native binary/stat/execution-selector identity",
+          "fresh os.environ",
+          "pytest workers and nested launchers"
+        ],
+        "propagation": [
+          "bounded OrderedDict names cache",
+          "sanitized environment per call",
+          "private nested JUnit and independent temp roots"
+        ],
+        "consumers": [
+          "temporary Git repositories",
+          "serial hooks and xdist suites",
+          "native HTTP socket control"
+        ],
+        "entry_surfaces": [
+          "sanitized_git_env and git fixture helpers",
+          "nested tests.run_pytest launcher",
+          "matrix pytest -n 2"
+        ],
+        "scenarios": [
+          "repeated discovery with changing caller values",
+          "hostile index/config variables",
+          "PATH/binary/stat/selector invalidation",
+          "script/missing/failed discovery fallback",
+          "deadline expiration between headers and body",
+          "background Git maintenance and full snapshots"
+        ],
+        "evidence": [
+          "tests/automation_test_support.py and tests/run_pytest.py trace",
+          "focused.xml: eight catalogue controls plus hook/network/upgrade integration modules",
+          "provider-reconciliation.json and original-case-bridge.json: retained identities and outcomes",
+          "input-reconciliation.json profiles: actual 14-case logs, stated load/clock limits",
+          "tests/test_installation_upgrade.py: real forced GC, complete snapshot and retained assertions"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C005",
+        "statement": "Automatic distill must publish only its owned analyzed delta while preserving caller index/worktree state, foreign reservations, native hooks and idempotent interrupted-operation recovery.",
+        "sources": [
+          ".codexspec/specs/2026-1128-1127lt-distill-version-management/requirements.md:CON-001..003",
+          ".codexspec/specs/2026-1010-21225w-unified-staged-commit-analysis/requirements.md:NEED-002, CON-001..002",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md:Caller-index reservation correctness"
+        ],
+        "producers": [
+          "complete private random marker",
+          "original index signature and entry inventory",
+          "analyzed capture tree/message"
+        ],
+        "propagation": [
+          "exclusive native reservation",
+          "private candidate index on original filesystem",
+          "native guarded commit and post-close ownership proof"
+        ],
+        "consumers": [
+          "atomic index publication",
+          "later interrupted replay and delegated finalization"
+        ],
+        "entry_surfaces": [
+          "shared commit_runtime dispatch",
+          "CLI and installed standalone helper copies"
+        ],
+        "scenarios": [
+          "normal partial staging and owned additions/updates/deletions",
+          "busy/replaced/recycled/vanished foreign lock",
+          "zero/partial marker write and fdopen construction failure",
+          "message hooks and interrupted publication",
+          "foreign acquisition before/after no-clobber publication",
+          "supported native Windows close/rename behavior"
+        ],
+        "evidence": [
+          "src/codexspec/commit_runtime.py:_distill_locked_index through _distill_commit/guarded_commit/GitRunner traced",
+          "focused.xml: all 80 real-Git commit-module cases",
+          "provider-reconciliation.json: same source executes the preserved controls on all supported combinations",
+          "input-reconciliation.json: runtime and both generated helper hashes match installation inventory",
+          "native serial and current platform case/line comparisons preserve original assertions and outcomes"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C006",
+        "statement": "Static release preparation precedes one native guarded hook suite, and recovery preserves actual successful target-bound work while keeping failed work blocking and package/tag/marketplace ordering intact.",
+        "sources": [
+          ".codexspec/specs/2026-1130-1037dt-internal-release/requirements.md:NEED-004..007",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md:DEC-002, NEED-003, NEED-005",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md:C5, D4"
+        ],
+        "producers": [
+          "manual-stage static preparation",
+          "native pre-commit hook",
+          "observed Git/Actions/upload state"
+        ],
+        "propagation": [
+          "commit-staged exact-index analysis",
+          "applicable local pre-push gates",
+          "continuous external-failure recovery"
+        ],
+        "consumers": [
+          "release/push sequencing",
+          "publisher and marketplace update"
+        ],
+        "entry_surfaces": [
+          "internal/references/release.md",
+          "internal/references/ci.md",
+          "CLAUDE.md CI pointer"
+        ],
+        "scenarios": [
+          "unchanged preparation reaches hook once",
+          "changed inputs require current verification",
+          "no native hook installed",
+          "external capacity/network fault versus real code/test defect",
+          "carried successful jobs are not new execution",
+          "partial upload and published-tag recovery"
+        ],
+        "evidence": [
+          "manual-stage hook declaration excludes pytest; ordinary pre-commit stage retains serial pytest",
+          "internal/references/release.md retains source/index checks, native hooks, archive integrity and package-before-tag-before-marketplace order",
+          "input-reconciliation.json: six historical runs independently deduplicated to 7/7/7/7/8/7 suite invocations",
+          "review-checkpoint-manual.log and review-checkpoint-committed.json separate documentation checkpoint from 31c6c24 serial receipt",
+          "unchanged publish.sh and internal/release.py boundaries traced without executing publication"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C007",
+        "statement": "Maintainer policy and test tools stay outside public packages/init; pytest-xdist is development-only, and the changed shared runtime reaches both generated helpers through existing distribution checks.",
+        "sources": [
+          ".codexspec/profile/constraints/C-2026-0902-054178-1-maintainer-validation-before-user-install.md",
+          "docs/internal/repository-layout.md",
+          ".codexspec/memory/constitution.md:Self-bootstrap",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md:REQ-010"
+        ],
+        "producers": [
+          "pyproject/uv lock dependency intent",
+          "authoritative commit_runtime source",
+          "existing installer/generators"
+        ],
+        "propagation": [
+          "explicit wheel/sdist allowlists",
+          "normal byte-preserving helper installation",
+          "installation inventory"
+        ],
+        "consumers": [
+          "consumer/default installation",
+          "public command/plugin helper surfaces"
+        ],
+        "entry_surfaces": [
+          "fresh init",
+          "installation update",
+          "archive build/content checks"
+        ],
+        "scenarios": [
+          "default install excludes xdist",
+          "dev-only dependency graph adds xdist/execnet",
+          "fresh and old-to-new consumer installation",
+          "maintainer commands/policy absent from installed public entries",
+          "byte-identical standalone helpers"
+        ],
+        "evidence": [
+          "distribution-command.json and maintainer-command.json: read-only generators pass without mutation",
+          "input-reconciliation.json: both helper copies and inventory match fa0040 source",
+          "pyproject.toml and uv.lock selected deltas add only dev xdist/execnet",
+          "current raw build log executes 18 archive cases and both Twine checks",
+          "evidence/current-consumer.json reconciled with atomic-reservation-consumer.log and archive XML/logs; public install inputs remain unchanged after that receipt"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C008",
+        "statement": "Performance and verification evidence must distinguish current versus historical source, executed cases versus optional skips, measured work versus queue/retry/replay, and preserve original outcomes/unchanged covered lines.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md:NEED-002, NEED-004, NEED-006; spec.md:NFR-002",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md:REQ-001, REQ-006, REQ-009",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md:Evidence Contracts"
+        ],
+        "producers": [
+          "raw run/job/artifact/log and XML/coverage reports",
+          "source-bound profile extracts",
+          "original collection identities"
+        ],
+        "propagation": [
+          "hash/source/checkout binding",
+          "source-aware coverage offsets",
+          "explicit historical/replay/sample labels"
+        ],
+        "consumers": [
+          "discovery and verification evidence",
+          "requirements completeness assessment"
+        ],
+        "entry_surfaces": [
+          "all selected feature artifacts and evidence JSON",
+          "original and current supported-platform receipts"
+        ],
+        "scenarios": [
+          "carried attempt records",
+          "floated pytest parameter-ID representation and docs-extra module skip",
+          "runtime ownership function replacement",
+          "current documentation-only checkpoint versus complete native code receipt",
+          "external waiting and noncontemporaneous profiling",
+          "historical raw report unavailability openly disclosed"
+        ],
+        "evidence": [
+          "provider-reconciliation.json: six full suites retain all initial/previous identities/outcomes and covered unchanged lines",
+          "original-case-bridge.json: 21 changed pytest parameter renderings mapped from unchanged source/order; two docs-extra cases remain in native receipt",
+          "windows-serial-reconciliation.json: all 32 terminal baseline statement/missing counts independently reconstructed",
+          "input-reconciliation.json: all six baseline execution counts and four actual profile logs",
+          "maintenance.json:M-P001 identifies bounded historical measurement-label ambiguity without treating it as lost execution"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C001",
+        "statement": "Only a closed marketplace pointer update with equal relevant Git inventories and trusted successful complete released-source CI may omit current full jobs.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md NEED-003/005, CON-001, DEC-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-002/004/005",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C2/D1/D2"
+        ],
+        "producers": [
+          "Objects.commit/inventory/file",
+          "strict_json/entry_from",
+          "GitHub Actions runs/jobs data"
+        ],
+        "propagation": [
+          "assess closed two-field comparison",
+          "reference ancestor commit",
+          "full_proof repository/SHA/event/path/job/step validation",
+          "fixed assessment outputs"
+        ],
+        "consumers": [
+          "workflow mode conditions",
+          "verify_gate"
+        ],
+        "entry_surfaces": [
+          "ci_policy assess CLI",
+          ".github/workflows/ci.yml assess"
+        ],
+        "scenarios": [
+          "canonical pointer",
+          "mixed or mode/dependency/policy changes",
+          "malformed JSON/precision changes",
+          "missing/untrusted/incomplete API proof",
+          "skipped native/build/test steps",
+          "pagination failure"
+        ],
+        "evidence": [
+          "internal/ci_policy.py Objects/assess/pages/full_proof; direct argument Git and byte/mode inventories traced",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/focused.xml",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/extra-2.log"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C002",
+        "statement": "Tag reference validation independently checks the actual ancestral release contents without executing tag-owned code, and narrow aggregation requires its actual commit to equal the proved commit.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-004/005/007",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C2/C3; source identity and compile-only clauses"
+        ],
+        "producers": [
+          "reference tag inventory",
+          "validate_cli_version",
+          "validate_startup_hook"
+        ],
+        "propagation": [
+          "tag package/CLI literal version",
+          "compile CLI/helper with dont_inherit=True",
+          "helper byte equality",
+          "command/resource graph",
+          "reference tag_commit output"
+        ],
+        "consumers": [
+          "verify_gate narrow source equality",
+          "marketplace job dependency"
+        ],
+        "entry_surfaces": [
+          "reference CLI",
+          "gate CLI",
+          "tag-owned helper/hooks/review resources"
+        ],
+        "scenarios": [
+          "valid old release with differing unreleased current source",
+          "moved tag between jobs",
+          "missing/malformed/mismatched IDs",
+          "invalid helper/CLI syntax/module return",
+          "malformed/filtered/nonworking hook",
+          "no-execution sentinel"
+        ],
+        "evidence": [
+          "internal/ci_policy.py reference/validate_cli_version/validate_startup_hook/verify_gate and workflow output handoff traced",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/focused.xml",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/extra-2.log"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C003",
+        "statement": "Parsing, process arguments and output serialization preserve identities and fail closed; untrusted evidence cannot become shell code or a successful unknown profile.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-004/005, NFR-002",
+          ".codexspec/review-code/common.md security/evidence discipline"
+        ],
+        "producers": [
+          "strict_json",
+          "Objects git calls",
+          "github_api",
+          "CLI parser",
+          "Actions NEEDS_JSON"
+        ],
+        "propagation": [
+          "duplicate/nonfinite rejection",
+          "exact Decimal metadata comparison",
+          "canonical version/OID validation",
+          "argv-only Git invocation",
+          "fixed Actions keys/value vocabulary"
+        ],
+        "consumers": [
+          "reference failure exit",
+          "full fallback assessment",
+          "verify_gate expected needs set"
+        ],
+        "entry_surfaces": [
+          "assess/reference/gate CLI",
+          "API pagination",
+          "NEEDS_JSON and GITHUB_OUTPUT"
+        ],
+        "scenarios": [
+          "malformed/missing fields",
+          "JSON type or precision changes",
+          "unsafe tag/ref/repository input",
+          "failed assessment",
+          "unexpected failed/cancelled/skipped/missing jobs",
+          "no tag execution"
+        ],
+        "evidence": [
+          "internal/ci_policy.py strict_json/Objects/main/github_api; shell workflow expansions are quoted environment data",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/focused.xml",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/extra-2.log"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C004",
+        "statement": "Git discovery caches only variable names for a stable native executable/selector identity; each invocation rebuilds its environment and preserves caller indexes, configuration and report destinations.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-003/006, NFR-001/002",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C4",
+          ".codexspec/specs/2026-1010-21225w-unified-staged-commit-analysis/requirements.md CON-001/002"
+        ],
+        "producers": [
+          "_git_catalogue_key",
+          "_git_local_environment_variables",
+          "sanitized_git_env",
+          "tests.run_pytest"
+        ],
+        "propagation": [
+          "bounded 16-entry catalogue",
+          "PATH/GIT_EXEC_PATH/DEVELOPER_DIR/stat identity",
+          "fallback variable removal",
+          "selected-interpreter PATH alignment",
+          "private nested JUnit output"
+        ],
+        "consumers": [
+          "foreign temporary Git repositories",
+          "nested pytest launchers",
+          "caller index/config/JUnit report"
+        ],
+        "entry_surfaces": [
+          "tests/automation_test_support.py",
+          "tests/test_precommit_pytest_isolation.py",
+          "native pre-commit hook"
+        ],
+        "scenarios": [
+          "fresh env values",
+          "hostile caller index/config",
+          "selector/binary mutation",
+          "unknown/script/failed discovery",
+          "nested private reports",
+          "no uv/current Python fallback"
+        ],
+        "evidence": [
+          "source helper and unchanged tests/run_pytest.py/conftest.py call chains inspected",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/focused.xml",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw-evidence-reconciliation.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C005",
+        "statement": "Automatic distill finalization preserves caller staging and foreign reservations, publishes only the analyzed owned candidate, and retains recoverability and exactly-once descriptor ownership on failure.",
+        "sources": [
+          ".codexspec/specs/2026-1128-1127lt-distill-version-management/requirements.md CON-001/002/003",
+          ".codexspec/specs/2026-1010-21225w-unified-staged-commit-analysis/requirements.md CON-001/002",
+          ".codexspec/specs/2026-1130-1529r2-tool-runtime-reliability/requirements.md NEED-004/CON-002",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C4 index reservation clauses"
+        ],
+        "producers": [
+          "_distill_locked_index private complete marker/candidate",
+          "_distill_commit prepared analysis",
+          "GitRunner/guarded_commit"
+        ],
+        "propagation": [
+          "fsync marker before exclusive hard-link/Windows rename acquisition",
+          "POSIX private inode pin",
+          "identity/mode/link-count/marker ownership proof",
+          "writer-close boundary",
+          "fsync candidate and same-filesystem atomic replacement",
+          "owned-only cleanup",
+          "persisted submitted request and index signature"
+        ],
+        "consumers": [
+          "native original index",
+          "native Git hooks",
+          "distill replay/recovery",
+          "installed standalone copies"
+        ],
+        "entry_surfaces": [
+          "distill commit ordinary/delegated paths",
+          "standalone helper distribution"
+        ],
+        "scenarios": [
+          "partial staging",
+          "foreign text/empty/index locks before/after acquisition",
+          "recycled identity",
+          "vanished reservation",
+          "zero/partial marker failure",
+          "fdopen failure",
+          "interrupted publication and message hook replay",
+          "supported Windows close semantics"
+        ],
+        "evidence": [
+          "src/codexspec/commit_runtime.py _distill_safe/_distill_entries/_distill_locked_index/_distill_commit and unchanged guards traced",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/focused.xml",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw-evidence-reconciliation.json",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/mirror-binding.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C006",
+        "statement": "Optimization evidence retains executed case/outcome and covered unchanged source identity, native Windows requirements, actual archives and exact-target CI attribution without converting queues, carried records, skips or old receipts into new passes.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md NEED-002/004/006, CON-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-001/002/006/007/009, NFR-001/002",
+          ".codexspec/specs/2026-1130-1529r2-tool-runtime-reliability/requirements.md native Windows decision"
+        ],
+        "producers": [
+          "current Actions run/jobs/artifacts and ten logs",
+          "native 31c6c24 code receipt",
+          "baseline/consumer/profile raw reports"
+        ],
+        "propagation": [
+          "merge checkout parents/tree identity",
+          "artifact/job/source binding",
+          "exact original case identity bridge",
+          "source offset mapping around changed runtime function",
+          "distinct native/opt-in/optional checks"
+        ],
+        "consumers": [
+          "feature delivery evidence",
+          "review requirements assessment",
+          "aggregate gate"
+        ],
+        "entry_surfaces": [
+          "six OS/Python matrix jobs",
+          "Windows serial sentinel",
+          "build/archive/Twine job",
+          "feature evidence snapshots"
+        ],
+        "scenarios": [
+          "full mode all six suites",
+          "three native non-skips on each Windows version",
+          "all original cases/outcomes and unchanged covered lines retained",
+          "GC truly executes synchronously",
+          "docs/metadata/live-vs-replay distinction",
+          "queue/retry/carried-success accounting"
+        ],
+        "evidence": [
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw-evidence-reconciliation.json",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/coverage-reproduction.json",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/native-retention-reproduction.json",
+          "Raw current run 48739732355/head 629f9c9 and native source 31c6c24 independently reconciled; no original checkout code executed"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C007",
+        "statement": "Maintainer tooling stays outside user packages/init, derived helpers match the shared source, local preparation retains native hook ownership, and continuous external CI recovery does not replace bounded distill-content recovery.",
+        "sources": [
+          ".codexspec/profile/constraints/C-2026-0902-054178-1-maintainer-validation-before-user-install.md",
+          ".codexspec/specs/2026-1130-1037dt-internal-release/requirements.md NEED-006/007 CON-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-003/008/010",
+          ".codexspec/specs/2026-1128-1127lt-distill-version-management/requirements.md CON-001"
+        ],
+        "producers": [
+          "shared commit runtime",
+          "installation inventory",
+          "pyproject/lock dev extras",
+          "maintainer CI/release guidance"
+        ],
+        "propagation": [
+          "normal helper derivation and package allowlists",
+          "static manual-stage preparation",
+          "ordinary guarded native hook",
+          "retained publisher/source/upload/tag safeguards"
+        ],
+        "consumers": [
+          "fresh/updated installations",
+          "marketplace command graph",
+          "release maintainer flow"
+        ],
+        "entry_surfaces": [
+          "--check-distribution",
+          "maintainer --check",
+          "native hook and release guidance"
+        ],
+        "scenarios": [
+          "helper bytes/hashes match",
+          "default install excludes xdist",
+          "27 public commands per host; internal commands excluded",
+          "exact-head observation",
+          "package before tag before marketplace",
+          "continuous external wait/retry",
+          "bounded local knowledge-commit recovery remains separate"
+        ],
+        "evidence": [
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/extra-0.log",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/extra-1.log",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/mirror-binding.json",
+          "current consumer and actual archive/Twine raw receipts reconciled; internal/references/ci.md and release.md inspected"
+        ],
+        "status": "complete"
+      }
+    ],
+    "partitions": [
+      {
+        "id": "P-P001",
+        "scope": "Closed marketplace selection, independent tag-owned reference validation, trust/provenance and immutable source handoff",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C002"
+        ],
+        "evidence": [
+          "internal/ci_policy.py full trace",
+          "tests/test_ci_policy.py and fixtures/ci-full-success.json",
+          "focused.xml and policy-replay.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P002",
+        "scope": "Workflow impact routing, complete supported execution, aggregation, concurrency and unique artifacts",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C002",
+          "P-C003",
+          "P-C004"
+        ],
+        "evidence": [
+          ".github/workflows/ci.yml and .pre-commit-config.yaml",
+          "provider-reconciliation.json",
+          "focused.xml workflow/gate controls and policy-replay.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P003",
+        "scope": "Native Git fixture catalogue, fresh environments, worker/temp/report isolation, HTTP deadline and Git-maintenance regression preservation",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C004",
+          "P-C005"
+        ],
+        "evidence": [
+          "tests/automation_test_support.py and related selected regression modules",
+          "focused.xml",
+          "input-reconciliation.json profiles and original-case-bridge.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P004",
+        "scope": "Caller-index reservation publication, foreign writer preservation, failure cleanup, hook/delegated recovery and helper propagation",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C005",
+          "P-C007"
+        ],
+        "evidence": [
+          "src/codexspec/commit_runtime.py and its two generated copies",
+          "tests/test_distill_commits.py",
+          "focused.xml; provider-reconciliation.json; input-reconciliation.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P005",
+        "scope": "Single-owner local release verification, observable exact-target gates and continuous external-failure recovery instructions",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C003",
+          "P-C006",
+          "P-C007"
+        ],
+        "evidence": [
+          "internal/references/{ci,release}.md, CLAUDE.md and .pre-commit-config.yaml",
+          "unchanged publisher/release and hook-launcher traces",
+          "historical source-bound raw job attempts and current/native receipts"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P006",
+        "scope": "Complete selected feature intent/artifacts, historical knowledge, original coverage/performance audit and honest evidence provenance",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C001",
+          "P-C004",
+          "P-C008"
+        ],
+        "evidence": [
+          "all retained selected feature artifacts, evidence JSON and candidate profile records independently assessed",
+          "digests.json; input-reconciliation.json; provider-reconciliation.json; windows-serial-reconciliation.json",
+          "scenario-coverage.json and maintenance.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-P007",
+        "scope": "Public/maintainer distribution boundary, dev-only dependency intent, generator consistency and actual package/install obligations",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C005",
+          "P-C007"
+        ],
+        "evidence": [
+          "pyproject.toml, uv.lock, installation inventory and generated helper bytes",
+          "distribution-command.json; maintainer-command.json",
+          "actual build/archive/Twine and retained unchanged-input consumer receipts"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P001",
+        "scope": "Closed change selection and trusted released-source provenance",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C001",
+          "S-C003"
+        ],
+        "evidence": [
+          "internal/ci_policy.py assess/Objects/pages/full_proof; 93 actual policy cases",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/extra-2.log"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P002",
+        "scope": "Independent tag-owned parser/format/hook/resource checks and cross-job immutable source binding",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C002",
+          "S-C003"
+        ],
+        "evidence": [
+          "reference/validate_cli_version/validate_startup_hook/main/verify_gate traced; invalid source, moved tags and no-execution controls",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/focused.xml"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P003",
+        "scope": "Fresh Git environments, executable cache invalidation and private nested pytest outputs",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C004"
+        ],
+        "evidence": [
+          "automation_test_support/run_pytest/precommit nested launchers inspected; eight cache and five launcher controls",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/focused.xml"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P004",
+        "scope": "Native index reservation, same-filesystem publication, descriptor lifecycle and caller-state recovery",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C005",
+          "S-C007"
+        ],
+        "evidence": [
+          "all current distill commit cases including original native assertions and acquisition/fdopen/recycled identity controls",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/focused.xml",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/mirror-binding.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P005",
+        "scope": "Workflow aggregate/native/build execution and source-bound timing/case/coverage/consumer evidence",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C001",
+          "S-C002",
+          "S-C006"
+        ],
+        "evidence": [
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw-evidence-reconciliation.json",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/coverage-reproduction.json",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/native-retention-reproduction.json",
+          "workflow, raw CI step logs, task scenarios and evidence artifacts reconciled"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P006",
+        "scope": "Confirmed requirements/history, profile trust and maintainer packaging/release sequencing compatibility",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C007",
+          "S-C006"
+        ],
+        "evidence": [
+          "mandatory constraints, instructions/current confirmed artifacts and five named histories read; candidate profile content treated as claims",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/extra-0.log",
+          "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/specialist/raw/extra-1.log"
+        ],
+        "status": "complete"
+      }
+    ],
+    "variant_searches": []
+  },
+  "follow_up": {
+    "received": [],
+    "required": []
+  },
+  "coverage_gaps": [
+    {
+      "id": "S-G001",
+      "scope": "existing isolated dependency audit target",
+      "impact": "The unchanged uv tool run pip-audit hook audits its tool environment. The separately retained project-lock audit reports existing unchanged package advisories; xdist/execnet are not among its affected packages. This does not establish a new feature defect or missing proof for the changed inputs.",
+      "blocking": false
+    },
+    {
+      "id": "S-G002",
+      "scope": "live narrow marketplace and post-merge experiment",
+      "impact": "No new live marketplace publication or post-merge run of this unmerged feature is authorized or claimed. Current-source real-Git/archived-API replay, focused controls and actual full current-head CI cover the implemented contracts at the disclosed experiment scope.",
+      "blocking": false
+    }
+  ],
+  "coverage_gap_count": 2,
+  "scenario_decisions": [],
+  "review_context": "isolated",
+  "reviewers": {
+    "primary": "complete",
+    "specialists": [
+      {
+        "profile": "authorization/trust",
+        "state": "complete",
+        "reason": "A separate fresh specialist independently completes the coupled trust/process/environment/parser/filesystem/index and delivery-evidence boundaries without primary or coordinator conclusions."
+      }
+    ]
+  }
+}
+```
+
+#### Validated maintenance companion — schema 1
+
+```json
+{
+  "schema_version": "1",
+  "target_fingerprint": "sha256:341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d",
+  "suggestions": [
+    {
+      "id": "M-P001",
+      "location": ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/git-profile.json:105",
+      "summary": "Identify the interpreter role and historical runtime for each profile sample",
+      "problem": "The earlier b2f030 sample has an unlabeled python field of 3.9.6, while its producing pytest log identifies a Python 3.11.13 child. The allowed reports do not identify whether 3.9.6 belongs to collection/extraction. The verification narrative calls that 56.47-second sample final although a separately source-bound fa0040 sample records 73.89 seconds. Readers must reconcile raw sources to identify the role and historical source of each measurement.",
+      "improvement": "Label the measured pytest interpreter explicitly from its producing log and identify any separately established collector/extractor interpreter under a distinct role. Name the earlier and atomic-reservation runtime sources in the narrative and retain both observations without implying equivalent environments.",
+      "benefit": "Makes existing evidence easier to interpret and prevents associating an unlabeled report interpreter or earlier historical sample with the final runtime.",
+      "evidence": [
+        "/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d/primary/profile-label-evidence.json contains exact field, source/JUnit/log hashes, producing pytest header and the unavailable full-argv/collector-role limitation",
+        "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/final-isolated-git-hooks.log session header: Python 3.11.13 and 56.47 seconds",
+        ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/git-profile.json:103 and :163 bind distinct b2f030/fa0040 sources",
+        ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/verification-evidence.md:221"
+      ],
+      "affected_paths": [
+        ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/git-profile.json",
+        ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/verification-evidence.md"
+      ],
+      "compatibility": "Documentation/measurement-role clarification only. Do not assume the unlabeled 3.9.6 value is erroneous or that historical/final environments match. Preserve original logs, timings, source hashes, historical observations, stated sampling limits and all verification obligations; no product or public interface change."
+    }
+  ]
+}
+```
+
+#### Preserved complete primary human report
+
+```markdown
+## Verdict
+**PASS (primary component)** — Complete fresh primary review admits no attributable P0–P3 defect. Independent specialist work and final gate aggregation remain separate responsibilities.
+
+## Scope
+- Selector: default, complete merge-base-to-worktree target for `/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency` on `2026-1211-0244vb-cicd-efficiency`; HEAD `629f9c92f5345b9b57d9c2e91384291a32930370`; base `origin/main` and merge base `e74b0ae4871ff4403f02fc38805321933b960fd1`. No commit/parent selector, focus modifier, incoming obligation or incremental carry applies. Decision mode: reviewer.
+- Fingerprint `sha256:341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d` was independently reproduced from the canonical original-path `codexspec-process-records-v1` projection. All 63 retained entry digests and all mirror bytes/modes match. Full manifest: 65 descriptors, 60 reviewed, 3 verified by generator/tool, two exact current-feature process-record exclusions, zero uninspectable or unclassified paths. The two exclusions are `.codexspec/specs/2026-1211-0244vb-cicd-efficiency/implementation.md` and `.codexspec/specs/2026-1211-0244vb-cicd-efficiency/review-code.md`; neither contents, diffs nor Git blobs were read, and neither receives a code partition.
+- All five passes are complete over the retained scope. Eight contracts and seven semantic partitions cover every retained entry; 22 paths intentionally participate in multiple contracts. There is no partial or carried path coverage. `accounting.json`, `per-path-coverage.json`, `digests.json` and `result.json` hold the complete records.
+- All ten semantic risk profiles activate: trust-based omission of checks; subprocess/native hooks; filesystem/index publication; parsing/configuration; persistent recovery state; Actions provider data; concurrency/lifecycle; packaged helper/CLI compatibility; credential/shell/output boundaries; and build/dependency obligations. Fresh independent specialist review is separately arranged by the root; this primary packet does not consume specialist conclusions.
+- LOG, BUS, SEC, CON, ROB, PER and MAI are applicable and completed. Detailed Python and shell resources are selected because actual Python/process/quoting semantics participate. `standards.json` records each disposition, trigger, scope, exact runtime-resource digest and completion evidence. Other indexed language/framework detail has no affected execution semantics.
+- Recognized context includes the selected workspace's AGENTS/CLAUDE/layout guide, constitution, every hard constraint, relevant candidate profile records, current requirements/spec/design/plan/tasks, and confirmed release/runtime-reliability/distill-versioning/unified-staged-analysis/descriptor-ownership history. Earlier requirements preserve native execution, exact-index/caller-state protection and release ordering; they do not require executing tag-owned code or every unrelated check.
+
+## Findings
+None. No repeatable defect root cause is admitted; `variant_searches` is empty.
+
+### Maintenance Suggestions
+`[M-P001] .codexspec/specs/2026-1211-0244vb-cicd-efficiency/evidence/git-profile.json:105` — Clarify the measured interpreter and runtime source for historical profiles. The b2f030 sample's unlabeled Python field is 3.9.6 while its producing pytest log identifies a 3.11.13 child. The allowed reports do not establish whether 3.9.6 belongs to collection or extraction, nor the complete producing argv. The narrative calls its 56.47-second sample final although the separately source-bound fa0040 sample records 73.89 seconds. Explicit interpreter-role labels and source hashes would let readers associate observations correctly without implying equivalent environments. Exact field/log/JUnit identities and these limits are retained in `profile-label-evidence.json`. Preserve raw logs, both historical observations, sampling limits and all product/verification behavior. The exact target-bound suggestion is in `maintenance.json`.
+
+## Requirements Coverage
+Complete for the full selected feature's retained obligations: all six needs, CON-001, both confirmed decisions, OUT-001, REQ-001 through REQ-010 and NFR-001/002 are assessed. `requirements-coverage.json` maps each to completed contracts; `scenario-coverage.json` individually accounts for all 28 T02/T03/T04/T05/T06/T08 scenarios.
+
+The closed pointer route has actual historical Git/API replay, strict failure controls and independent reference/source handoff checks. Full routing retains the locked and floated environments, six platform/Python combinations, unskipped native Windows sentinels, archive/build/install boundaries and source-aware original coverage. Local sequencing assigns static preparation and the native serial hook distinct ownership, while documentation preserves indefinite recovery for confirmed external faults and investigation for actual code/test defects. Distinct docs/publisher and generic PR/main checks remain where equivalence is unproved. No live marketplace publication, merge or release is claimed.
+
+The separately withheld process-record archives remain caller-owned delivery work. Code-review completion does not establish their fidelity or whole-workflow delivery completion.
+
+## Verification Summary
+- Fresh mirror checks: 291 focused regression cases, outcome `{'passed': 291}`; the 93 policy, eight catalogue, 80 real-Git commit, installation-upgrade, nested-hook and interface modules are included. Both distribution and maintainer `--check` entry points, selected Python Ruff checks and read-only format checks pass.
+- Independently replayed the historical v0.7.32 pointer update from actual Git objects and retained run/job data: proof run 48593326913 selects marketplace and records the immutable tag source. The actual current source selects full, the current published reference validates, and actual provider job results satisfy the full aggregate. No tag-owned program/import is executed.
+- Current provider run 48739732355 is bound to head 629f9c9 and actual checkout `d2980f39e361d3880c0d45764f3db8b63f64dad9`, whose tree `cc803c6fc6d5306edfb3bf56b06d9f75f27510c3` equals the head tree and whose parents are the stated base/head. All ten executed job logs are read and independently hashed. Six actual suites each have 3,141 cases with no failures/errors. Both Windows reports contain exactly three passed native junction cases and no skips. Actual build logs contain 18 archive passes and two successful Twine archives. The reference/marketplace jobs are expected full-mode skips.
+- Raw initial and immediately prior platform XML/coverage reports are independently compared, without using prior review coverage. Each current platform retains every initial 3,093 and previous 3,141 case/outcome and all covered unchanged product lines. `original-case-bridge.json` maps the 21 pytest-version parameter-rendering differences from unchanged source/order; floated dev-only runs retain 3,026 original cases plus the existing docs-extra module skip. The two original docs-extra cases execute in the native receipt.
+- The serial code receipt is explicitly source 31c6c24, not the later documentation checkpoint: 3,142 unique cases, 3,036 passes, 106 existing skips and 60 successful subtests. It retains all 3,028 original local identities/outcomes and all covered unchanged product lines. Source comparison proves runtime/workflow/test/dependency/package inputs unchanged between that code receipt and 629f9c9. Actual manual/static hooks separately cover the documentation checkpoint. All 32 Windows serial baseline statement/missing counts were independently reconstructed from its terminal log and reconciled with actual initial/current coverage.
+- Six historical workflow baselines independently deduplicate carried records to 7/7/7/7/8/7 full-suite executions. Actual 14-case text/XML receipts support the measured samples; binary profiles were never deserialized. Resource contention, external waiting, historical and replay limits remain explicit; local review duration is not performance evidence.
+- Every executed check has its exact command, cwd, exit code, actual pre/post Git status/content/index snapshots and mirror import identity in the referenced `*-command.json` files. All source identities remain unchanged. The first reviewer-owned input-comparison attempt failed only because it split `pt-BR` incorrectly; its failure is preserved in `inputs.log`, and `inputs-corrected` completes that accounting. No product repair, install, formatter write, project Git mutation or publication occurs. Cache/temp/report output stays under this primary directory, with inherited nested `PYTEST_ADDOPTS=-p no:cacheprovider` and outer-only fixed report/basetemp arguments.
+
+## Coverage Gaps
+None blocking primary completion. The existing isolated pip-audit hook's target mismatch and unchanged historical advisories are disclosed as pre-existing evidence limits, not a new defect or green project-lock audit. Actual remote native reports satisfy the Windows obligation; local mocks/collection do not replace it. Live new marketplace publication, archive-process-record delivery and the independent specialist/final aggregation lie outside this primary component's completion claim.
+```
+
+#### Preserved independent specialist human report
+
+```markdown
+## Verdict
+**PASS** — The independent specialist review completed all five passes with no admitted P0–P3 defect in the coupled trust, process, parser, filesystem, concurrency and CI success boundaries.
+
+## Scope
+Default complete feature scope: original source head 629f9c92f5345b9b57d9c2e91384291a32930370, base/merge-base origin/main e74b0ae4871ff4403f02fc38805321933b960fd1. Fingerprint sha256:341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d and all 63 retained entry digests independently reproduce. All 63 mirror files match selected worktree bytes. The inventory has 65 descriptors: 60 reviewed, three verified by source/generator checks, and the two exact current-feature implementation.md/review-code.md process descriptors excluded without code partitions. No content, diff or Git blob for those records was read.
+
+This is a fresh isolated specialist component owned by specialist:authorization/trust. Seven contracts and six complete semantic partitions cover all retained entries; all 28 enumerated task scenarios are independently assessed in [scenario-coverage.json](scenario-coverage.json). No primary output, old review coverage or external prior-review prose was consumed. The coordinator combines this component with the independently completed primary review.
+
+All seven dimensions were assessed: logic and business semantics for selection/state, security for provenance/authorization/execution, concurrency for index/GC/worker lifetimes, robustness for malformed/fallible boundaries, performance for measured caching/scheduling, and maintainability for substantiated current improvements. All ten semantic risk profiles activate on these coupled surfaces. Exact resource hashes, selected checkpoint sections, scope, rationale and completion appear in [standards.json](standards.json).
+
+## Findings
+None. Cross-job source equality, independent tag compilation/hook/resource validation, closed Git inventory equivalence, successful actual mandatory steps, unknown-profile denial, fresh caller environments and owned-only index publication were traced through their consumers and adverse controls.
+
+### Maintenance Suggestions
+None. The selected code and directly affected structure were assessed for present readability, maintenance and extension benefits; no additional suggestion met the evidence/compatibility threshold. The exact target-bound companion is [maintenance.json](maintenance.json).
+
+## Requirements Coverage
+Complete assessment of applicable current requirements and historical protections within this specialist scope. Coverage preservation, source-bound reuse, caller-owned staging, native hooks, installation boundaries and distinct recovery scopes remain intact. Current continuous external CI recovery does not supersede the historically confirmed bounded recovery for additional local distill-content commits. Background and authority relationships are recorded in [background.json](background.json).
+
+## Verification Summary
+Five isolated project checks passed with their actual commands, cwd, exit status, logs and pre/post source identity references in [result.json](result.json): import provenance; the 242-case policy/environment/distill/launcher/interface run; maintainer skill --check; --check-distribution; and fresh current-policy actual-object/archived-API replay with five negative controls. All 242 focused cases passed without skips. Imports resolved under the mirror, all outputs/caches/temp stayed under this specialist directory, and source identities remained unchanged.
+
+Raw current-head run 48739732355 contains six 3,141-case complete matrix reports, both three-pass/zero-skip native Windows reports, actual 18 archive passes, both Twine archives and successful aggregation. All ten executed job logs identify checkout d2980f39e361d3880c0d45764f3db8b63f64dad9, whose parents include the selected head and whose tree equals it. The serial native receipt remains attributed to code source 31c6c24: 3,036 passes and 106 existing skips, with relevant code/configuration inputs unchanged at the documentation checkpoint. These are source-bound prior executions independently inspected now, not newly executed local full suites.
+
+Independent comparisons retain all 3,028 original local case IDs/outcomes, every case/outcome from the initial and preceding six-lane reports, and all formerly covered unchanged product lines. One feature-added initial plain API-error case expanded into three successful parameterized cases; it is not an original baseline omission. Full maps and source-region accounting are in [coverage-reproduction.json](coverage-reproduction.json) and [native-retention-reproduction.json](native-retention-reproduction.json). [raw-evidence-reconciliation.json](raw-evidence-reconciliation.json) binds actual run/job/artifact/log evidence and records the newly required controls per platform.
+
+## Coverage Gaps
+Two nonblocking limits are preserved: the unchanged isolated pip-audit hook does not audit the active project environment (the separate project-lock audit and unchanged advisories remain disclosed); and no new live marketplace publication or post-merge experiment of this unmerged feature is claimed. Current-source replay and actual full current-head execution cover the implemented obligations at the documented scope. No mandatory evidence, scenario decision or follow-up remains unresolved. The final combined verdict and separate archive-delivery assessment belong to the coordinator.
+```
+
+<a id="review-round-5"></a>
+
+### Round 5 — Incremental review interrupted
+
+After [CI passed on `e06f556`](implementation.md#event-45), an incremental review began from round 4. The two evidence changes affected three prior partitions, expanding the review to all 63 inputs. The review assignment described the profiling question without disclosing prior conclusions.
+
+**No coordinated verdict was issued.** The primary reviewer reported 236 passes before the supporting receipts were lost. The first specialist stopped after a tool exposed earlier conclusions. The replacement lost access to the review workspace and inputs. [Event 46](implementation.md#event-46) explains why none of these checks counted toward final acceptance.
+
+<a id="review-round-6"></a>
+
+### Round 6 — Complete review passed
+
+Loss of the round 4 baseline required a fresh full review of `e06f556ddc527f354f71b3d1931b90543b278d8e` against `e74b0ae`. No earlier coverage was reused. The reviewers assessed 60 entries directly and verified three with tools. The two process records were checked separately.
+
+<a id="round-6-incomplete-attempts"></a>
+
+#### Incomplete primary reviews
+
+- The first primary reviewer, `ci_primary_review_r6`, stopped after 11 CLI failures exposed a [fixture isolation problem](implementation.md#event-48).
+- The second primary reviewer, `ci_primary_review_r6b`, recorded 3,036 passes and 106 skips. The [output safety check](implementation.md#event-49) failed because 37 generated files appeared outside the permitted directory. The coverage gap P-G001 and follow-up P-FU001 belong to that attempt.
+
+Both attempts remained incomplete. Their reports follow the completed reviews below.
+
+#### Final review and maintenance verification
+
+The new primary reviewer, `ci_primary_review_r6c`, verified all 63 inputs in an isolated clone. The primary reviewer and the independent specialist completed all five review passes. The coordinated result and maintenance record passed validation. [Event 50](implementation.md#event-50) records the checks and delivery decision.
+
+<a id="review-round-6-m-p001"></a>
+
+Both reviewers verified [Repair 16](implementation.md#repair-16) for the profiling labels raised in round 4. The round 2 suggestion with the same ID, M-P001, concerned a different observation.
+
+**Correction to the original report below.** The verification summary attributes packet `8adda2ff…` to the second incomplete primary review. That packet belongs to the [first attempt](#round-6-first-primary). The [second attempt](#round-6-second-primary) produced packet `5e9cb537…`. The original wording is preserved. Neither attempt contributed to the PASS verdict.
+
+#### Preserved current coordinated source report and exact validated envelopes
+
+``````markdown
+## Verdict
+**PASS** — 全新主审与独立授权/信任专项完成全部当前义务，零 P0–P3 缺陷、零阻塞证据缺口；交付记录核对单独判断。
+
+## Scope
+- default 完整特性目标；分支 2026-1211-0244vb-cicd-efficiency，HEAD e06f556ddc527f354f71b3d1931b90543b278d8e；origin/main 与 merge-base 均为 e74b0ae4871ff4403f02fc38805321933b960fd1。committed/staged/unstaged/untracked 描述符计数为65/0/2/0。
+- 指纹 `sha256:124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6`，complete_feature=true。65个描述符完整记账：verified by tool/generator 3；reviewed 60；excluded with explicit justification 2。仅当前特性的 implementation.md、review-code.md 两个过程记录排除正文，保留 null 摘要和空代码分区；其余63项全部新审查，无 carried coverage。
+- 实际 scope=complete、since=null；原请求的增量基线因用户确认的缓存清理丢失，采用完整回退。decided_by=reviewer。规范结果库 `/Users/xiaoming/.cache/codexspec/review/797fd308835574ea54a57974956066b8573c8b3d70922981ed7081842e60bc75/results/sha256-124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6` 位于所有 Git 工作树之外，完整副本/协调证据另保留在缓存之外的 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/coordinator`；准备输入/镜像的原路径保留真实归属，不被重命名为新执行。
+- 16个契约、13个语义分区完成；完整清单 inventory.json、契约与分区 coverage.json、实际规范来源/摘要 standards.json、命令结果 verification-attestations.json 均在结果库。
+- 拓扑 isolated：新主审 /root/ci_primary_review_r6c 与独立 specialist:authorization/trust /root/ci_trust_specialist_r6 均为协调者直接子上下文。仅提供协议、当前源/确认需求、环境与中性维护义务；无历史/同行结论。相关高风险域由同一专项检查；项目验证串行分配执行窗口。
+- 十类实际风险全部启用：已成功源证据决定省略检查（authorization/trust）；真实 Git/pytest/原生 hooks（command/process execution）；路径与索引所有权（filesystem/path handling）；严格 JSON/AST/compile（parsing/configuration）；提交与恢复状态（persistence/state）；Actions 分页与失败（network/provider behavior）；矩阵/锁/取消/发布（concurrency/lifecycle）；安装与 CLI/hooks（public API/CLI compatibility）；参数/环境及未信任标签源码（secrets/injection）；锁定/浮动依赖、真实归档与开发依赖边界（build/dependency behavior）。
+- LOG/BUS/SEC/CON/ROB/PER/MAI 七维均适用并完成；Python PY-VALUES/PY-ERRORS、shell SH-EXEC 适用。INDEX/COMMON/CHANGE 及各维/语言资源的实际路径、SHA256、选中章节、具体理由、影响范围和完成证据按两份原始 standards.json 保留；索引没有PowerShell细则，原生PowerShell步骤按实际命令、环境、退出语义和真实Windows执行直接审查；其他已索引语言/框架未触发。五个通用 pass 全部完成，维护评估独立于缺陷计数。
+
+## Findings
+None.
+
+### Maintenance Suggestions
+None. 来自 round4 指纹 sha256:341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d 的 M-P001 由两位当前审查者独立核实。原 python=3.9.6 字段保持且角色明确未知，实际 pytest 日志的3.11.13角色、早期 b2f030 与后期 fa0040 样本、各原值/源/日志/JUnit身份及采样限制分别保留；不推断 profiler/collector 身份或完整环境等价。schema1 companion 为空，无启用但未完成的已证实维护义务。
+
+## Requirements Coverage
+complete。主审评估 NEED-001..006、CON-001、DEC-001/002、OUT-001、REQ-001..010、NFR-001/002 与 T01..T09 的全部实现义务；专项完成被分配的风险一致性义务，其自身 requirements=partial 表示角色边界。两者合并建立完整特性结论，专项 partial 不被改写成独立全特性评估。
+
+全部28个枚举任务场景逐项记账，调用者另行核对真实源绑定的六组远端报告和29个关键测试函数。原117个受影响测试函数的全部断言 AST 保留；未修改测试文件字节一致。未证明输入等价的 locked/floated、通用 PR/main、文档与发布完整性义务继续独立执行。T09 的提交版任务文档是执行检查点；最终接受和记录交付以两个当前过程记录为准。
+
+## Verification Summary
+主审全套实际报告 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/reports/full.xml`：3142个唯一用例，结果 `{"passed": 3036, "skipped": 106}`。专项实际250项全部通过、无跳过/错误，pytest695.61秒。两组存在重叠，不相加为新增唯一覆盖。主审源/import绑定 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace`，专项绑定 `/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/coordinator-review-recovery/workspace`；两个镜像相同目标输入，实际命令 cwd 和导入身份分角色保留。主审可丢弃镜像整体在其O内，fixture/nested/temp为镜像Git树外的兄弟目录，预先检查的生成缓存/日志输出单独记账；不可变源/状态/索引/refs守卫保持。专项输出/fixture/temp在其物理非Git输出区；每条命令有完全相同的前后源/状态/索引快照、真实日志与解释器导入身份。
+
+当前主审pytest日志记录3399.83秒；原始full receipt记录4161.252552秒，包含执行后的证据采集/恢复和守卫，不包含前置文件扫描。它们不是CI总耗时，也不是普通原生提交hook的串行样本。三处测试故意生成的FIFO导致原采集器在FileIO.open阻塞；原驱动与原生采样均保留。确认没有pytest子进程后，仅对这三处自有管道执行经过路径/类型/设备/inode固定核对的零字节非阻塞writer open/close，无create/truncate/data/signal/cleanup，全部记录的身份和时间戳未变。原驱动随后输出真实exit0和完全相同的pre/post源快照SHA2561e563fe0c5490f06aa47673fdf854f3c7200374612945bea4147250bbc415029。原始采集对FIFO记录的空字节摘要不是持久内容证明；typed metadata单独保留。后续独立安全采集器按文件类型处理特殊对象。没有捏造退出状态、清理产物或重跑完整测试。
+
+缓存/日志类别与可丢弃镜像路径在运行前已明确；实际src缓存的间接生产者installations.release.Release.render在运行后输出归因时才进一步追踪，不声称已在运行前展开全部间接生产者。全套输出只改变镜像内的忽略缓存和当日日志。针对后续无关临时输出重复扫描的建议未应用于已经排队的本批；其完整扫描和已计划检查保持原样，扫描开销单列，未删减输入或结果完整性检查。原始捕获、特殊文件元数据、受限恢复及每次实际输出变化均在源packet中。
+
+下列每条命令的完整原文同时保留在 envelope.commands 与原始 receipt；此处逐条列出结果和可核对摘要：
+- primary #0: exit 0, passed; command SHA256 `8e2931ae8433013e252def644dc1687534e34909163c5c6683f7706ed1dd8528`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/full.log`。
+- primary #1: exit 0, passed; command SHA256 `6525d6b1c6d0a67b7e9bccd8d866ff19040694b853535d495fdbf1888514fb6b`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/ruff.log`。
+- primary #2: exit 0, passed; command SHA256 `81244c0336146f94ca40a1bf09b528becf3c6a158df0d24b5212c41affe17a90`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/format.log`。
+- primary #3: exit 0, passed; command SHA256 `3b0685f68bf5d8f7f6b665d1888b2fcdb9e6de3d2143e4437cb2f49684da4da7`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/distribution.log`。
+- primary #4: exit 0, passed; command SHA256 `fd6fc945a183813a814f51308a5335685bd7b0ef1bf448d1e70ae18ddc053c46`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/maintainer.log`。
+- primary #5: exit 0, passed; command SHA256 `ff0b3ccd8b5ff890887e2dfba3351e8b2d21fdfe451aed3648b990caec77f5ea`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/historical.log`。
+- primary #6: exit 0, passed; command SHA256 `6315f4813e44b1b164bb58c32d5207bde455693e9d79d58c23e949dbff5dc569`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/docs.log`。
+- primary #7: exit 0, passed; command SHA256 `5771fab512d4490106acf9b54ef27988c5d6faa69f236082faebc85e1143857f`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/rawaudit.log`。
+- primary #8: exit 0, passed; command SHA256 `876402acaaabc5daf03f7d7172889bca103ee57367ec0136836d9ae2fdd9a11b`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/staticaudit.log`。
+- primary #9: exit 0, passed; command SHA256 `ac564620d3ebfc36ba6ed4c757094937c2de5937527d7e8d17f0402265d58ca6`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/evidenceaudit.log`。
+- specialist #0: exit 0, passed; command SHA256 `f819dfe31c77128c4d25d2b8c44e225c9f06d309878d64ac0e5fb8f31ed7d11b`，日志 `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted.log`。
+
+历史ci_primary_review_r6b第一次全套命令因自己输出区缺少fixtures父目录在收集前退出3；其后全套断言通过，但生成37个缓存/日志文件越过其exact O，安全守卫退出90、该组件仍为incomplete。原始失败、后续成功断言与未通过的安全门均保留，未计作本轮合格完整覆盖。当前合格主审使用全新独立镜像、按既有规范事先检查输出定义并核对不可变源。复制pyc的旧co_filename不被当作实际模块来源；实际loader/origin须匹配各自镜像。专项两次数据诊断（不存在的 base 对象、pt-BR 参数标签拆分）原失败与更正保留，不算产品测试失败。没有未运行的强制当前代码验证。
+
+来源分离：当前 e06f556 的 CI48756745502 attempt1 success，1051秒；六组各3141用例、两个原生Windows各3通过0跳过、18真实归档、Twine两归档、locked lint和聚合成功。实际测试 merge9853ad6ca8da114ac5ca9bdade717c4837420883 的双父和tree208c2c4等于目标树；10个原始job日志与9个工件保留。原始3027远端结果及既有覆盖行、上一检查点全部3141结果及覆盖行保留。原生完整旧来源31c6c24的3036通过/106既有跳过/60 subtests/2452.212秒仍只归属该来源，其原始3028结果及覆盖行保留，未冒称e06新原生执行。当前重新执行的主审全套按本段首部自身来源另记。
+
+性能只声称相同14用例的Git变量目录发现调用288→1、父进程子进程调用1368→1081；CI17.9/19.8/17.5分钟与本地样本按真实主机/源记录，未声称固定总提速比例。平台/Python、安全、打包、安装和原断言义务均保留。未执行新的在线marketplace发布或合并后发布实验；其控制为标明来源的真实Git/API检查/历史重放。
+
+环境与中断不计当前成功覆盖：round5缓存删除导致的丢失收据、首位round6主审物理输出边界违规及其101通过/179通过11失败、第二主审3036通过106跳过但安全守卫退出90均保留为不完整尝试；后者包SHA8adda2ff1a49dc4ee34a0d3ea5505762d99812f837489f5501683a9fadae83ba。调用者仅在锁及inode/内容/时间保护下备份并移除自己失败进程的已死starting lease，保留writer.lock，无选中源改变。精确0.177.1官方工具组件恢复、原不支持的--version退出2和成功--help均有独立收据；旧0.167组件未替换。直接工具恢复后当前审查者重读强制输入/标准；未收到的人工转运字节和旧组件结论不计覆盖。
+
+## Coverage Gaps
+- P-G001 — incremental baseline：Prior result/standards records were unavailable after external cache cleanup, so this invocation performs fresh complete review with no carried coverage.（blocking=false）
+- P-G002 — optional fresh local packaging tools：The copied environment lacks build, hatchling and twine. Fresh local package/archive checks were not attempted and dependencies were not installed. Required actual exact-head build/archive/Twine and installation evidence remains independently checked in raw CI/consumer receipts; this limits redundant local validation only.（blocking=false）
+- P-G003 — indirect producer inspection timing：The Release.render -I worker callsite was expanded only during post-run output attribution. This timing cannot be described as pre-inspection. Its 34 paths are within the pre-approved generated ignored M/src bytecode class and disposable O mirror boundary. Exact output/source identities, unchanged source/index/ref/dependency guards and interpreter/editable-source bindings leave no additional unverified output kind/path, original-checkout execution or input mutation. The applicable clause and evidence are explicit in verification-safety-assessment.json; this trace timing limitation does not leave a material safety/coverage boundary open.（blocking=false）
+- S-G001 — incremental baseline：Confirmed external cache cleanup removed previous result/standards state. This invocation performed a fresh COMPLETE review and carried no previous coverage.（blocking=false）
+- S-G002 — existing project dependency-audit target：The unchanged configured isolated-tool audit does not establish project-environment safety; the retained supplemental project-lock report contains advisories in ten unchanged versions. Independent base/current lock comparison confirms those versions are unchanged. This pre-existing disclosed limit is not attributed to the selected optimization.（blocking=false）
+无待用户场景决定，无阻塞缺口，无开放缺陷后续义务。历史缓存原始标准/收据的不可用事实仍保留；历史报告中的PASS/FAIL不被改写为当前证据。
+
+<review-code-result>
+{
+  "schema_version": "3",
+  "mode": "defect",
+  "verdict": "PASS",
+  "review_scope": {
+    "kind": "complete",
+    "since": null
+  },
+  "decided_by": "reviewer",
+  "target": {
+    "selector": "default",
+    "fingerprint": "sha256:124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6",
+    "complete_feature": true,
+    "empty": false,
+    "base_ref": "origin/main",
+    "merge_base_sha": "e74b0ae4871ff4403f02fc38805321933b960fd1",
+    "commit_sha": null,
+    "parent_sha": null,
+    "inventory_count": 65
+  },
+  "requirements_coverage": {
+    "status": "complete",
+    "feature": "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/.codexspec/specs/2026-1211-0244vb-cicd-efficiency"
+  },
+  "verification": {
+    "status": "complete",
+    "commands": [
+      "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B -m pytest -n 2 --basetemp /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/fixtures/full --junitxml /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/reports/full.xml --cov=codexspec --cov-report=json:/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/reports/coverage.json --cov-report=xml:/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/reports/coverage.xml --durations=30 -q",
+      "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B -m ruff check --no-cache internal/ci_policy.py src/codexspec/commit_runtime.py tests/automation_test_support.py tests/test_automation_test_support.py tests/test_ci_policy.py tests/test_distill_commits.py tests/test_distill_review_interfaces.py tests/test_installation_upgrade.py tests/test_precommit_pytest_isolation.py",
+      "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B -m ruff format --no-cache --check internal/ci_policy.py src/codexspec/commit_runtime.py tests/automation_test_support.py tests/test_automation_test_support.py tests/test_ci_policy.py tests/test_distill_commits.py tests/test_distill_review_interfaces.py tests/test_installation_upgrade.py tests/test_precommit_pytest_isolation.py",
+      "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B internal/command_template_fragments.py --check-distribution",
+      "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B -m internal.maintainer_doc_skills --check",
+      "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/historical_replay.py",
+      "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B -m mkdocs build --strict --site-dir /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/site",
+      "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/raw_audit.py",
+      "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/static_audit.py",
+      "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/evidence_contract_audit.py",
+      "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/coordinator-review-recovery/workspace/.venv/bin/python -m pytest -q -o addopts= -p no:cacheprovider --basetemp /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted-basetemp --junitxml /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted.xml tests/test_ci_policy.py tests/test_automation_test_support.py tests/test_distill_commits.py tests/test_precommit_pytest_isolation.py tests/test_installation_upgrade.py tests/test_distill_review_interfaces.py::test_server_deadline_during_response_closes_native_socket tests/test_hook_environment.py::test_automatic_merge_hook_environment_matches_native_git tests/test_merge_hooks.py::test_automatic_merge_completion_keeps_native_environment"
+    ]
+  },
+  "findings": [],
+  "finding_counts": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0,
+    "P3": 0
+  },
+  "review_coverage": {
+    "contracts": [
+      {
+        "id": "P-C01",
+        "statement": "Narrow reuse requires only a canonical marketplace ref/version update, identical relevant Git leaf inventory and trustworthy successful full released-source verification.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md NEED-003/005, CON-001, DEC-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-004/005",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C2/D1/D2"
+        ],
+        "producers": [
+          "Objects.commit/inventory/file",
+          "assess",
+          "strict_json"
+        ],
+        "propagation": [
+          "committed object IDs and leaf modes/OIDs",
+          "strict metadata comparison",
+          "full_proof and complete Actions pages"
+        ],
+        "consumers": [
+          "workflow assessment outputs",
+          "marketplace job selection"
+        ],
+        "entry_surfaces": [
+          "ci_policy assess CLI",
+          "push-main and PR workflow assessment"
+        ],
+        "scenarios": [
+          "closed pointer success",
+          "mixed/source/mode/version/policy/lock changes choose full",
+          "duplicate/nonfinite/precision-losing metadata",
+          "untrusted/incomplete/cancelled/failed/skipped proof and inaccessible/paginated API"
+        ],
+        "evidence": [
+          "internal/ci_policy.py Objects, strict_json, assess, full_proof and pages traced",
+          "tests/test_ci_policy.py 93 policy cases exercised in full suite",
+          "historical-replay.json",
+          "raw-audit.json actual six matrix mandatory-step evidence"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C02",
+        "statement": "Reference validation independently validates the tag-owned version, plugin/resource graph and compilable Python without executing it; narrow aggregation binds the actually validated commit to the proved commit.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-004/005/010",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C2, Evidence Contracts"
+        ],
+        "producers": [
+          "reference",
+          "validate_startup_hook",
+          "validate_cli_version",
+          "assess and reference tag_commit outputs"
+        ],
+        "propagation": [
+          "tag ancestor and regular resources",
+          "canonical source/version and command list",
+          "compile dont_inherit=True",
+          "cross-job commit outputs"
+        ],
+        "consumers": [
+          "reference job",
+          "verify_gate marketplace branch"
+        ],
+        "entry_surfaces": [
+          "ci_policy reference CLI",
+          "tag source and helper compiler",
+          "gate CLI"
+        ],
+        "scenarios": [
+          "valid released reference despite unreleased current changes",
+          "malformed hook/CLI/helper and missing resources block full fallback",
+          "no-execution sentinel",
+          "tag moved during assessment or between jobs",
+          "missing/noncanonical/mismatched proof outputs"
+        ],
+        "evidence": [
+          "tag object bytes are read/compiled only, never imported or executed",
+          "tests/test_ci_policy.py tag format, source binding, hook and version controls in full suite",
+          "historical-replay.json current v0.7.32 validation and positive replay",
+          "workflow assess/reference/gate source handoff inspected"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C03",
+        "statement": "Full mode and its aggregate retain locked serial lint, all six complete matrix suites, three non-skipped native Windows cases on each Windows version and real package/archive/Twine checks; unexpected skips or failures cannot succeed.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md CON-001",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-002/004/007/008",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/tasks.md T06-S1..S5"
+        ],
+        "producers": [
+          "ci.yml job conditions/matrix",
+          "required_steps",
+          "verify_gate"
+        ],
+        "propagation": [
+          "assessment outputs",
+          "needs results",
+          "unique case/coverage artifacts"
+        ],
+        "consumers": [
+          "Verification complete gate",
+          "release observation"
+        ],
+        "entry_surfaces": [
+          "full and marketplace workflow branches",
+          "PR concurrency and distinct main commits"
+        ],
+        "scenarios": [
+          "full profile expected reference/marketplace skips",
+          "marketplace profile expected full-job skips",
+          "unknown/failed assessment",
+          "failed/cancelled/skipped required jobs",
+          "obsolete PR cancellation only",
+          "archive opt-in execution"
+        ],
+        "evidence": [
+          ".github/workflows/ci.yml all job conditions, shell status handling, artifacts and concurrency traced",
+          "raw-audit.json exact-head e06f556 run48756745502: six 3141-case suites and two 3-pass native reports",
+          "historical-replay.json mandatory actual steps checked",
+          "fresh full receipt and independently checked actual exact-head build/archive/Twine logs"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C04",
+        "statement": "Git fixture discovery caches only stable native binary/selector-bound variable names; every operation rebuilds and sanitizes the caller environment without changing caller index/configuration.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-006",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C4",
+          "profile foreign-Git and launcher-isolation records"
+        ],
+        "producers": [
+          "_git_catalogue_key",
+          "_git_local_environment_variables"
+        ],
+        "propagation": [
+          "bounded 16-entry cache",
+          "PATH/GIT_EXEC_PATH/DEVELOPER_DIR and native stat identity",
+          "fresh os.environ copy"
+        ],
+        "consumers": [
+          "sanitized_git_env",
+          "git/make_repo/make_bare_remote"
+        ],
+        "entry_surfaces": [
+          "native Git repeated fixture creation",
+          "script/unknown/failed discovery"
+        ],
+        "scenarios": [
+          "one discovery with fresh values",
+          "hostile caller index/config preserved",
+          "selector/binary/stat invalidation",
+          "uncached failures and scripts with fallback set"
+        ],
+        "evidence": [
+          "tests/automation_test_support.py complete catalogue/environment flow traced",
+          "eight test_automation_test_support cases passed in full suite",
+          "static-audit.json existing test assertions preserved",
+          "source cache saves 287 of 288 repeated catalogue calls; retained profile sample limits preserved"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C05",
+        "statement": "Distill publishes only its validated candidate index while retaining caller partial staging, foreign reservations, native hooks and idempotent interrupted-commit recovery; owned descriptors and reservations settle on failure.",
+        "sources": [
+          ".codexspec/specs/2026-1128-1127lt-distill-version-management/requirements.md CON-001..003",
+          ".codexspec/specs/2026-1010-21225w-unified-staged-commit-analysis/requirements.md CON-001/002",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C4 caller-index reservation correctness"
+        ],
+        "producers": [
+          "_distill_locked_index private complete marker",
+          "_distill_commit and guarded_commit"
+        ],
+        "propagation": [
+          "POSIX no-clobber link/inode pin or Windows exclusive rename",
+          "owned descriptor transfer",
+          "candidate fsync and atomic original-index replacement",
+          "transaction finalizing_index/submitted_message/committed fields"
+        ],
+        "consumers": [
+          "original caller index",
+          "commit response and replay",
+          "standalone helper installations"
+        ],
+        "entry_surfaces": [
+          "CLI and two standalone helper copies",
+          "ordinary and delegated distill commits"
+        ],
+        "scenarios": [
+          "zero/partial marker initialization failure",
+          "fdopen construction failure",
+          "foreign text/empty/valid-index writer before/after acquisition",
+          "recycled or vanished lock",
+          "close-before-publication interruption",
+          "later caller staging and hook-modified message replay"
+        ],
+        "evidence": [
+          "src/codexspec/commit_runtime.py _distill_safe, binding/check_state, locked_index, commit/replay traced with unchanged callers",
+          "77 real-Git distill commit cases including original assertions in full suite",
+          "static-audit.json runtime and both helpers sha256 fa0040... equal",
+          "fresh distribution checks and actual exact-head archive/consumer source-bound evidence and exact-head native platforms"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C06",
+        "statement": "Parallel scheduling and nested test/report/maintenance operations preserve case identities, assertions, real integration semantics and owned filesystem/Git outputs.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-006, NFR-001/002",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/design.md C4",
+          "tool-runtime-reliability requirements native Windows decision"
+        ],
+        "producers": [
+          "pytest-xdist workers",
+          "tests.run_pytest",
+          "nested hook probes",
+          "Git automatic maintenance",
+          "native deadline socket"
+        ],
+        "propagation": [
+          "independent worker/temp roots",
+          "private nested JUnit path",
+          "synchronous fixture maintenance and explicit GC task",
+          "EOF/late-write deadline boundary"
+        ],
+        "consumers": [
+          "caller JUnit/index bytes",
+          "full outcome/coverage evidence",
+          "installation immutability snapshots"
+        ],
+        "entry_surfaces": [
+          "full serial/parallel suites",
+          "precommit nested launcher",
+          "installation GC and HTTP response tests"
+        ],
+        "scenarios": [
+          "private report and caller bytes unchanged",
+          "no inherited fixed nested basetemp",
+          "real maintenance completed before complete snapshot",
+          "native socket expiration after headers",
+          "native Windows paths/junctions execute"
+        ],
+        "evidence": [
+          "tests/test_precommit_pytest_isolation.py, test_installation_upgrade.py and test_distill_review_interfaces.py changes traced",
+          "static-audit.json all original definitions/assertions preserved",
+          "evidence-contract-audit.json 3028 original outcomes and covered unchanged lines retained",
+          "fresh full receipt and per-command full filesystem deltas"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C07",
+        "statement": "Static release preparation and the ordinary guarded native commit have separate owners, avoiding duplicate full-suite preparation while preserving pre-push checks, publication order and continuous external-fault recovery.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-003/007/008/010",
+          ".codexspec/specs/2026-1130-1037dt-internal-release/requirements.md NEED-006/007",
+          "constitution Remote Push Gate"
+        ],
+        "producers": [
+          "internal/references/release.md preparation",
+          "ci.md recovery and check ownership"
+        ],
+        "propagation": [
+          "manual precommit stage excludes precommit-only pytest",
+          "native commit hook serial suite",
+          "exact-target successful evidence"
+        ],
+        "consumers": [
+          "release agent",
+          "unchanged publish.sh integrity/order safeguards"
+        ],
+        "entry_surfaces": [
+          "release version preparation",
+          "marketplace update",
+          "external runner/API failure recovery"
+        ],
+        "scenarios": [
+          "static preparation then full native hook once",
+          "changed/uncertain inputs rerun required checks",
+          "package before tag before marketplace",
+          "keep waiting/retrying confirmed external faults",
+          "diagnose real failures; preserve carried successes"
+        ],
+        "evidence": [
+          ".pre-commit-config.yaml stages and hook entry compared with release/ci guidance",
+          "manual stage retains static hooks; no skip or bypass added",
+          "evidence-contract-audit.json six run timings/execution de-duplication reproduced",
+          "raw current-head lint/build/gate successful; historical consumer and native receipts remain source-bound"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-C08",
+        "statement": "Evidence and selected artifacts preserve confirmed intent and distinguish actual execution, source identity, queue/retry, historical or replayed observations, interpreter roles and sampling limits.",
+        "sources": [
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/requirements.md NEED-001/002/004/006",
+          ".codexspec/specs/2026-1211-0244vb-cicd-efficiency/spec.md REQ-001/009 NFR-002",
+          "neutral-maintenance.json M-P001"
+        ],
+        "producers": [
+          "discovery/verification records",
+          "evidence JSON and raw source-bound Actions/JUnit/log receipts",
+          "profile sample metadata"
+        ],
+        "propagation": [
+          "source hashes and run/job/report identities",
+          "before/after case/line mapping",
+          "earlier b2f030 versus later fa0040 samples"
+        ],
+        "consumers": [
+          "maintainers assessing improvement and verification scope",
+          "requirements and task acceptance accounting"
+        ],
+        "entry_surfaces": [
+          "all current feature non-process artifacts",
+          "all 28 task scenarios",
+          "neutral maintenance assessment"
+        ],
+        "scenarios": [
+          "count carried successes once",
+          "separate queue from executed time",
+          "preserve original 3.9.6 metadata without unsupported role assignment",
+          "log-established pytest 3.11.13 labels",
+          "no complete-environment equivalence or causal fixed-ratio claim",
+          "historical pending/failure captures remain dated"
+        ],
+        "evidence": [
+          "raw-audit.json profile log and JUnit hashes/case outcomes",
+          "evidence-contract-audit.json original metadata values subset retained, six baseline counts/timings and unchanged covered lines independently checked",
+          "all retained selected evidence JSON parsed and current source relationships assessed",
+          "scenario-coverage.json accounts all 28 scenarios; process-record delivery remains coordinator-owned"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C001",
+        "statement": "Narrow marketplace verification is authorized only by a canonical pointer update, exact non-marketplace Git leaf identity and trusted successful full released-source verification; unknown proof selects full execution.",
+        "sources": [
+          "requirements.md NEED-005, CON-001, DEC-001; spec.md REQ-004/005; design.md C2/D1"
+        ],
+        "producers": [
+          "committed Git objects",
+          "strict marketplace JSON",
+          "GitHub Actions run/job pages"
+        ],
+        "propagation": [
+          "Objects.inventory → assess → full_proof → fixed Actions outputs"
+        ],
+        "consumers": [
+          "workflow job conditions",
+          "verification aggregate"
+        ],
+        "entry_surfaces": [
+          "internal/ci_policy.py assess",
+          "pull_request and main push workflow"
+        ],
+        "scenarios": [
+          "canonical closed update",
+          "mixed/dependency/mode/policy changes",
+          "malformed/duplicate/nonfinite/precision-sensitive JSON",
+          "wrong repository/SHA/event/workflow",
+          "failed/cancelled/skipped/incomplete source jobs",
+          "pagination and API failure"
+        ],
+        "evidence": [
+          "internal/ci_policy.py:48-121,219-440",
+          "tests/test_ci_policy.py:92-254,312-414",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted-receipt.json and current source-bound provider receipt"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C002",
+        "statement": "The independently validated referenced commit must equal the immutable commit certified by assessment before narrow aggregation can omit full jobs.",
+        "sources": [
+          "spec.md REQ-004/005 and NFR-002; design.md C2 source-identity handoff"
+        ],
+        "producers": [
+          "assessment reference snapshot",
+          "independent reference job"
+        ],
+        "propagation": [
+          "assess.tag_commit → job output",
+          "reference.tag_commit → job output",
+          "needs JSON"
+        ],
+        "consumers": [
+          "verify_gate"
+        ],
+        "entry_surfaces": [
+          "reference CLI",
+          "assessment CLI",
+          "Verification complete job"
+        ],
+        "scenarios": [
+          "identical 40/64-character object IDs",
+          "missing/malformed outputs",
+          "tag movement between jobs",
+          "unexpected skipped or failed expected jobs"
+        ],
+        "evidence": [
+          "internal/ci_policy.py:443-499",
+          ".github/workflows/ci.yml:65-100,278-293",
+          "tests/test_ci_policy.py:553-656",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted-receipt.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C003",
+        "statement": "Reference checks inspect tag-owned regular resources, version declarations, hook shape and compilability without executing or importing tag-owned code; a broken reference remains blocking in full fallback.",
+        "sources": [
+          "spec.md REQ-004 S04 and REQ-010; design.md C2 reference/format boundaries"
+        ],
+        "producers": [
+          "tag inventory and blobs"
+        ],
+        "propagation": [
+          "Objects.file → reference → validate_startup_hook/validate_cli_version/compile"
+        ],
+        "consumers": [
+          "independent reference job",
+          "narrow eligibility"
+        ],
+        "entry_surfaces": [
+          "validate_reference",
+          "reference CLI"
+        ],
+        "scenarios": [
+          "invalid or moved/unmerged tags",
+          "noncanonical versions",
+          "invalid handler/matcher/quoting",
+          "repeated AST binding forms",
+          "AST-accepted but uncompilable Python",
+          "no-execution sentinel"
+        ],
+        "evidence": [
+          "internal/ci_policy.py:124-291",
+          "tests/test_ci_policy.py:186-230,417-550,659-709",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted-receipt.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C004",
+        "statement": "Automatic distill may publish only its prepared profile delta while preserving caller staging, foreign reservations, native hooks and interrupted-commit recovery across writer close and index publication.",
+        "sources": [
+          "2026-1128-1127lt requirements CON-002/003",
+          "2026-1010-21225w requirements CON-001/002",
+          "2026-1130-1529r2 requirements NEED-004/CON-001/002",
+          "current spec REQ-006/010 and design C4 ownership correction"
+        ],
+        "producers": [
+          "validated distill transaction",
+          "privately initialized random reservation",
+          "candidate index"
+        ],
+        "propagation": [
+          "atomic exclusive acquisition",
+          "identity/marker proof",
+          "guarded commit",
+          "candidate fsync/0600",
+          "same-filesystem index replacement",
+          "ownership-bound cleanup"
+        ],
+        "consumers": [
+          "original caller index",
+          "Git commit/replay",
+          "standalone installed helpers"
+        ],
+        "entry_surfaces": [
+          "distill-commit",
+          "delegated knowledge finalization"
+        ],
+        "scenarios": [
+          "normal and partial unrelated staging",
+          "busy/replaced/recycled/removed reservation",
+          "zero/partial marker initialization failures",
+          "fdopen construction failure",
+          "foreign text/empty/index payloads",
+          "close-before-publication",
+          "later caller staging and idempotent replay"
+        ],
+        "evidence": [
+          "src/codexspec/commit_runtime.py:474-760,763-906",
+          "tests/test_distill_commits.py preserved original assertions and added controls",
+          "all three runtime/helper bytes and installation hashes bind to fa0040cbd29913c1676a9c3d58240cbede50921938683fbcfc784f2e28157297",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted-receipt.json; actual native six-platform current execution"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C005",
+        "statement": "Git catalogue caching stores only native-binary/selector-bound variable names; each fixture environment is fresh, caller-local Git state is removed, and parallel/nested test processes retain separate resources and reports.",
+        "sources": [
+          "spec.md REQ-002/006 and NFR-001/002; design.md C4"
+        ],
+        "producers": [
+          "resolved Git binary and stat selectors",
+          "current process environment",
+          "pytest worker/launcher arguments"
+        ],
+        "propagation": [
+          "bounded catalogue cache → sanitized_git_env → every fixture Git call",
+          "selected Python scripts directory → child PATH",
+          "outer argv-only basetemp/JUnit and nested private paths"
+        ],
+        "consumers": [
+          "real temporary Git repositories",
+          "caller-owned index/config",
+          "nested launcher probes",
+          "JUnit and coverage artifacts"
+        ],
+        "entry_surfaces": [
+          "tests.automation_test_support",
+          "tests.run_pytest",
+          "matrix -n 2",
+          "native serial hook"
+        ],
+        "scenarios": [
+          "repeat discovery with fresh values",
+          "hostile caller index/config",
+          "PATH/executable/stat/selector changes",
+          "unknown/script/failed discovery",
+          "nested fixed-report override",
+          "real forced Git maintenance and complete metadata snapshot"
+        ],
+        "evidence": [
+          "tests/automation_test_support.py",
+          "tests/test_automation_test_support.py",
+          "tests/test_precommit_pytest_isolation.py",
+          "tests/test_installation_upgrade.py:15-18,325-373",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted-receipt.json; local/remote original-case receipts"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C006",
+        "statement": "Workflow success and reported execution remain bound to the actual source, complete applicable jobs, native Windows execution, package/install boundaries and honest timing/sampling limits.",
+        "sources": [
+          "current requirements NEED-002/004/006, CON-001, DEC-002",
+          "spec REQ-002/007/008/009 and NFR-001/002",
+          "2026-1130-1037dt requirements NEED-006",
+          "2026-1130-1529r2 native Windows decision"
+        ],
+        "producers": [
+          "workflow conditions/concurrency",
+          "native job/JUnit/artifact data",
+          "source-bound local receipts"
+        ],
+        "propagation": [
+          "assessment → full/narrow jobs → aggregate",
+          "unique matrix artifacts",
+          "manual static preparation → ordinary native hook"
+        ],
+        "consumers": [
+          "maintainer verification decisions",
+          "evidence documentation",
+          "package and plugin consumers"
+        ],
+        "entry_surfaces": [
+          "CI workflow",
+          "release preparation instructions",
+          "evidence JSON/Markdown"
+        ],
+        "scenarios": [
+          "full matrix and serial zero-skip Windows sentinel",
+          "PR-only obsolete-run cancellation",
+          "distinct main commit retention",
+          "unknown assessment/failed/cancelled/skipped jobs",
+          "actual archive checks versus opt-in skips",
+          "docs/locked/floated distinctions",
+          "external failure recovery versus code diagnosis",
+          "measured versus replayed results"
+        ],
+        "evidence": [
+          ".github/workflows/ci.yml",
+          "internal/references/ci.md; internal/references/release.md",
+          "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/coordinator-review-recovery/records/sha256-124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6/specialist/provider-current-independent.json (run48756745502; e06f556 merge tree 208c2c47592e2bdec009713af523f1de66dab5c9)",
+          "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/coordinator-review-recovery/records/sha256-124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6/specialist/local-original-case-retention-independent.json",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted-receipt.json",
+          "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/atomic-reservation-consumer.log",
+          "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/atomic-reservation-archives.log",
+          "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/atomic-reservation-twine.log",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/case-identity-reconciliation.json",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/original-outcome-comparison.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C007",
+        "statement": "Profile evidence distinguishes known pytest interpreters from metadata whose role is unestablished, preserves original values and sample identities, and states noncontemporaneous sampling limits.",
+        "sources": [
+          "separately validated neutral maintenance obligation M-P001 from origin sha256:341c0b841438fb6d70e6e6f00ab853c5d244b2aad6d4d11fa6afda9fb7eaf14d",
+          "common.md Maintenance Assessment; current confirmed evidence accuracy obligations"
+        ],
+        "producers": [
+          "retained original final-isolated JSON",
+          "earlier and later pytest logs/JUnit",
+          "current git-profile.json"
+        ],
+        "propagation": [
+          "sample_context/python_field_role/pytest log fields",
+          "verification-evidence.md profile discussion"
+        ],
+        "consumers": [
+          "maintainers interpreting performance evidence"
+        ],
+        "entry_surfaces": [
+          "evidence/git-profile.json",
+          "verification-evidence.md:221-233"
+        ],
+        "scenarios": [
+          "earlier b2f030 source and original python=3.9.6 metadata",
+          "earlier producing log Python3.11.13",
+          "later fa0040 source/Python3.11.13 sample",
+          "preserved 14-case values/hashes and timing limits"
+        ],
+        "evidence": [
+          "all original earlier JSON fields compare equal to D/final-isolated-git-hooks.json",
+          "earlier log SHA256 7dc91bf1f38241762af9703c0a7adb6fd30f761c29cef8cd58b05bdfdb8ab9ee",
+          "later log SHA256 bbd8a68756cc80e876f8b0bf776f80ba0f2272da9ca30e95d8acde679434e58b",
+          "both original JUnit hashes and 14 executed successes independently checked",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/maintenance-assessment.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-C008",
+        "statement": "Fresh complete review identity retains all 65 inventory descriptors while withholding only the two exact current process records; all 63 retained entries bind current bytes, modes and Git state without carried coverage.",
+        "sources": [
+          "current review-code change-review.md Process Record Boundary and Incremental Review",
+          "fresh-review protocol; invocation.json"
+        ],
+        "producers": [
+          "designated manifest/raw evidence"
+        ],
+        "propagation": [
+          "domain-separated canonical fingerprint",
+          "per-entry digest",
+          "mirror worktree/index bindings"
+        ],
+        "consumers": [
+          "current specialist assessment",
+          "root final coordinator"
+        ],
+        "entry_surfaces": [
+          "COMPLETE invocation round6",
+          "exact designated M/R/O"
+        ],
+        "scenarios": [
+          "missing historical cache/standards fallback",
+          "65 full versus 63 retained entries",
+          "null digest/no partition on exact withheld records",
+          "all retained entry modes/bytes/index and blob identities"
+        ],
+        "evidence": [
+          "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/coordinator-review-recovery/records/sha256-124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6/specialist/independent-binding.json",
+          "/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/coordinator-review-recovery/records/sha256-124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6/specialist/git-object-binding-independent.json",
+          "manifest projection independently equals raw.manifest; 63 selected diff headers and no withheld paths",
+          "no peer/old review packet was inspected"
+        ],
+        "status": "complete"
+      }
+    ],
+    "partitions": [
+      {
+        "id": "P-PT01",
+        "scope": "Conservative committed-object scope selection and trusted full-source proof",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C01"
+        ],
+        "evidence": [
+          "internal/ci_policy.py Objects/strict_json/assess/full_proof/pages",
+          "full and historical receipts",
+          "raw-audit.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-PT02",
+        "scope": "Tag-owned reference, version/hook/resource/compiler contracts and cross-job identity",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C02"
+        ],
+        "evidence": [
+          "reference/validate_startup_hook/validate_cli_version/verify_gate",
+          "policy tests and historical-replay.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-PT03",
+        "scope": "Workflow full/narrow aggregation, platform/dependency and artifact obligations",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C03"
+        ],
+        "evidence": [
+          "ci.yml, pyproject.toml, uv.lock, precommit hook stage",
+          "raw exact-head six matrix/native reports and actual exact-head build/archive logs"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-PT04",
+        "scope": "Native fixture catalogue cache and fresh caller environment isolation",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C04"
+        ],
+        "evidence": [
+          "automation_test_support.py and eight cache controls",
+          "full receipt and static-audit.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-PT05",
+        "scope": "Distill native index reservation, descriptor ownership, publication/recovery and installed copies",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C05"
+        ],
+        "evidence": [
+          "complete runtime/caller trace, 77-case module, helper/copy hashes",
+          "full/distribution receipts, actual exact-head archive/platform reports and source-bound consumer evidence"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-PT06",
+        "scope": "Nested JUnit/temp ownership, real deadline sockets and synchronous complete Git snapshots",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C06"
+        ],
+        "evidence": [
+          "three amended integration modules and unchanged launcher/deadline dependencies",
+          "full receipt, source assertion comparison and raw native matrix evidence"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-PT07",
+        "scope": "Release preparation, recovery and maintainer/user distribution boundary guidance",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C07"
+        ],
+        "evidence": [
+          "release.md/ci.md/CLAUDE and precommit stage trace",
+          "fresh maintainer/distribution/docs receipts and raw executed release evidence"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "P-PT08",
+        "scope": "Requirements/artifact intent, source-bound audit/measurement evidence and profile maintenance",
+        "owner": "primary",
+        "contract_ids": [
+          "P-C08"
+        ],
+        "evidence": [
+          "all retained current requirements/spec/design/plan/tasks/review-stage/discovery/verification artifacts",
+          "raw-audit.json, evidence-contract-audit.json, static-audit.json and scenario-coverage.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P001",
+        "scope": "Released-source provenance, independent reference validation, parsing/format and aggregate authorization",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C001",
+          "S-C002",
+          "S-C003"
+        ],
+        "evidence": [
+          "current policy/workflow call-chain inspection; /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted-receipt.json",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/standards.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P002",
+        "scope": "Caller index ownership, process/Git environment, filesystem reservation lifecycle and native replay",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C004",
+          "S-C005"
+        ],
+        "evidence": [
+          "runtime/copy/metadata tracing; /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted-receipt.json; actual native matrix",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/standards.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P003",
+        "scope": "Parallel/nested report and temporary-resource isolation, failure propagation and preservation of applicable native/build obligations",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C005",
+          "S-C006"
+        ],
+        "evidence": [
+          "workflow, launcher, test and release-reference tracing; raw provider/JUnit/local retention receipts; /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/targeted-receipt.json",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/standards.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P004",
+        "scope": "Non-authoritative selected documentation/evidence claims and separate profile-interpreter maintenance assessment",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C006",
+          "S-C007"
+        ],
+        "evidence": [
+          "current artifacts and source-bound raw data; independent original JSON/log/JUnit comparison",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/standards.json"
+        ],
+        "status": "complete"
+      },
+      {
+        "id": "S-P005",
+        "scope": "Frozen inventory projection, standards identity and complete fresh specialist evidence accounting",
+        "owner": "specialist:authorization/trust",
+        "contract_ids": [
+          "S-C008"
+        ],
+        "evidence": [
+          "independent fingerprint, all 63 entry digests/bytes/modes/index descriptors,145 Git blob IDs; exact 2 descriptor exclusions",
+          "/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist/standards.json"
+        ],
+        "status": "complete"
+      }
+    ],
+    "variant_searches": []
+  },
+  "follow_up": {
+    "received": [],
+    "required": []
+  },
+  "coverage_gaps": [
+    {
+      "id": "P-G001",
+      "scope": "incremental baseline",
+      "impact": "Prior result/standards records were unavailable after external cache cleanup, so this invocation performs fresh complete review with no carried coverage.",
+      "blocking": false
+    },
+    {
+      "id": "P-G002",
+      "scope": "optional fresh local packaging tools",
+      "impact": "The copied environment lacks build, hatchling and twine. Fresh local package/archive checks were not attempted and dependencies were not installed. Required actual exact-head build/archive/Twine and installation evidence remains independently checked in raw CI/consumer receipts; this limits redundant local validation only.",
+      "blocking": false
+    },
+    {
+      "id": "P-G003",
+      "scope": "indirect producer inspection timing",
+      "impact": "The Release.render -I worker callsite was expanded only during post-run output attribution. This timing cannot be described as pre-inspection. Its 34 paths are within the pre-approved generated ignored M/src bytecode class and disposable O mirror boundary. Exact output/source identities, unchanged source/index/ref/dependency guards and interpreter/editable-source bindings leave no additional unverified output kind/path, original-checkout execution or input mutation. The applicable clause and evidence are explicit in verification-safety-assessment.json; this trace timing limitation does not leave a material safety/coverage boundary open.",
+      "blocking": false
+    },
+    {
+      "id": "S-G001",
+      "scope": "incremental baseline",
+      "impact": "Confirmed external cache cleanup removed previous result/standards state. This invocation performed a fresh COMPLETE review and carried no previous coverage.",
+      "blocking": false
+    },
+    {
+      "id": "S-G002",
+      "scope": "existing project dependency-audit target",
+      "impact": "The unchanged configured isolated-tool audit does not establish project-environment safety; the retained supplemental project-lock report contains advisories in ten unchanged versions. Independent base/current lock comparison confirms those versions are unchanged. This pre-existing disclosed limit is not attributed to the selected optimization.",
+      "blocking": false
+    }
+  ],
+  "coverage_gap_count": 5,
+  "scenario_decisions": [],
+  "review_context": "isolated",
+  "reviewers": {
+    "primary": "complete",
+    "specialists": [
+      {
+        "profile": "authorization/trust",
+        "state": "complete"
+      }
+    ]
+  }
+}
+</review-code-result>
+
+<review-code-maintenance>
+{
+  "schema_version": "1",
+  "target_fingerprint": "sha256:124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6",
+  "suggestions": []
+}
+</review-code-maintenance>
+``````
+
+#### Completed primary report
+
+Report SHA-256 `9c81b793fb1c6935b67b3b04d03bfccf07c9b3703d7b5746938a820c1c288496`. Result SHA-256 `c9758c31e6d23de84b1626e570ce7d16cf62d5cbfe939ceaaaa0a0994e5092e0`.
+
+Standards SHA-256 `ea05b9b70e6ffe760da68a1fb655f3c27a0e84c2b7c9b47b63c54f0d3c43e8b2`. Maintenance SHA-256 `919541f86d3dd3e12153f035f583df6d68dcb740ea3ad60caa2b7934fc69b29a`.
+
+``````markdown
+## Verdict
+
+**PASS** — The isolated primary's fresh complete review admits no defect after all five passes and its independently selected checks. All ten checks exited successfully with unchanged source guards. Three nonblocking limitations are explicit below; coordinator-owned specialist reconciliation and the final envelope remain separate.
+
+## Scope
+
+- Selector default; complete feature; original selected source /Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency. Independent exact-state mirror: /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace.
+- HEAD e06f556ddc527f354f71b3d1931b90543b278d8e; base origin/main and merge-base e74b0ae4871ff4403f02fc38805321933b960fd1. Commit-only/parent facts are null. All 65 entries have committed evidence; only the two excluded process records also have unstaged evidence.
+- Fingerprint sha256:124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6, independently reproduced with codexspec-process-records-v1 canonical raw projection. All 63 retained final byte sequences/modes, per-entry digests and safe mirror paths bind independently. No carried coverage; decision mode reviewer; no focus modifier.
+- 65 descriptors: 60 reviewed, three verified by tool/generator and two excluded with explicit justification. Exact exclusions: .codexspec/specs/2026-1211-0244vb-cicd-efficiency/implementation.md and .codexspec/specs/2026-1211-0244vb-cicd-efficiency/review-code.md. Their digests are null and partitions empty. Their contents, diffs and blobs were not read. Process-record delivery is caller-owned.
+- Eight complete contracts and eight complete primary semantic partitions cover every retained entry. Full inventory, source references, command/import/output receipts and review resources are under /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final. The primary is isolated; this packet does not read or infer specialist findings.
+- All five primary passes completed. All 28 explicit task scenarios are independently accounted in scenario-coverage.json.
+
+Activated semantic risk profiles and actual triggers:
+
+- authorization/trust: Only same-repository push-main exact-tag successful full proof may authorize omission; independently validated commit must match the proved commit.
+- command/process execution: Committed Git reads use argv and sanitized environment; tag helper/CLI are compiled only and startup Git alias is parsed without execution.
+- filesystem/path handling: Native index locks/candidates, redirected paths, hard links/modes and installed resource graphs cross ownership boundaries.
+- parsing/configuration: Strict JSON numeric/type equality, Python binding/compiler semantics, nested hooks, YAML workflow and gate result shapes control success.
+- persistence/state: Candidate index publication and saved distill transaction distinguish created commit from settled index and later caller staging.
+- network/provider behavior: Actions run/job pagination, provenance and unavailable/incomplete/failed/cancelled evidence govern fallback and external recovery.
+- concurrency/lifecycle: POSIX/Windows lock acquisition, tag movement across jobs, xdist workers, nested JUnit and detached Git maintenance can overlap.
+- public API/CLI compatibility: New maintainer CLI fixed outputs must preserve native standalone helper, public package/init and existing supported platform behavior.
+- secrets/injection: GH_TOKEN remains an Authorization header; externally derived repository/ref/hook data must not become evaluated shell or Actions-output data.
+- build/dependency behavior: pytest-xdist/execnet are dev-only additions; actual archive bytes, dependency lock intent and maintainer/runtime packaging boundary remain enforced.
+
+All seven dimensions:
+
+- LOG: applicable; Scope selection, exact JSON comparison, proof propagation, cache invalidation and fail-closed gate data flow. Relevant detailed sections are recorded with exact resource hashes in standards.json; completed.
+- BUS: applicable; Confirmed coverage/reuse/success contracts and caller-owned Git state remain binding at actual consumers. Relevant detailed sections are recorded with exact resource hashes in standards.json; completed.
+- SEC: applicable; Untrusted released-source content, trusted-provider proof, token/process/path and reservation ownership boundaries. Relevant detailed sections are recorded with exact resource hashes in standards.json; completed.
+- CON: applicable; Exclusive native reservations, interrupted publication, tag race, xdist, nested reporters and detached GC lifecycles. Relevant detailed sections are recorded with exact resource hashes in standards.json; completed.
+- ROB: applicable; Malformed/absent API and configuration, number precision, descriptor transfer, fsync/cleanup and recovery. Relevant detailed sections are recorded with exact resource hashes in standards.json; completed.
+- PER: applicable; Measured repeated catalogue subprocesses and matrix scheduling are the selected optimization, with queue/load limits separated. Relevant detailed sections are recorded with exact resource hashes in standards.json; completed.
+- MAI: applicable; Selected evidence comprehension and source/interpreter attribution are current maintenance obligations; no new speculative refactor is substantiated. Relevant detailed sections are recorded with exact resource hashes in standards.json; completed.
+- Python PY-VALUES/PY-ERRORS and shell SH-EXEC detail applies. No other indexed language/framework semantics is implicated. Actual PowerShell/JUnit behavior is checked through source and native Windows receipts.
+
+## Findings
+
+None.
+
+### Maintenance Suggestions
+
+None. Neutral M-P001 was independently verified against original metadata, both producing pytest logs and exact JUnit identities: earlier b2f030 and later fa0040 samples remain separate, original python=3.9.6 is retained without an unsupported profiler/collector/pytest role, log-established pytest=3.11.13 is labeled, and environment/causal timing limits remain explicit. No binary profile was deserialized. See neutral-maintenance-disposition.json.
+
+## Requirements Coverage
+
+Complete: NEED-001..006, CON-001, DEC-001/002, OUT-001, REQ-001..010 and NFR-001/002 were assessed across all selected non-process artifacts and implementation paths. Release ordering/recovery, exact-index analysis, bounded nonblocking distill recovery and mandatory native Windows execution retain their distinct historical authority. T01/T07 and the code-review portion of T09 are accounted separately from the 28 numbered scenarios. The code verdict does not claim completion of excluded archive delivery or authorize merge/publication.
+
+## Verification Summary
+
+- Top-level project commands and primary imports resolve M, with M/.venv/bin first, M/src:M PYTHONPATH and bytecode suppression. Existing integration tests execute M-derived standalone helpers and probes under O. No original-checkout code is executed. Immutable per-command tracked-content/status/index/refs snapshots, actual import guards and full filesystem deltas are retained. No tracked source, index or refs changed; no unexplained output mutation was excluded. Generated ignored bytecode/daily logs are explicitly attributed in generated-output-attribution.json. The direct isolated-probe class and daily log writer were pre-inspected; the indirect Release.render -I worker callsite was expanded during the output-attribution pass. This late trace is not relabeled as pre-inspection. Its 34 source bytecode paths remain exactly within the already anticipated output class and disposable mirror boundary; no material output/input/execution boundary remains unverified. See verification-safety-assessment.json and P-G003. Fixtures/nested/tmp are sibling directories outside every Git tree.
+- Fresh full two-worker suite: 3142 JUnit cases, {'passed': 3036, 'skipped': 106}. The exact report and coverage hashes are in local-full-summary.json. Fresh checks:
+- /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B -m pytest -n 2 --basetemp /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/fixtures/full --junitxml /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/reports/full.xml --cov=codexspec --cov-report=json:/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/reports/coverage.json --cov-report=xml:/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/reports/coverage.xml --durations=30 -q — exit 0, source unchanged; full.log
+- /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B -m ruff check --no-cache internal/ci_policy.py src/codexspec/commit_runtime.py tests/automation_test_support.py tests/test_automation_test_support.py tests/test_ci_policy.py tests/test_distill_commits.py tests/test_distill_review_interfaces.py tests/test_installation_upgrade.py tests/test_precommit_pytest_isolation.py — exit 0, source unchanged; ruff.log
+- /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B -m ruff format --no-cache --check internal/ci_policy.py src/codexspec/commit_runtime.py tests/automation_test_support.py tests/test_automation_test_support.py tests/test_ci_policy.py tests/test_distill_commits.py tests/test_distill_review_interfaces.py tests/test_installation_upgrade.py tests/test_precommit_pytest_isolation.py — exit 0, source unchanged; format.log
+- /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B internal/command_template_fragments.py --check-distribution — exit 0, source unchanged; distribution.log
+- /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B -m internal.maintainer_doc_skills --check — exit 0, source unchanged; maintainer.log
+- /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/historical_replay.py — exit 0, source unchanged; historical.log
+- /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B -m mkdocs build --strict --site-dir /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/site — exit 0, source unchanged; docs.log
+- /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/raw_audit.py — exit 0, source unchanged; rawaudit.log
+- /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/static_audit.py — exit 0, source unchanged; staticaudit.log
+- /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/workspace/.venv/bin/python -B /Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary-final/evidence_contract_audit.py — exit 0, source unchanged; evidenceaudit.log
+- Independently read raw current provider run48756745502: exact e06f556 merge tree, all six 3141-case suites, each Windows native report exactly three passes and zero skips, required successful actual steps, locked lint, real archive/build/Twine and aggregate. This is existing source-bound native execution, not a local Windows claim.
+- Independent raw audits reproduce all six baseline elapsed/execution counts after carried-result de-duplication, retain all 3028 original local case outcomes and covered unchanged product lines, preserve original profile values/log/JUnit identities and distinguish old failed/pending captures from later success.
+- The test child returned actual exit 0. My initial collector blocked opening three generated FIFOs after the case summary; a native sample and no-child probes establish that this was capture rather than pytest shutdown. Root-authorized zero-byte nonblocking writer open/close recovered only the collector, with exact before/after FIFO metadata unchanged. The original driver/receipt remain intact; subsequent checks use a separate type-aware collector. See capture-recovery.json, capture-special-files.json and collector-source-attribution.json. The queued batch and its recorder were not changed when a later collector-scope clarification arrived. Wrapper elapsed times include post-run capture; they are not execution timings or benchmarks. The full pytest summary separately reports 3399.83 seconds in timing-attribution.json.
+- No formatter write, install, source/Git repair, publication, tag-owned execution or binary-profile deserialization ran. Actual exact-head CI executes all 18 archive cases; source-bound consumer receipts separately cover unchanged public package inputs. Fresh local package/archive checks were not attempted: build, hatchling and twine are absent from the copied environment, and installation is prohibited. This optional local-validation limitation does not replace or waive the independently inspected actual current-head archive/build/Twine and source-bound consumer checks. Mutating precommit/guarded commit entry points are represented by read-only equivalents plus retained actual native/remote receipts. The live new marketplace publication is outside scope; fresh historical object/API replay is explicitly labeled.
+
+## Coverage Gaps
+
+- P-G001 (non-blocking), incremental baseline: external cleanup removed reusable result/standards evidence. Complete fresh review replaced incremental reuse; no earlier coverage is carried.
+- P-G002 (non-blocking), optional fresh local packaging tools: build, hatchling and twine are unavailable; review installation is prohibited. Required source-bound exact-head archive/build/Twine and consumer evidence remains available and independently assessed.
+- P-G003 (non-blocking), indirect producer inspection timing: the Release.render worker callsite was expanded after the full run. The exact protocol clause, unchanged guards and already approved output class/boundary are assessed in verification-safety-assessment.json. The timing fact remains explicit; there is no still-unverified material safety/coverage boundary, and no unanticipated output class or path.
+- No blocking primary coverage gaps, open follow-up or pending scenario decisions.
+``````
+
+#### Completed specialist report
+
+Report SHA-256 `f36c29f040be4d221ab3a8188be56730b84411e0de2a5997d43e786391cfb857`. Result SHA-256 `99a46e5979aa39f3198c03c48fce106761b93a79928c5aae551e0ecedcc3ca9e`.
+
+Standards SHA-256 `431a3492aa5a4c5a7408bb106236bbe656c61413b714420571cbc84e75bf13ea`. Maintenance SHA-256 `919541f86d3dd3e12153f035f583df6d68dcb740ea3ad60caa2b7934fc69b29a`.
+
+``````markdown
+## Verdict
+
+The isolated specialist assessment is complete. No P0–P3 defect was admitted in the assigned trust, process/environment/index, parser/format, filesystem/concurrency and false-success boundaries. The coordinator owns the combined verdict and delivery.
+
+## Scope
+
+The review is fresh COMPLETE, with no carried coverage, for fingerprint `sha256:124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6`. Source HEAD is e06f556ddc527f354f71b3d1931b90543b278d8e; base/merge-base is e74b0ae4871ff4403f02fc38805321933b960fd1 (origin/main). All 65 manifest descriptors are accounted for: 60 reviewed, three derived copies/metadata verified by tools, and the two exact current feature process records excluded with null digests and no code partition. All 63 retained entry digests, mirror bytes/modes/index descriptors and 145 Git blob IDs were reproduced independently.
+
+M is `/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/coordinator-review-recovery/workspace`. Final output and actual execution storage is `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/specialist`, physically outside every Git worktree. Earlier data-only preparation receipts retain their original paths under `/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/coordinator-review-recovery/records/sha256-124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6/specialist`; they are not relabeled as new executions. Recognized project instructions, the actual initialized standards root and relevant confirmed release/runtime/distill/staged-analysis/descriptor-ownership history were loaded. Only recognized instructions and confirmed requirements supplied authority; ordinary selected evidence remained non-authoritative.
+
+All five passes reached completion across eight contracts and five semantic partitions. All ten related risk profiles activate from the actual reuse, subprocess, index/publication, parsing, provider, lifecycle, CLI and dependency boundaries. All seven dimensions (LOG, BUS, SEC, CON, ROB, PER, MAI), Python PY-VALUES/PY-ERRORS and shell SH-EXEC were applied; exact resource hashes, scope, rationale and completion are in standards.json. No other indexed language/framework semantics were implicated. No peer or historical review conclusions were consumed.
+
+## Findings
+
+None.
+
+### Maintenance Suggestions
+
+None. Neutral obligation M-P001 was assessed separately from defect follow-up. Original earlier profile fields, including python=3.9.6, remain unchanged. Its producing pytest log independently reports Python3.11.13; the metadata field's own role remains explicitly unestablished. The earlier b2f030 and later fa0040 samples retain separate source/log/JUnit identities, timings and sampling limits. No unsupported profiler/collector role or complete environment equivalence is asserted. See maintenance-assessment.json; the schema1 companion has an empty suggestions array.
+
+## Requirements Coverage
+
+Partial specialist conformance assessment, with complete accounting of assigned risk obligations. Full feature requirements and numerical end-to-end audit accounting are primary-owned. The specialist traced REQ-002/004/005/006/007/008/009/010 and NFR-001/002 where they govern provenance, authorization, caller state, execution and evidence quality.
+
+All28 enumerated task scenarios have explicit assigned-boundary records in standards.json: T02/T03 S1–S5 each, T04/T05 S1–S4 each, T06 S1–S5 and T08 S1–S5. The source-to-job-to-aggregate paths preserve conservative full fallback, independent reference failure, immutable source handoff, real Git state and native Windows obligations. The two process-record delivery obligations remain outside the code verdict.
+
+## Verification Summary
+
+The inspected focused command runs pytest in M using M/.venv/bin/python with PYTHONPATH=M/src:M, bytecode disabled, M/.venv/bin first on PATH, nested PYTEST_ADDOPTS exactly `-p no:cacheprovider`, and fixed outer basetemp/JUnit only on argv. Temporary/cache/report/log paths are entirely in the final external output root; no ceiling override is needed.
+
+Actual execution: 250 passed, zero failures/errors/skips, pytest695.61 seconds (harness701.26 seconds). Modules: policy93, catalogue8, distill80, launcher5, upgrade49, native socket1, hook environment2 and merge environment12. The pre-run estimate247 was superseded by actual JUnit counts. Exact command, cwd, exit0, log, import identity and pre/post receipts are in targeted-receipt.json. Both source snapshots have SHA256 `0f3f55e1c5929d7462660e44f2e80c0f8730d2ba058baace343ea6c0bd477947`; Git status, tracked content and index bytes/metadata are unchanged. Imports resolve to M/src/codexspec.
+
+Existing execution was independently distinguished from fresh checks: raw provider run48756745502 is bound to e06f556 and tested merge tree208c2c47592e2bdec009713af523f1de66dab5c9, equal to M HEAD's tree. All six full reports contain3141 cases without failures/errors; both actual native Windows reports contain three successes and no skips. These are actual Windows executions, not local modeling. Every3028 original local case label occurs in retained parallel and native31c6c24 XML with the same2922 pass/106 skip outcomes. Initial serial/parallel executed-line sets match across38 product files. Current remote reconciliation explicitly preserves21 pytest9.2 display-label changes and the existing two-doc-test-to-one-module-skip distinction, with zero unresolved baseline cases; the four affected test sources remain byte-identical to baseline. New case counts are separate.
+
+Source-bound archive/consumer/Twine logs preserve the fa0040 runtime and package boundary; xdist remains development-only. Narrow selection is exercised by real-Git/API controls and labeled historical replay; no new live marketplace publication or post-merge execution is claimed.
+
+Two reviewer-only data diagnostics were corrected without project execution or source changes: the first blob-ID query failed on an absent base-state null, and the first display-label reconciliation split pt-BR incorrectly and failed its completeness assertion. Corrected receipts disclose those attempts; all145 blob IDs and all current case mappings then validate. Initial tool-host startup failed before dispatch; after restoration mandatory inputs/standards were loaded directly, without counting unreceived relay bytes as coverage. No product verification command failed.
+
+## Coverage Gaps
+
+There are no blocking gaps in the assigned specialist work. S-G001 records the unavailable incremental baseline and fresh complete fallback. S-G002 retains the disclosed pre-existing dependency-audit target limitation; all ten affected lock versions are independently unchanged. Neither is an admitted defect or an open repair obligation. The full feature verdict, process-record fidelity and final delivery remain coordinator-owned.
+``````
+
+<a id="round-6-first-primary"></a>
+
+#### Incomplete primary report from the first attempt
+
+[Event 48](implementation.md#event-48) records the cause and outcome. Packet SHA-256 `8adda2ff1a49dc4ee34a0d3ea5505762d99812f837489f5501683a9fadae83ba`. Report SHA-256 `0478be0f680fef09ab05656d09cff6da0c210d92e587a2c391d85d94094676e3`.
+
+``````markdown
+## Verdict
+**INCONCLUSIVE — primary component.** No selected-change P0–P3 defect is admitted, but a failed verification attempt wrote runtime metadata outside its allowed output boundary. The coordinator owns the combined verdict.
+
+## Scope
+- Fresh complete assessment of default merge-base-to-worktree scope: origin/main / e74b0ae4871ff4403f02fc38805321933b960fd1 to head e06f556ddc527f354f71b3d1931b90543b278d8e. Fingerprint: sha256:124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6.
+- All 65 descriptors are accounted for, with 63 retained entries freshly covered and zero carried entries. The exact current-feature implementation.md and review-code.md descriptors are excluded with null digests and no partitions; their contents, diffs and Git blobs were not read.
+- identity-reproduction.json independently reproduces every retained digest and binds mirror bytes, modes and single-link regular files. manifest-validation.json verifies the projection, counts and selected-diff inventory.
+- Fourteen contracts and ten semantic partitions cover all retained paths; semantic inspection was performed, but no partition is offered as completed reusable coverage because valid mandatory verification did not complete. All 28 enumerated task scenarios are individually accounted for in task-scenarios.json. Record delivery remains caller-owned.
+- Decision mode is reviewer; scenario_decisions is empty. This isolated primary received no peer conclusions. An initially unavailable tool host required neutral raw-source transport; all mandatory context and standards were then read directly after host restoration. No incomplete/manual relay is credited as loaded coverage.
+- All seven dimensions apply: logic and business state/proof propagation; security of source/index/process/package boundaries; concurrency of reservations, workers and independent ref jobs; robust parsing/resources/recovery; measured fixture/scheduling cost; and current maintenance/evidence comprehension. standards.json records exact hashes, sections, triggers, scope and completion for one runtime resource root, plus Python and Shell detail. All ten semantic profiles are activated through the actual trust/process/filesystem/parser/state/provider/concurrency/CLI/injection/build traces; no disjoint profile is silently omitted. Independent specialist completion is coordinator-owned.
+
+## Findings
+No admitted selected-change defect. This is not a claim that the verification pass succeeded.
+
+### Maintenance Suggestions
+None. The neutral M-P001 obligation is independently assessed in maintenance-assessment.json. Earlier b2f030 metadata retains python=3.9.6 without inventing its role; producing pytest logs establish Python 3.11.13. Later fa0040 is explicitly separate. Original fields, source/log/JUnit identities and sampling limits are retained, without claiming complete environment equivalence or a causal fixed speed ratio. No binary profile was opened or deserialized.
+
+## Requirements Coverage
+Complete assessment of NEED-001..006, CON-001, DEC-001..002, OUT-001, REQ-001..010 and both NFRs. Source, tests, workflow and retained raw receipts preserve the closed marketplace proof, broad fallback, six combinations, native Windows denial, opt-in archives, standalone-helper distribution, caller-owned staging, hook sequencing, recovery and honest timing distinctions. Complete requirements assessment does not resolve the verification gap below.
+
+## Verification Summary
+- verification-receipts.json consolidates exact command/cwd/exit/outcome/log/pre/post/import records; runtime-write-attribution.json preserves the neutral outer facts and their own-run correlation. Each project command imports codexspec from M/src, invokes M/.venv/bin/python, disables bytecode and redirects caches/reports/temp to O. All four actual M pre/post Git/content/index snapshots match. Nested PYTEST_ADDOPTS contains only -p no:cacheprovider; fixed basetemp/JUnit options occur only in outer argv.
+- Fresh policy/cache checks: 101 passed; exit 0. Fresh --check-distribution: exit 0, including maintainer derived-skill checks. Actual relocated M console --help: exit 0, with launcher/pth paths independently inspected.
+- Fresh runtime/index/upgrade/network/launcher checks: exit 1, 179 passed and 11 failed. All 77 distill, 49 upgrade and five launcher cases pass, including the ownership/descriptor/GC/report controls. Eleven hidden CLI review-interface cases fail after temporary directories inherit the original checkout's Git ancestry; the first reports invalid_profile/invalid_filename_slug and later cases see an active session. This failed attempt is preserved intact. No source repair, cleanup, restoration or successful rerun is claimed.
+- Read-only probes establish that O/temp discovers the original checkout; GIT_CEILING_DIRECTORIES=O changes this to not-a-repository. The O-only harness now records that ceiling. Neutral coordinator filesystem facts establish original-root writer.lock (empty) and active.json (99 bytes), pid60028 and started_at1796988839.623768. These match this primary's own failed outputs and lie within its 11:29:21–11:34:04 UTC command window. M ReviewLease.acquire writes its own PID/time after checkout_root selects the original root. Attribution is established without this primary inspecting original/other-actor runtime state. Original HEAD/index/tracked status remain unchanged according to neutral outer facts; the protected main has no distill-review runtime directory. No cleanup was performed.
+- Independently parsed raw provider run 48756745502 succeeds for exact head e06f556. Its synthetic merge 9853ad6ca8da114ac5ca9bdade717c4837420883 has the same 208c2c47592e2bdec009713af523f1de66dab5c9 tree as M HEAD. Every full matrix XML has 3141 unique cases and zero failures/errors; both native Windows XMLs have three passes and zero skips. All 3093 preceding source-bound CI outcomes are preserved on every lane. Raw jobs confirm lint, actual build/archive/Twine and aggregate success. These are existing source-bound executions, not newly run Windows checks.
+- The retained complete native 31c6c24 execution has 3142 cases and preserves all 3028 original local outcomes. Applicable code/tests/scripts/templates/dependency/policy inputs are unchanged from that source to e06f556. A corrected independent comparison finds no lost covered unchanged lines in local or any provider lane. The earlier comparator mistakenly shifted identical-source lines and failed to normalize Windows separators; both the original diagnostic and coverage-reproduction-corrected.json are preserved, and only the corrected results are credited.
+- Six raw historical run/job sets independently reproduce suite execution counts 7/7/7/7/8/7 and elapsed samples 33.27/27.93/50.98/31.78/53.83/64.13 minutes, excluding carried duplicate records. Queue/capacity attempts remain distinct from execution. Replay is not presented as a live marketplace publication, and local collection/mocks do not replace native Windows execution.
+- A read-only metadata helper initially failed on an unused tomllib import under system Python 3.9; the no-project-code retry omitted that import. Tool-host startup failures were resolved before direct review/verification. None is treated as a selected-source defect. Existing dependency-auditor target/advisory limitations and the overwritten historical original native XML remain disclosed; current complete receipts and original-case bridge are separately verified.
+
+## Coverage Gaps
+- [P-G001, nonblocking] incremental baseline: external cache cleanup removed prior state/standards, so no prior coverage is reused.
+- [P-G002, blocking] verification fixture containment and external runtime write attribution: preserve the attributed original-root runtime writes and complete required verification with correct fixture discovery, preserving all failed evidence and caller state. P-C014, all ten partition completion states and outgoing obligation P-U001 remain incomplete/open; the incident itself was inspected and attributed. The primary cannot claim a clean verification pass or silently replace this attempt with source-bound historical success.
+``````
+
+<a id="round-6-second-primary"></a>
+
+#### Incomplete primary report from the second attempt
+
+[Event 49](implementation.md#event-49) records the cause and outcome. Packet SHA-256 `5e9cb537f56fa971865681a817d7eb17133a9e8079d9a1dfac8225965967d0dc`. Report SHA-256 `324b614c0b54e0d1ee15b8838840631ab8fb93fe6e93a6240ae0570666a7ff5a`.
+
+``````markdown
+## Verdict
+**INCONCLUSIVE — primary component.** Pytest exits 0, but the required safety guard detects 37 generated files outside the approved output root. Mandatory verification remains incomplete. No attributable P0–P3 defect is admitted; the coordinator owns recovery, the combined verdict and separate process-record delivery checks.
+
+## Scope
+- Default complete-feature target: `origin/main` / merge base `e74b0ae4871ff4403f02fc38805321933b960fd1` through source HEAD `e06f556ddc527f354f71b3d1931b90543b278d8e`, branch `2026-1211-0244vb-cicd-efficiency`, with committed, staged, unstaged and untracked segment accounting preserved.
+- Full inventory: **65 descriptors; 63 fresh retained entries** (60 reviewed and three verified by source/tool equality), plus exactly two excluded human process records: `.codexspec/specs/2026-1211-0244vb-cicd-efficiency/implementation.md` and `.codexspec/specs/2026-1211-0244vb-cicd-efficiency/review-code.md`. Their contents/diffs/Git blobs were withheld; both descriptors retain null evidence digests and no partitions.
+- Fingerprint: `sha256:124325c22bd512bc9f5581d1eb16bd65be7f43e17f350b263443ff4f860ec2e6`. The domain-separated non-record projection, every retained entry digest, every base/head/index object and mode/absence, and current mirror bytes/modes were independently reproduced (`identity-proof.json`, `identity-modes-proof.json`). This is a fresh **complete** fallback after external cleanup made the requested incremental baseline unavailable. No prior coverage is carried.
+- Source/import root: `/Users/xiaoming/code/codexspec-codexspec-worktrees/2026-1211-0244vb-cicd-efficiency/dist/cicd-efficiency-evidence/coordinator-review-recovery/workspace`. Records/temp/cache/report root: `/Users/xiaoming/.local/share/codexspec-review-evidence/2026-1211-0244vb-round6-03z4tvwa/primary`. Independent Git metadata has no shared common directory or object alternates. O and its fixture/temp parents are physical nonrepositories with Git overrides and ceiling unset.
+- Fresh isolated primary context; no peer output was read. Decision mode: `reviewer`; scenario_decisions is empty. Eight producer-to-consumer contracts and eight semantic partitions account for all retained paths. All partitions are terminally incomplete because the primary verification safety gate is incomplete; contracts P-C006/P-C007 also remain incomplete. A required independent specialist is coordinated separately by root.
+- **Four source-review passes are complete:** Scope (65-entry accounting and exclusions), System Contract (eight source/consumer traces), Behavior (changed and unchanged call chains plus all 28 task scenarios), and Risk (seven dimensions and ten concrete profiles). **Verification is incomplete:** actual pytest passes, but generated writes violate the approved output boundary and the remaining planned checks are stopped.
+- Actual project runtime standards were loaded solely from M/.codexspec/review-code: index, common, change-review, seven dimension bodies and Python/Shell detail. All exact resource hashes, section IDs, applicability, scope, completion and evidence are in `standards.json`.
+
+| Dimension | Applicability, affected scope and completion evidence |
+| --- | --- |
+| LOG | Applicable; selection branches, immutable identity/output propagation, cache keys and index publication; source traces and positive/negative policy/commit controls complete. |
+| BUS | Applicable; confirmed no-loss verification, trusted released-source reuse, successful/failed/partial distinctions and caller ownership; all requirements/task scenarios assessed. |
+| SEC | Applicable; provider evidence authorizes skipped verification, tag-owned data crosses parsing/command/filesystem boundaries; source/denial/no-execution and foreign-state controls complete. |
+| CON | Applicable; separate job snapshots, PR cancellation, two workers, file reservation and detached maintenance; immutable handoff, atomic ownership and real native results checked. |
+| ROB | Applicable; malformed/unavailable API/Git data, pagination, descriptor and cleanup/recovery failures; fallback/denial and actual failure controls checked. |
+| PER | Applicable; repeated native discovery and parallel full suites; execution counts, contended/isolated samples and queue limitations independently reconciled. |
+| MAI | Applicable; current policy/guidance/evidence structure and neutral interpreter-role obligation; present benefit assessed without style/size rules or inferred runtime roles. |
+
+| Activated risk profile | Concrete trigger |
+| --- | --- |
+| authorization/trust | Trusted Actions/source evidence authorizes omitted verification |
+| command/process execution | Native Git, hook/startup quoting, pytest subprocess and guarded commit execution |
+| filesystem/path handling | Caller index/native lock, same-filesystem candidate, helper destinations and external verification outputs |
+| parsing/configuration | Strict JSON/Decimal, Python AST/compile, TOML, workflow outputs and typed aggregate |
+| persistence/state | Index publication, distill completion/recovery and source-bound evidence |
+| network/provider behavior | Authenticated same-repository Actions lookup, pagination and unavailable provider data |
+| concurrency/lifecycle | Independent job snapshots, PR cancellation, two workers, native file ownership and detached Git maintenance |
+| public API/CLI compatibility | Existing helper protocol/installed copies, launcher paths and release command sequence |
+| secrets/injection | GH_TOKEN scope, fixed Git argument lists and one quoted startup printf payload |
+| build/dependency behavior | Development-only xdist/execnet, lock identity and unchanged public packaging/install boundaries |
+
+## Findings
+No admitted defect. Mandatory verification is incomplete; this is not a clean code verdict.
+
+### Maintenance Suggestions
+None. The target-bound M-P001 obligation was independently assessed from current evidence and original raw JSON/log/JUnit data (`maintenance-assessment.json`). Every original earlier metadata value is preserved; its python=3.9.6 role remains explicitly unestablished, while the producing pytest log establishes Python 3.11.13 and its executable. Earlier b2f030 and later fa0040 samples/log identities remain distinct, with sampling/environment limits and no inferred collector/profiler role. No further substantiated current maintenance suggestion was found.
+
+## Requirements Coverage
+**Complete assessment** of confirmed NEED-001..006, CON-001, DEC-001..002, OUT-001, all ten specification requirements and both NFRs. `task-scenario-coverage.json` individually accounts for **28 scenarios** and the three nonscenario tasks. Requirements history preserves staged/index ownership, standalone distribution, descriptor lifetime, native Windows execution, publication ordering and project-first risk-based verification. The current record-boundary decision keeps human archive fidelity/completeness caller-owned; this component does not assert completed implementation delivery.
+
+## Verification Summary
+Exact command strings, cwd, actual exits, logs, hashed pre/post status/content/index snapshots, source_unchanged and Python/CodexSpec import identities are retained in `verification-receipts.json` and the result's verification.commands.
+
+| Receipt label | Exit | Actual outcome |
+| --- | --- | --- |
+| `full` | 3 | Pre-collection setup failure: missing O/fixtures parent; no selected source change; guard source_unchanged: true |
+| `provenance` | 0 | Passed; guard source_unchanged: true |
+| `full-corrected` | 0 | Pytest passed; safety gate incomplete because generated files appear outside O; guard source_unchanged: false |
+
+The corrected full two-worker run executes **3142 unique JUnit cases: 3036 passed, 106 existing skips, 0 failures and 0 errors**, with 1733.134 receipt seconds (execution plus post-check/import guards). Its configured outer basetemp/JUnit/coverage paths and private nested roots are in O; nested PYTEST_ADDOPTS contains only `-p no:cacheprovider`. The parent environment disables bytecode writes and uses an O bytecode cache prefix. Nevertheless, the full filesystem guard records **36 new .pyc files under M/src and M/tests plus M/scripts/python/logs/notify_2026-12-11.log**. This is an actual output-boundary violation; the exact producer mechanisms are not established by this component. Tracked bytes/modes, Git status, HEAD, refs and index remain unchanged. No files are cleaned, restored or silently rerun. The planned launcher, distribution, maintainer and Ruff checks are not executed after this stop. The initial exit-3 attempt is preserved: it stopped before collection because the private basetemp parent was absent. The parent was created only in O after explicit disclosure; a separately recorded provenance check proves M module origins/loaders, and the corrected run uses an O bytecode cache prefix. No source/Git state was restored or hidden.
+
+Independent raw evidence binds provider run **48756745502** to head e06f556 and synthetic checkout `9853ad6ca8da114ac5ca9bdade717c4837420883` with the same target tree. All six OS/Python suites contain **3,141 cases**, no failures/errors and unchanged prior outcomes; both native Windows reports contain **three passes and zero skips/errors/failures**. All eleven new reservation controls execute successfully on both Windows versions. Current build/distribution/archive/Twine steps and aggregate succeed in actual provider logs. The 3,028 original local identities/outcomes and all 3,093 earlier per-platform CI identities/outcomes remain; independently mapped unchanged covered lines are retained across all 38 product files and the edited runtime boundary (`raw-evidence-checks.json`, `coverage-evidence-checks.json`, `windows-serial-evidence-check.json`). Original assertion blocks remain intact.
+
+Native Windows execution, package builds/Twine, installation smoke and strict docs are not newly installed/re-executed on this macOS review host. Their actual source-bound raw receipts were inspected; current provider build/native execution is for the exact head, and retained consumer/docs inputs are independently unchanged (`unchanged-public-inputs.json`). No installation, publication, tag-owned execution or binary profile deserialization was performed. Historical replay is explicitly distinguished from a new live marketplace publication; an unmerged-feature post-merge run is not claimed. Local duration is an environment-specific verification observation, not a speed-ratio claim.
+
+## Coverage Gaps
+**[P-G001] Verification safety and remaining guarded checks — blocking.** `full-corrected-pre.json` and `full-corrected-post.json` differ by 37 generated files under M, outside exact O; `unexpected-mutation.json` lists their paths, SHA-256 values and modes. The pytest process returns 0 with 3,036 passes/106 skips, while the enclosing safety guard returns 90 and records source_unchanged=false. Passing assertions do not satisfy the read-only review safety gate. All evidence is retained, and remaining planned project checks are stopped. P-FU001 objectively requires re-establishing exact-target verification within the approved output boundary and completing the stopped checks with actual snapshots/import identity. No repair or cleanup has been applied.
+``````
