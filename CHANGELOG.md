@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.33] - 2026-12-12
+
+### Changed
+
+- `implement-tasks` lets you take quick notes during development. Before delivery,
+  it now reads, edits and rechecks both feature records against the evidence.
+  Unresolved record issues block completion without changing the code review verdict.
+- `review-code.md` keeps each formal report, interrupted rounds and unique findings
+  with their sources. Full validated JSON stays in the external review store.
+  When updating older records, the workflow checks inline copies for unique
+  evidence before removing redundant content.
+
+### Fixed
+
+- Automatic knowledge commits now prepare a complete Git index lock before
+  acquiring it and verify ownership before cleanup. This protects another
+  writer's lock if the filesystem reuses an identifier.
+
+### For contributors
+
+- Release preparation runs static checks separately and leaves the full local
+  test suite to the commit hook. CI runs platform tests in parallel, keeps
+  coverage and timing reports, and isolates nested test reports and Git fixtures.
+- Marketplace updates can reuse full verification for the exact published source.
+  CI independently checks the referenced tag, CLI version, hooks and files.
+  Incomplete evidence triggers full verification.
+- Updated the repository's installed commands and templates, documented separate
+  dogfooding commits, and recorded the CI audit, recovery steps and review results.
+  The previous marketplace update points to v0.7.32.
+
 ## [0.7.32] - 2026-12-10
 
 ### Added
