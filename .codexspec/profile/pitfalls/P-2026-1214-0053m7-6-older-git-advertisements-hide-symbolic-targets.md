@@ -10,3 +10,4 @@
 - evidence.state: Reproduced in disposable local repositories during feature 2026-1214-0053m7. No external service was involved.
 - provenance: automatic distill during verification of 2026-1214-0053m7-feature-cleanup, 2026-12-14, derivation: inferred, confidence: high
 - status: candidate
+- consolidation: candidate; cluster: git-symbolic-ref-dependencies

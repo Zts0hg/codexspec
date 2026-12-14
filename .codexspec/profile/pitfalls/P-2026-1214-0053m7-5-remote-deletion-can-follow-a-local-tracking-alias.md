@@ -10,3 +10,4 @@
 - evidence.state: Reproduced with Apple Git 2.39.5 in isolated repositories for feature 2026-1214-0053m7.
 - provenance: automatic distill during verification of 2026-1214-0053m7-feature-cleanup, 2026-12-14, derivation: inferred, confidence: high
 - status: candidate
+- consolidation: candidate; cluster: git-symbolic-ref-dependencies
