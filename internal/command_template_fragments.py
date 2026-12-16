@@ -19,6 +19,12 @@ from unittest.mock import patch
 
 import yaml
 
+if __name__ == "__main__" and not __package__:
+    # Direct script execution places internal/, not the repository, on sys.path.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from internal.ci_policy import COMPATIBILITY_CLAUDE_COMMANDS, INTERNAL_CLAUDE_COMMANDS
+
 DIRECTIVE_PATTERN = re.compile(rb"^<!-- CODEXSPEC:INCLUDE ([^\t\r\n ]+) -->$")
 DIRECTIVE_NAMESPACE_PATTERN = re.compile(rb"([^\t\r\n :]+)")
 DIRECTIVE_NAMESPACE = b"codexspec"
@@ -30,12 +36,6 @@ WINDOWS_DEVICE_NAME = re.compile(
     r"^(?:CON|PRN|AUX|NUL|CLOCK\$|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?$",
     re.IGNORECASE,
 )
-INTERNAL_CLAUDE_COMMANDS = frozenset(
-    {"check-i18n-semantics.md", "translate-docs.md", "update-workflow-diagrams.md", "release.md"}
-)
-# These pre-existing plugin-only commands are still advertised to maintainers.
-# Keep them outside template-derived comparison without deleting or rewriting them.
-COMPATIBILITY_CLAUDE_COMMANDS = frozenset({"review-python-code.md", "review-react-code.md"})
 ALLOWED_EXTRA_CLAUDE_COMMANDS = INTERNAL_CLAUDE_COMMANDS | COMPATIBILITY_CLAUDE_COMMANDS
 
 StatSignature = tuple[int, int, int, int, int, int]
@@ -627,7 +627,7 @@ def _claude_artifacts(
                 artifacts["hooks/hooks.json"] = content
                 identities["hooks/hooks.json"] = signature
             continue
-        if path.name != "commit-staged-helper.py" and (
+        if path.name not in {"commit-staged-helper.py", "cleanup-helper.py"} and (
             not COMMAND_SOURCE_PATTERN.fullmatch(path.name) or not _portable_segment_is_safe(path.name)
         ):
             raise FragmentError(f"unsafe Claude artifact name: {path.name!r}")
@@ -718,7 +718,7 @@ def check_self_bootstrap(root: Path, *, language: str) -> None:
 
     with tempfile.TemporaryDirectory(prefix="codexspec-command-distribution-") as temporary:
         target = Path(temporary).resolve()
-        with patch("codexspec.integrations.codex.sys.platform", "linux"):
+        with patch("codexspec.integrations.codex.sys", platform="linux"):
             ClaudeIntegration().install(target, templates, force=True, language=language)
             CodexIntegration().install_skills(target, templates, force=True, language=language)
 
@@ -816,6 +816,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    # Direct script execution places internal/, not the repository, on sys.path.
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     raise SystemExit(main())

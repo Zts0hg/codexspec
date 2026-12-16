@@ -254,6 +254,10 @@ complete implementation. Review output is untrusted until its machine envelope
 and evidence have been validated. The reviewer is review-only; this implementer
 owns verification and edits.
 
+#### Review round lifetime
+
+<!-- CODEXSPEC:INCLUDE review-lifetime.md -->
+
 #### 7.1 Invoke the Complete Feature Gate
 
 The first review is complete. For every complete round, invoke exactly:
@@ -526,6 +530,15 @@ obligations from authoritative inputs and current evidence, use a fresh complete
 review, and disclose the gap; do not infer success or drop unfinished work from
 archive claims. Do not create repository-local runtime review-state files; the two
 human process records are the explicit separate archival outputs.
+
+Use `"status":"active"` at the top level before using results. Store each
+round's `fingerprint`, `verdict` and full `review_scope` object. Keep top-level
+arrays `pending` (scenario decisions), `obligations` (neutral follow-up) and
+`pending_maintenance` (unfinished maintenance). Retain these on interruption
+or uncertainty. Set `"status":"complete"` only after a final complete PASS
+and verified delivery under 7.7, with all three arrays empty and all consumers
+finished. Preserve historical round and disposition records. This signal
+ends ledger use only. It never authorizes deletion of a result.
 
 Continue while substantive progress occurs: verified defects or substantiated enabled incremental maintenance are repaired, or a fresh review identifies new actionable work that can be verified. Stop once applicable current obligations are complete; do not invent future requirements or unrelated cleanup. Maintain
 stable finding identities and per-round records so these exact guards can be

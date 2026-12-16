@@ -2,7 +2,7 @@
 
 ## Capas de ejecución y autoría
 
-La CLI de Python en `src/codexspec/` instala las plantillas completas de comandos de `templates/commands/`, las plantillas de documentos y los criterios de revisión compartidos. Claude Code recibe comandos de barra; Codex, skills nativas generadas a partir de las mismas fuentes. Los 27 comandos públicos mantienen las mismas reglas de flujo de trabajo en ambos entornos.
+La CLI de Python en `src/codexspec/` instala las plantillas completas de comandos de `templates/commands/`, las plantillas de documentos y los criterios de revisión compartidos. Claude Code recibe comandos de barra; Codex, skills nativas generadas a partir de las mismas fuentes. Los 28 comandos públicos mantienen las mismas reglas de flujo de trabajo en ambos entornos.
 
 ## Instalación y contexto del proyecto
 
@@ -13,6 +13,8 @@ La inicialización actualiza los bloques administrados por CodexSpec en los arch
 ## Scripts auxiliares por plataforma
 
 Los proyectos Unix reciben los scripts Bash de `scripts/bash/`; los de Windows, los scripts PowerShell de `scripts/powershell/`. La creación de funcionalidades y las comprobaciones de requisitos previos resuelven la funcionalidad seleccionada y devuelven contexto legible por máquinas. `common.sh` y `common.ps1` contienen utilidades compartidas de cada plataforma; `review-context` ayuda a recopilar el contexto del objetivo de revisión. En ambas plataformas, el runtime independiente de commits se copia de `src/codexspec/commit_runtime.py` a `.codexspec/scripts/commit-staged-helper.py`.
+
+En ambas plataformas, la inicialización copia `src/codexspec/cleanup_runtime.py` en `.codexspec/scripts/cleanup-helper.py`. El plugin de Claude incluye el mismo archivo junto a sus comandos. Las revisiones lo usan para gestionar copias temporales fuera del repositorio y el comando de limpieza lo usa para verificar cada elemento antes de actuar.
 
 ## Identidad de funcionalidades y compatibilidad de artefactos
 

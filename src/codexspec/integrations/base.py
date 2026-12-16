@@ -1,7 +1,12 @@
 """Shared integration protocol."""
 
+from __future__ import annotations
+
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from codexspec.installations.upgrade import CleanupInstall
 
 
 class Integration(Protocol):
@@ -15,6 +20,14 @@ class Integration(Protocol):
         """Return the user-facing invocation for a CodexSpec command."""
         ...
 
-    def install(self, target_dir: Path, templates_dir: Path, *, force: bool = False, language: str = "en") -> int:
+    def install(
+        self,
+        target_dir: Path,
+        templates_dir: Path,
+        *,
+        force: bool = False,
+        language: str = "en",
+        cleanup: CleanupInstall | None = None,
+    ) -> int:
         """Install this integration into target_dir."""
         ...

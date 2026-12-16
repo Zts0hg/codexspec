@@ -69,6 +69,7 @@ After finalization, write each result to `results/sha256-<hex>/` (the fingerprin
 
 - `report.md` — the six-section human report;
 - `envelope.json` — the result envelope;
+- `manifest.json` — save the exact validated resolver manifest for `--uncommitted` reviews. Its repository root and HEAD establish the origin of results whose envelope has no commit or base object.
 - `maintenance.json` — the exact target-bound version-1 maintenance companion, so the caller can validate neutral maintenance obligations against their origin;
 - `inventory.json` — every inventory entry with its path, old path, status, segments, per-entry evidence digest, final disposition, the `partition_ids` of the partitions that covered it, and `carried` (whether its coverage was carried from a prior result);
 - `coverage.json` — contracts, partitions, and variant searches, with carried records marked; and
@@ -76,6 +77,13 @@ After finalization, write each result to `results/sha256-<hex>/` (the fingerprin
 - standards.json — every dimension disposition, selected standard/section, applicability rationale, scope, completion and evidence, plus exact resource digests.
 
 If the records cannot be written, report a non-blocking coverage gap whose scope is exactly `review records`; it never changes findings or the verdict, and a later incremental request against this result falls back to a complete review.
+
+The coordinator reserves `rounds/<round>/work/` through Review round lifetime
+before accessing any shared baseline. Keep `results/`, `loops/` and independent
+verification evidence outside that directory. Leave a workflow reservation
+for caller handoff, including after findings or an incomplete result. For a
+standalone review, verify independent delivery before release. Resource status
+stays outside the result and maintenance schemas.
 
 ### Incremental Review
 

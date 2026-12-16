@@ -91,6 +91,8 @@ independente de execução de commits. O roteamento de worktrees, blueprint/auto
 e a revisão manual do perfil continuam usando a CLI do CodexSpec. Deixe essa CLI
 disponível para esses fluxos de trabalho.
 
+Nas versões que oferecem `cleanup`, o utilitário é fornecido tanto na inicialização do projeto quanto no plugin do Claude. O comando funciona com Python 3.11 ou posterior e Git sem que seja preciso manter a CLI do CodexSpec instalada.
+
 <a id="development-versions"></a>
 
 ### Versões de desenvolvimento

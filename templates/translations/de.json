@@ -180,6 +180,10 @@
     "description": "Nur aus vorgemerkten Änderungen eine Nachricht erzeugen und den autorisierten Commit ausführen; -p zeigt eine Vorschau ohne Commit.",
     "argument-hint": "[-p] -p verwenden um nur die Nachricht ohne Commit voranzuzeigen"
   },
+  "cleanup": {
+    "description": "Prüfe Review-Caches, Feature-Branches und Worktrees und führe die genehmigten Bereinigungsschritte aus.",
+    "argument-hint": "[--feature <vollständiger-Feature-Name>] [--cache | --branches]"
+  },
   "pr": {
     "description": "Aus Branch-Unterschieden Titel, Beschreibungen und Prüfanweisungen für GitHub-PRs oder GitLab-MRs entwerfen."
   },

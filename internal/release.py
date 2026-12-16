@@ -183,22 +183,61 @@ def verify_upload(root: Path, directory: Path, test: bool = False) -> dict:
         raise ReleaseError("Cannot verify package-index metadata") from exc
 
 
+# Shallow CI checkouts may lack the currently published tag. This is the
+# SHA-256 of its sorted explicit paths joined by LF (including compatibility
+# commands). Pin the published selection before changing the next menu.
+OFFLINE_MENUS = {"0.7.33": "5210cd34b115134b836abdc098e0e19241ac7d92de58069548ad0a3f073252ab"}
+
+
 def check_marketplace(root: Path) -> None:
-    """Require an explicit public command list, never a scan of maintainer entries."""
+    """Check the upcoming bundle independently of the currently published selection."""
+    from internal import ci_policy
+
     try:
-        data = json.loads((root / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
-        entries = [item for item in data["plugins"] if item["name"] == "codexspec"]
-        if len(entries) != 1:
-            raise ReleaseError("Marketplace must have exactly one CodexSpec entry")
+        _, entry = ci_policy.entry_from((root / ci_policy.MARKETPLACE).read_bytes())
+        version = checked_version(entry["version"])
+        tag = "v" + version
+        if entry["source"] != {"source": "github", "repo": "Zts0hg/codexspec", "ref": tag}:
+            raise ReleaseError("Marketplace selection must name the published tag")
+        actual = entry["commands"]
+        if (
+            not isinstance(actual, list)
+            or not all(isinstance(p, str) and "\n" not in p and "\r" not in p for p in actual)
+            or len(set(actual)) != len(actual)
+        ):
+            raise ReleaseError("Expected an explicit, unique command list")
+
         names = {p.name for p in (root / "templates/commands").glob("*.md")}
-        names.update({"review-python-code.md", "review-react-code.md"})
-        expected = {f"./.claude/commands/codexspec/{name}" for name in names}
-        actual = entries[0]["commands"]
-        if not isinstance(actual, list) or len(actual) != len(expected) or set(actual) != expected:
-            raise ReleaseError("Marketplace commands must explicitly list public and compatibility files only")
-        if any(not (root / path).is_file() for path in expected):
-            raise ReleaseError("Marketplace command file is missing")
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+        upcoming = ci_policy.plugin_commands(names)
+        for name in upcoming:
+            path = root / name
+            if not path.is_file() or path.is_symlink():
+                raise ReleaseError(f"Missing upcoming plugin command: {name}")
+        for command, kind in (("commit-staged", "commit"), ("cleanup", "cleanup")):
+            source = root / f"src/codexspec/{kind}_runtime.py"
+            if command + ".md" in names or source.exists():
+                helper = root / f".claude/commands/codexspec/{command}-helper.py"
+                if command + ".md" not in names or helper.is_symlink() or source.is_symlink():
+                    raise ReleaseError(f"Invalid upcoming plugin command or helper: {command}")
+                ci_policy.validate_plugin_helper(kind, helper.read_bytes(), source.read_bytes())
+
+        if (root / ".git").exists():
+            objects = ci_policy.Objects(root)
+            if objects.git("tag", "--list", tag).strip():
+                commit = objects.git("rev-parse", "--verify", "refs/tags/" + tag + "^{commit}").decode().strip()
+                expected = ci_policy.tagged_commands(objects, objects.inventory(commit))
+                if set(actual) != expected:
+                    raise ReleaseError("Marketplace commands differ from the published tag")
+                return
+            if objects.git("rev-parse", "--is-shallow-repository").strip() != b"true":
+                raise ReleaseError(f"Published tag unavailable in full checkout: {tag}")
+        pinned = OFFLINE_MENUS.get(version)
+        if pinned:
+            if hashlib.sha256("\n".join(sorted(actual)).encode()).hexdigest() != pinned:
+                raise ReleaseError("Marketplace commands differ from the pinned release")
+        elif set(actual) != upcoming:
+            raise ReleaseError("No offline evidence for this marketplace command list")
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         raise ReleaseError(f"Cannot verify marketplace commands: {exc}") from exc
 
 

@@ -33,6 +33,10 @@ Anforderungsermittlung zurückgegeben wurde. Arbeiten Sie in dessen Worktree
 weiter oder geben Sie seinen expliziten Pfad an. So beziehen sich alle Befehle
 und Sitzungen weiterhin auf dasselbe Feature.
 
+Im Feature-Verzeichnis beschreibt `implementation.md` die wesentlichen Änderungen, Korrekturen, Prüfungen und verbleibenden Risiken. `review-code.md` enthält für jedes formale Review den für das Team bestimmten Bericht und das Urteil sowie alle weiteren Nachweise, die zum Verständnis des Ergebnisses ohne den Review-Cache nötig sind. Die vollständigen maschinenlesbaren Ergebnisse bleiben im externen Review-Speicher. Beide Dateien zeigen zuerst den aktuellen Stand und verknüpfen Befunde mit Korrekturen und späteren Prüfungen. Beim Fortsetzen der Arbeit wird der bestehende Verlauf weitergeführt, ohne abgeschlossene Schritte zu wiederholen.
+
+Während der Implementierung reichen kurze Notizen für die Wiederaufnahme aus. Vor der Übergabe liest `implement-tasks` beide Dateien vollständig, ordnet den Bericht und entfernt Wiederholungen. Anschließend gleicht der Befehl die überarbeiteten Aufzeichnungen mit den Nachweisen ab und prüft Aufbau, Verständlichkeit und Links. Unvollständige Aufzeichnungen verhindern die Übergabe auch nach bestandenem Code-Review. Neue Prüfer erhalten alle anderen ausgewählten Dateien, aber nie diese beiden Verlaufsdokumente. Wenn nur die tatsächlichen Review-Ergebnisse festgehalten werden und sich die übrigen Nachweise nicht ändern, ist kein erneutes Code-Review erforderlich.
+
 <a id="specify-clarify-and-analyze"></a>
 
 ### specify, clarify und analyze
@@ -238,8 +242,8 @@ bearbeiten. Die Stelle, die die Korrektur ausführt, prüft diese Befunde unabh�
 Bei Code-Aufgaben werden zuerst Tests geschrieben. Dokumentations- und
 Konfigurationsaufgaben werden direkt umgesetzt und mit geeigneten Prüfungen
 verifiziert. Nach Korrekturen kann ein inkrementelles Review die Prüfabdeckung
-unveränderter Bereiche wiederverwenden. Für die endgültige Abnahme sind ein
-frisches `PASS` für das vollständige Feature, vollständige Prüfabdeckung und
+nicht betroffener Bereiche wiederverwenden. Für die endgültige Abnahme sind ein
+`PASS` aus einem neuen Review des gesamten Features, vollständige Prüfabdeckung und
 Verifikation sowie null anerkannte P0–P3-Fehler erforderlich. Belegte
 Wartungsempfehlungen werden separat gemeldet.
 
@@ -380,6 +384,7 @@ Erneuern Sie bestehende Projektinstallationen, um diese Hinweise zu erhalten.
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
@@ -402,6 +407,7 @@ Erneuern Sie bestehende Projektinstallationen, um diese Hinweise zu erhalten.
   `[Unreleased]`; `--version` verwendet die angegebene Bezeichnung. Es übernimmt
   keine Dateien in den Staging-Bereich, erstellt keine Commits, erhöht keine
   Versionen, setzt keine Tags, veröffentlicht nichts und erstellt kein Release.
+- **cleanup** erfasst zunächst den lokalen Review-Cache, die Feature-Branches und die Worktrees, ohne etwas zu ändern. Sie entscheiden, was erhalten, integriert oder entfernt werden soll. Nach jedem Review löscht CodexSpec automatisch nur die temporären Kopien dieser Runde. Voraussetzung ist, dass kein Prozess mehr darauf zugreift und die Übergabe der Nachweise geprüft wurde. Nach Abschluss eines Features bleiben Branch und Worktree erhalten.
 - **tasks-to-issues** erstellt GitHub-Issues aus bestehenden Aufgaben, einschließlich
   Abhängigkeiten und Abnahmekriterien. Es benötigt eine authentifizierte GitHub-CLI
   und prüft, ob das Issue-Repository dem konfigurierten Remote entspricht.
@@ -419,17 +425,17 @@ Die bestätigte `requirements.md` bestimmt die Absicht des Features. Darauf folg
 
 Geben Sie bei mehrdeutiger Auswahl einen expliziten Feature-Pfad an. Befehle wählen nicht stillschweigend das neueste Verzeichnis. Das übergeordnete Worktree-Verzeichnis wird vom primären Repository abgeleitet, auch bei Aufrufen aus Unterverzeichnissen oder anderen verknüpften Worktrees. Bei Bare-Repositories ist es ein benachbartes Verzeichnis namens `<bare-repository-name>-codexspec-worktrees`. Eigenständige Wartung nutzt den Branch `codexspec/maintenance`.
 
-Eine fehlgeschlagene Worktree-Vorbereitung behält ihre Identität für die Fortsetzung. Merges divergierender Ausgangshistorien müssen die Projektprüfungen bestehen, bevor Feature-Anforderungen geschrieben werden oder die Entwicklung beginnt. Schreibgeschützte Untersuchungen behalten ihre Quelle; Berichte nutzen den ermittelten Ausgabe-Checkout. Die Commit-Ausführung behält den ausgewählten Index und überträgt keine in main indexierten Änderungen in einen anderen Worktree. Fehlen einem neuen Worktree erforderliche installierte Ressourcen, initialisieren Sie zuerst dieses Ziel.
+Schlägt die Vorbereitung eines Worktrees fehl, bleibt dessen Kennung für die Wiederaufnahme erhalten. Merges divergierender Ausgangshistorien müssen die Projektprüfungen bestehen, bevor Feature-Anforderungen geschrieben werden oder die Entwicklung beginnt. Schreibgeschützte Untersuchungen behalten ihre Quelle; Berichte nutzen den ermittelten Ausgabe-Checkout. Die Commit-Ausführung behält den ausgewählten Index und überträgt keine in main indexierten Änderungen in einen anderen Worktree. Fehlen einem neuen Worktree erforderliche installierte Ressourcen, initialisieren Sie zuerst dieses Ziel.
 
 ## Review-Modell
 
 Reviews trennen drei Arten von Aussagen:
 
-- **Fidelity-Mängel**: Konflikt mit einer autorisierenden Quelle oder fehlende geforderte Abdeckung.
+- **Fidelity-Mängel**: Widerspruch zu einer maßgeblichen Quelle oder fehlende Abdeckung einer verbindlichen Vorgabe.
 - **Intrinsische Mängel**: das Artefakt ist intern widersprüchlich, nicht überprüfbar oder nicht durchführbar.
 - **Risiko-Hinweise / Design-Möglichkeiten**: optionale Verbesserungen ohne Beweis für einen aktuellen Mangel.
 
-Jeder Mangel muss seine Beweise, Position, Abweichung, Auswirkung und minimale Behebung identifizieren. Befunde mit derselben Ursache werden zusammengeführt. Hinweise beeinflussen Status, Score oder automatische Fixes nicht.
+Für jeden Mangel sind Belege, Fundstelle, Abweichung, Auswirkungen und die kleinstmögliche Korrektur anzugeben. Befunde mit derselben Ursache werden zusammengeführt. Hinweise beeinflussen Status, Score oder automatische Fixes nicht.
 
 Der Review-Status ist:
 
@@ -438,15 +444,15 @@ Der Review-Status ist:
 - `NEEDS_REVISION`: eine oder mehrere Warnungen verbleiben.
 - `BLOCKED`: ein kritischer Konflikt verhindert zuverlässiges Fortfahren.
 
-Der Kompatibilitäts-Score wird aus denselben klassifizierten Befunden abgeleitet statt aus festen Vorlagen-Abschnitten. Der Status ist autorisierend; der Score existiert für Integrationen, die noch eine Zahl erwarten.
+Der Kompatibilitäts-Score ergibt sich aus denselben klassifizierten Befunden. Es gibt keine festen Punktabzüge pro Vorlagenabschnitt. Für die Entscheidung ist der Status maßgeblich. Der Score bleibt für Integrationen erhalten, die einen Zahlenwert benötigen.
 
 ## Begrenztes Auto-Review
 
-Generierungsbefehle führen das passende Review automatisch aus. Das ist die **evidenzbasierte Review**-Disziplin in Aktion: Sie dürfen nur evidenzbasierte Mängel reparieren und für höchstens zwei Runden erneut prüfen. Sie stoppen früher bei `PASS` und stoppen für Nutzereingabe, wenn:
+Generierungsbefehle führen das passende Review automatisch aus. Beim **evidenzbasierten Review** dürfen nur belegte Fehler korrigiert werden. Dafür sind höchstens zwei Korrektur- und Prüfrunden vorgesehen. Bei `PASS` endet die Prüfung vorzeitig. Eine Eingabe ist erforderlich, wenn
 
-- eine autorisierende Quelle mit einer anderen Quelle konfligiert;
-- ein Fix bestätigte Absicht ändern würde;
-- das verbleibende Element eher ein Hinweis als ein Mangel ist;
-- zwei Reparatur-Runden aufgebraucht sind.
+- eine maßgebliche Quelle einer anderen widerspricht,
+- eine Korrektur die bestätigte Zielsetzung ändern würde,
+- nur noch ein Hinweis übrig ist oder
+- beide Korrekturrunden ausgeschöpft sind.
 
-Manuelle `/codexspec:review-*`-Befehle können jederzeit für einen frischen Bericht ausgeführt werden.
+Manuelle `/codexspec:review-*`-Befehle können jederzeit für einen neuen Bericht ausgeführt werden.

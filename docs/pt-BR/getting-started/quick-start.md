@@ -137,7 +137,7 @@ my-project/
 │   │       ├── review-*.md
 │   │       └── checklists/       # When requested
 │   ├── templates/docs/
-│   └── scripts/                 # Platform helpers and commit runtime
+│   └── scripts/                 # Platform helpers and standalone runtimes
 ├── .claude/commands/codexspec/   # --ai claude or both
 ├── .agents/skills/              # --ai codex or both
 ├── CLAUDE.md                    # Claude project context

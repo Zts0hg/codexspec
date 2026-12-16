@@ -180,6 +180,10 @@
     "description": "Generate a message strictly from staged changes and execute the authorized commit; use -p to preview without committing.",
     "argument-hint": "[-p] Use -p to only preview the message without committing"
   },
+  "cleanup": {
+    "description": "Inspect review caches and feature worktrees, then carry out approved cleanup steps.",
+    "argument-hint": "[--feature <full-name>] [--cache | --branches]"
+  },
   "pr": {
     "description": "Draft GitHub PR or GitLab MR titles, descriptions and verification guidance from branch differences."
   },

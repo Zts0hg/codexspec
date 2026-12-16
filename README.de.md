@@ -216,6 +216,8 @@ Laufzeitumgebung für Commits. Die Auswahl des Arbeitsbereichs über Worktrees, 
 und die manuelle Profilprüfung rufen weiterhin die CodexSpec-CLI auf. Stellen Sie
 sicher, dass diese CLI für die genannten Workflows verfügbar ist.
 
+In Versionen mit `cleanup` wird das Hilfsprogramm bei der Projektinitialisierung und mit dem Claude-Plugin bereitgestellt. Für den Befehl genügen Python ab Version 3.11 und Git. Die CodexSpec-CLI muss dafür nicht dauerhaft installiert sein.
+
 #### Entwicklungsversionen
 
 ```bash
@@ -297,6 +299,16 @@ Git-Befehle werden nicht abgefangen.
 
 Eine ausführliche Anleitung finden Sie unter [Installation](docs/en/getting-started/installation.md).
 
+### Mehrere Projekte finden und aktualisieren
+
+```bash
+codexspec scan ~/code                  # Offline inventory
+codexspec scan ~/code --upgrade        # Choose projects interactively
+codexspec scan ~/code --upgrade --yes  # Upgrade all eligible projects
+```
+
+Im Aktualisierungsmodus wird die neueste stabile Version des Toolkits abgerufen, ohne die globale CLI zu ersetzen. Projekte mit lokalen Änderungen an betroffenen Dateien oder unzuverlässigen Git-Informationen werden übersprungen und im Ergebnis aufgeführt. Auch mit `--yes` finden alle Sicherheitsprüfungen statt. Bestehende Einstellungen und projektspezifische Inhalte bleiben erhalten. Der Scan prüft den tatsächlichen Installationsumfang unabhängig von der vermerkten Version. Die Aktualisierung verwendet die gespeicherte Liste verwalteter Dateien. Fehlen Installationsmetadaten oder sind sie ungültig, bleibt das Projekt unverändert und wird im Bericht aufgeführt. Wie Worktrees gruppiert werden, warum Projekte übersprungen werden und welche Metadaten und Exitcodes es gibt, lesen Sie in der [CLI-Referenz](docs/en/reference/cli.md#discover-and-upgrade-installed-projects).
+
 ## Kern-Workflow
 
 Der Standard-Workflow für Features bewahrt eine durch Quellenverweise verknüpfte Kette:
@@ -327,6 +339,10 @@ Ersetzen Sie `<feature-dir>` durch das Feature-Verzeichnis, das bei der
 Anforderungsermittlung zurückgegeben wurde. Arbeiten Sie in dessen Worktree
 weiter oder geben Sie seinen expliziten Pfad an. So beziehen sich alle Befehle
 und Sitzungen weiterhin auf dasselbe Feature.
+
+Im Feature-Verzeichnis beschreibt `implementation.md` die wesentlichen Änderungen, Korrekturen, Prüfungen und verbleibenden Risiken. `review-code.md` enthält für jedes formale Review den für das Team bestimmten Bericht und das Urteil sowie alle weiteren Nachweise, die zum Verständnis des Ergebnisses ohne den Review-Cache nötig sind. Die vollständigen maschinenlesbaren Ergebnisse bleiben im externen Review-Speicher. Beide Dateien zeigen zuerst den aktuellen Stand und verknüpfen Befunde mit Korrekturen und späteren Prüfungen. Beim Fortsetzen der Arbeit wird der bestehende Verlauf weitergeführt, ohne abgeschlossene Schritte zu wiederholen.
+
+Während der Implementierung reichen kurze Notizen für die Wiederaufnahme aus. Vor der Übergabe liest `implement-tasks` beide Dateien vollständig, ordnet den Bericht und entfernt Wiederholungen. Anschließend gleicht der Befehl die überarbeiteten Aufzeichnungen mit den Nachweisen ab und prüft Aufbau, Verständlichkeit und Links. Unvollständige Aufzeichnungen verhindern die Übergabe auch nach bestandenem Code-Review. Neue Prüfer erhalten alle anderen ausgewählten Dateien, aber nie diese beiden Verlaufsdokumente. Wenn nur die tatsächlichen Review-Ergebnisse festgehalten werden und sich die übrigen Nachweise nicht ändern, ist kein erneutes Code-Review erforderlich.
 
 ### specify, clarify und analyze
 
@@ -445,7 +461,7 @@ Sie explizit auswählen. Abgeschlossene Worktrees bleiben erhalten; durch den
 Abschluss werden sie weder automatisch zusammengeführt noch gelöscht.
 
 Siehe [Entwicklung mit Worktrees](docs/en/user-guide/workflow.md#worktree-development)
-und [Konfiguration](docs/en/reference/configuration.md#workflowworktrees).
+und [Konfiguration](docs/en/reference/configuration.md#workflow-and-review-settings).
 
 ## Mit bestehendem Code arbeiten
 
@@ -523,8 +539,8 @@ bearbeiten. Die Stelle, die die Korrektur ausführt, prüft diese Befunde unabh�
 Bei Code-Aufgaben werden zuerst Tests geschrieben. Dokumentations- und
 Konfigurationsaufgaben werden direkt umgesetzt und mit geeigneten Prüfungen
 verifiziert. Nach Korrekturen kann ein inkrementelles Review die Prüfabdeckung
-unveränderter Bereiche wiederverwenden. Für die endgültige Abnahme sind ein
-frisches `PASS` für das vollständige Feature, vollständige Prüfabdeckung und
+nicht betroffener Bereiche wiederverwenden. Für die endgültige Abnahme sind ein
+`PASS` aus einem neuen Review des gesamten Features, vollständige Prüfabdeckung und
 Verifikation sowie null anerkannte P0–P3-Fehler erforderlich. Belegte
 Wartungsempfehlungen werden separat gemeldet.
 
@@ -659,6 +675,7 @@ Erneuern Sie bestehende Projektinstallationen, um diese Hinweise zu erhalten.
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
@@ -681,6 +698,7 @@ Erneuern Sie bestehende Projektinstallationen, um diese Hinweise zu erhalten.
   `[Unreleased]`; `--version` verwendet die angegebene Bezeichnung. Es übernimmt
   keine Dateien in den Staging-Bereich, erstellt keine Commits, erhöht keine
   Versionen, setzt keine Tags, veröffentlicht nichts und erstellt kein Release.
+- **cleanup** erfasst zunächst den lokalen Review-Cache, die Feature-Branches und die Worktrees, ohne etwas zu ändern. Sie entscheiden, was erhalten, integriert oder entfernt werden soll. Nach jedem Review löscht CodexSpec automatisch nur die temporären Kopien dieser Runde. Voraussetzung ist, dass kein Prozess mehr darauf zugreift und die Übergabe der Nachweise geprüft wurde. Nach Abschluss eines Features bleiben Branch und Worktree erhalten.
 - **tasks-to-issues** erstellt GitHub-Issues aus bestehenden Aufgaben, einschließlich
   Abhängigkeiten und Abnahmekriterien. Es benötigt eine authentifizierte GitHub-CLI
   und prüft, ob das Issue-Repository dem konfigurierten Remote entspricht.
@@ -694,8 +712,8 @@ bei; Baum und Eltern-Commits werden dennoch validiert. Fast-Forwards erstellen k
 
 ## Verfügbare Befehle
 
-Die CLI bietet sechs öffentliche Befehle. Die Agentenintegrationen liefern
-27 Befehle: Claude verwendet `/codexspec:<name>`, Codex `$codexspec:<name>`.
+Die CLI bietet sieben öffentliche Befehle. Die Agentenintegrationen liefern
+28 Befehle: Claude verwendet `/codexspec:<name>`, Codex `$codexspec:<name>`.
 Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibweise.
 
 ### CLI-Befehle
@@ -703,6 +721,7 @@ Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibw
 | Befehl | Zweck |
 |---------|---------|
 | `codexspec init` | Ein Projekt für Claude, Codex oder beide initialisieren oder die Installation erneuern |
+| `codexspec scan <path>` | Projekte mit installiertem CodexSpec finden und bei Bedarf sicher aktualisieren |
 | `codexspec check` | Installierte Werkzeuge und Abhängigkeiten prüfen |
 | `codexspec version` | Versions- und Systeminformationen anzeigen |
 | `codexspec config` | Projektkonfiguration anzeigen oder ändern |
@@ -757,6 +776,7 @@ Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibw
 |---------|---------|
 | `/codexspec:commit-staged` | Nachrichten aus Änderungen im Staging-Bereich erstellen; Vorschau oder Ausführung eines autorisierten Commits |
 | `/codexspec:pr` | Eine strukturierte PR/MR-Beschreibung erstellen |
+| `/codexspec:cleanup` | Review-Cache und Feature-Worktrees prüfen und auswählen, was erhalten bleiben oder entfernt werden soll |
 | `/codexspec:release-notes` | Einen Changelog-Eintrag pflegen und einen Veröffentlichungstext aus dem Git-Verlauf erstellen |
 | `/codexspec:review-code` | Ausgewählte Änderungen als Defekt-Gate prüfen; mit `--audit` die Codequalität in angegebenen Pfaden bewerten |
 
@@ -929,7 +949,7 @@ my-project/
 │   │       ├── review-*.md
 │   │       └── checklists/       # When requested
 │   ├── templates/docs/
-│   └── scripts/                 # Platform helpers and commit runtime
+│   └── scripts/                 # Platform helpers and standalone runtimes
 ├── .claude/commands/codexspec/   # --ai claude or both
 ├── .agents/skills/              # --ai codex or both
 ├── CLAUDE.md                    # Claude project context

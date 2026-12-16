@@ -208,6 +208,8 @@ One-time initialization installs project commands and the standalone commit
 runtime. Worktree routing, blueprint/auto-dev, and manual profile review still
 invoke the CodexSpec CLI; make it available for those workflows.
 
+A release that includes `cleanup` supplies its helper through both project initialization and the Claude plugin. The command runs with Python 3.11+ and Git without a persistent CodexSpec CLI.
+
 #### Development versions
 
 ```bash
@@ -447,7 +449,7 @@ the checkout you explicitly select. Completed worktrees are retained; completion
 does not automatically merge or delete them.
 
 See [Worktree Development](docs/en/user-guide/workflow.md#worktree-development)
-and [configuration](docs/en/reference/configuration.md#workflowworktrees).
+and [configuration](docs/en/reference/configuration.md#workflow-and-review-settings).
 
 ## Work with Existing Code
 
@@ -639,6 +641,7 @@ Refresh existing project installations to receive this guidance.
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
@@ -655,6 +658,7 @@ Refresh existing project installations to receive this guidance.
 - **release-notes** derives a Keep a Changelog entry and release body from Git
   history. The default section is `[Unreleased]`; `--version` uses a supplied
   label. It does not stage, commit, bump versions, tag, publish, or create a release.
+- **cleanup** starts with a read-only inventory of local review caches, feature branches and worktrees. You choose what to preserve, integrate or remove. After each review, CodexSpec automatically removes only that round’s disposable copies once all users of the copies have finished and the evidence handoff is verified. Completing a feature leaves its branch and worktree intact.
 - **tasks-to-issues** creates GitHub issues from existing tasks, including
   dependencies and acceptance criteria. It requires an authenticated GitHub CLI
   and verifies that the issue repository matches the configured remote.
@@ -667,7 +671,7 @@ create no commit.
 
 ## Available Commands
 
-The CLI has six public commands. Agent integrations distribute 27 commands:
+The CLI has seven public commands. Agent integrations distribute 28 commands:
 Claude uses `/codexspec:<name>`, and Codex uses `$codexspec:<name>`.
 The tables below use Claude's spelling for readability.
 
@@ -731,6 +735,7 @@ The tables below use Claude's spelling for readability.
 |---------|---------|
 | `/codexspec:commit-staged` | Generate messages from staged changes; preview or execute an authorized commit |
 | `/codexspec:pr` | Generate a structured PR/MR description |
+| `/codexspec:cleanup` | Inspect review caches and feature worktrees, then choose what to keep or remove |
 | `/codexspec:release-notes` | Maintain a changelog entry and generate a release body from Git history |
 | `/codexspec:review-code` | Review selected changes as a defect gate; use `--audit` for path quality |
 
@@ -896,7 +901,7 @@ my-project/
 │   │       ├── review-*.md
 │   │       └── checklists/       # When requested
 │   ├── templates/docs/
-│   └── scripts/                 # Platform helpers and commit runtime
+│   └── scripts/                 # Platform helpers and standalone runtimes
 ├── .claude/commands/codexspec/   # --ai claude or both
 ├── .agents/skills/              # --ai codex or both
 ├── CLAUDE.md                    # Claude project context

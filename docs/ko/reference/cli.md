@@ -101,6 +101,15 @@ codexspec init . --force --ai both
 
 계획을 작성하는 명령어는 `design-to-plan`입니다. 설치를 업데이트하면 기존 `spec-to-plan` 항목이 제거되며 별칭도 남기지 않습니다.
 
+정리 기능을 추가하려면 기존 CLI에서 `codexspec scan <path> --upgrade`를 실행하세요. CLI를 먼저 업데이트할 필요는 없습니다. 팀에서 다음 CodexSpec 파일을 직접 수정했다면 실행 전에 확인하세요.
+
+- `.codexspec/scripts/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup.md`
+- `.agents/skills/codexspec-cleanup/SKILL.md`
+
+이전 CLI는 이 경로에 있는 사용자 지정 파일을 Git에 커밋한 뒤 수정하지 않은 경우 해당 파일을 교체할 수 있습니다. 원본은 Git에서 복구할 수 있습니다. 대상 파일에 로컬 변경 사항이 있거나 Git 상태를 확인할 수 없으면 여전히 해당 프로젝트를 건너뜁니다. 정리 기능이 포함된 새 CLI는 이전 설치 목록에 없고 내용이 다른 파일도 보호합니다. `.claude/commands/cleanup.md`처럼 다른 위치에 있는 명령은 영향을 받지 않습니다.
+
 <details>
 <summary>CLI 초기화 옵션</summary>
 

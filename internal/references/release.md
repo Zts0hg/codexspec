@@ -156,9 +156,20 @@ not-found response from access/network errors. If already present, compare its t
 title, body and publication state; reuse an exact completed match and stop on a conflicting
 publication instead of editing it in place.
 
-Update only the CodexSpec marketplace entry's ref/version after the tag exists.
-Validate source root, explicit public/compatibility command file list and hooks against
-that exact tag. Keep internal release/maintenance entries out of exposed commands.
+Only after the tag exists, update the CodexSpec marketplace entry's ref,
+version and explicit command list together. Take public names from the tag's
+`templates/commands/*.md` plus the two plugin compatibility files. Resolve
+each to its tagged `./.claude/commands/codexspec/` file. Verify the root,
+hook and standalone helper bytes against that tag. A tag with `cleanup.md`
+must include the matching `cleanup-helper.py`. Keep internal entries private.
+
+The distribution check validates the next bundle independently. Before changing
+a future command set, record the published selection in `OFFLINE_MENUS` in
+`internal/release.py` for shallow checkouts. Reject paths containing CR or LF
+so entry boundaries are unambiguous. Hash the sorted command paths joined
+with LF, with no trailing newline, as UTF-8 using SHA-256. Verify this
+against the real tag. A changed menu requires full CI. Only an otherwise
+unchanged ref/version update can qualify for the existing proof-based reuse.
 Use structured JSON editing; preserve other entries and settings. If already matching,
 skip the mutation and commit. Otherwise run relevant checks, stage the intended change,
 invoke commit-staged, push and observe the new SHA's applicable remote checks.

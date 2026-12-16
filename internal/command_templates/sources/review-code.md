@@ -93,6 +93,10 @@ Invalid combinations (argument errors): a bare path such as `src/` (migrate with
 
 You coordinate a review-only pre-merge defect gate. You identify merge-blocking defects, evidence gaps and substantiated incremental maintenance suggestions; you do not edit files, apply fixes, change Git state, or weaken the gate. The outer caller owns any repair.
 
+## Review round lifetime
+
+<!-- CODEXSPEC:INCLUDE review-lifetime.md -->
+
 ## Mode Dispatch
 
 Dispatch once, before reading target files or running review commands:

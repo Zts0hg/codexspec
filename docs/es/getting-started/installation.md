@@ -86,6 +86,8 @@ ejecución independiente para commits. El enrutamiento de worktrees, los flujos
 blueprint/auto-dev y la revisión manual del perfil siguen utilizando la CLI de
 CodexSpec; asegúrate de que esté disponible si vas a utilizar esos flujos.
 
+En las versiones que ofrecen `cleanup`, tanto la inicialización del proyecto como el plugin de Claude incluyen la herramienta auxiliar. El comando funciona con Python 3.11 o posterior y Git sin tener que mantener instalada la CLI de CodexSpec.
+
 <a id="development-versions"></a>
 
 ### Versiones de desarrollo

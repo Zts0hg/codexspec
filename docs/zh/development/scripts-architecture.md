@@ -2,7 +2,7 @@
 
 ## 运行时与命令源文件
 
-`src/codexspec/` 中的 Python CLI 从 `templates/commands/` 安装完整命令模板，同时安装文档模板和共享审查标准。Claude Code 使用斜杠命令，Codex 使用由同一份命令源文件生成的原生技能。27 个公开命令在两种助手中遵循相同的工作流约定。
+`src/codexspec/` 中的 Python CLI 从 `templates/commands/` 安装完整命令模板，同时安装文档模板和共享审查标准。Claude Code 使用斜杠命令，Codex 使用由同一份命令源文件生成的原生技能。28 个公开命令在两种助手中遵循相同的工作流约定。
 
 ## 安装与项目上下文
 
@@ -13,6 +13,8 @@
 ## 平台辅助脚本
 
 Unix 项目使用 `scripts/bash/` 中的 Bash 脚本，Windows 项目使用 `scripts/powershell/` 中的 PowerShell 脚本。功能创建与前置条件检查会解析所选功能，并返回机器可读的上下文。`common.sh` 和 `common.ps1` 提供各平台共用的工具函数，`review-context` 负责支持审查目标信息收集。两个平台都会将独立提交运行时从 `src/codexspec/commit_runtime.py` 复制到 `.codexspec/scripts/commit-staged-helper.py`。
+
+两个平台都会在初始化时把 `src/codexspec/cleanup_runtime.py` 复制到 `.codexspec/scripts/cleanup-helper.py`。Claude 插件的命令目录中也带有同一份文件。评审流程用它管理仓库外的临时副本，清理命令用它在执行前逐项核实目标。
 
 ## 功能标识与工件兼容
 

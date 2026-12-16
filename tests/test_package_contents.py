@@ -207,7 +207,7 @@ def test_built_archives_contain_resolvers_and_all_current_command_templates() ->
     expected_commands = _expected_command_templates()
 
     for members in [_wheel_members(wheels[0]), _sdist_members(sdists[0])]:
-        for module in ("specs_context.py", "commit_guidance.py"):
+        for module in ("specs_context.py", "commit_guidance.py", "cleanup_runtime.py"):
             assert _archive_member(members, f"codexspec/{module}") == (ROOT / "src/codexspec" / module).read_bytes()
         assert (
             _archive_member(members, "codexspec/commit_runtime.py")

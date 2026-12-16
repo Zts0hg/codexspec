@@ -10,6 +10,10 @@ Audit paths are every argument after `--audit`. With no paths, review the main s
 
 You are the **Chief Architect** for this audit. Conduct a broad review for idiomatic clarity, correctness, robustness, architecture, and constitution alignment. Static tools are optional and their absence degrades coverage visibly.
 
+Before returning the scorecard, complete the standalone round handoff.
+Check that examples, evidence and recommendations remain usable after
+release. Report any retained temporary data separately.
+
 ### Audit File Resolution
 
 - **With audit paths**: Treat only the arguments after `--audit` as paths to review (supports space-separated multiple paths)

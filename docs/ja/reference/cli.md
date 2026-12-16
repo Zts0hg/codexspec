@@ -101,6 +101,15 @@ codexspec init . --force --ai both
 
 計画作成には `design-to-plan` を使います。インストールの更新時に旧 `spec-to-plan` エントリは廃止され、エイリアスも残りません。
 
+クリーンアップ機能を追加するには、現在の CLI で `codexspec scan <path> --upgrade` を実行します。先に CLI を更新する必要はありません。チームで次の CodexSpec ファイルを独自に変更した場合は、実行前にご確認ください。
+
+- `.codexspec/scripts/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup.md`
+- `.agents/skills/codexspec-cleanup/SKILL.md`
+
+旧版の CLI では、これらの場所にある独自のファイルを Git にコミットし、その後変更していない場合、アップグレード時に置き換えることがあります。元のファイルは Git から復元できます。対象ファイルにローカルの変更がある場合や Git の状態を確認できない場合は、引き続きそのプロジェクトをスキップします。クリーンアップ機能を含む新版の CLI は、前回のインストール一覧になく、内容が異なるファイルも保護します。`.claude/commands/cleanup.md` など別の場所にあるコマンドには影響しません。
+
 <details>
 <summary>CLI 初期化オプション</summary>
 

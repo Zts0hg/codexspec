@@ -144,6 +144,15 @@ complete successful run, `1` for incomplete scans, safety skips, upgrade failure
 cancellation, and `2` for invalid arguments or an invalid scan root. Noninteractive
 upgrade requires `--yes`; choosing to skip an individual project is not an error.
 
+To add cleanup with the existing CLI, run `codexspec scan <path> --upgrade`. No preliminary CLI update is needed. If your team customized any of these CodexSpec files, check them first.
+
+- `.codexspec/scripts/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup.md`
+- `.agents/skills/codexspec-cleanup/SKILL.md`
+
+An older CLI can replace a committed customization with no subsequent edits at those paths. You can recover the original from Git. Local changes and uncertain Git state still block the affected upgrade. The CLI shipped with cleanup also protects differing files missing from the previous installation inventory. A project command elsewhere, such as `.claude/commands/cleanup.md`, is unaffected.
+
 <details>
 <summary>CLI initialization options</summary>
 

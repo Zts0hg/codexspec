@@ -4,16 +4,25 @@ This module provides functions for installing, detecting, and migrating
 CodexSpec slash commands.
 """
 
+import os
+import re
 import shutil
+import stat
+from functools import partial
 from pathlib import Path
-from typing import Optional, TypedDict
+from typing import TYPE_CHECKING, NamedTuple, Optional, TypedDict
 
+import yaml
+
+from codexspec.installations.metadata import CLAUDE_CLEANUP_COMMAND, CLAUDE_CLEANUP_HELPER, CLEANUP_TEMPLATE
 from codexspec.translator import (
-    apply_translations_to_template,
     extract_frontmatter_fields,
     load_translation_cache,
     translate_template_frontmatter,
 )
+
+if TYPE_CHECKING:
+    from codexspec.installations.upgrade import CleanupInstall
 
 # Constants
 COMMANDS_SUBDIR = "codexspec"  # Subdirectory name for commands
@@ -47,8 +56,8 @@ def get_commands_metadata() -> list[CommandMetadata]:
 
     Returns:
         List of CommandMetadata dictionaries sorted by category priority:
-        core (13) -> enhanced (9) -> git (3) -> review (1) -> utility (1)
-        Total: 27 commands
+        core (13) -> enhanced (9) -> git (4) -> review (1) -> utility (1)
+        Total: 28 commands
     """
     return [
         # Core Commands (13)
@@ -207,7 +216,7 @@ def get_commands_metadata() -> list[CommandMetadata]:
             "category": "enhanced",
             "file_name": "debug.md",
         },
-        # Git Workflow Commands (3)
+        # Git Workflow Commands (4)
         {
             "name": "commit-staged",
             "display_name": "/codexspec:commit-staged",
@@ -229,6 +238,13 @@ def get_commands_metadata() -> list[CommandMetadata]:
             "category": "git",
             "file_name": "release-notes.md",
         },
+        {
+            "name": "cleanup",
+            "display_name": "/codexspec:cleanup",
+            "description": "检查评审缓存、特性分支和工作树，按授权执行清理。",
+            "category": "git",
+            "file_name": CLEANUP_TEMPLATE,
+        },
         # Code Review Commands (1)
         {
             "name": "review-code",
@@ -248,43 +264,46 @@ def get_commands_metadata() -> list[CommandMetadata]:
     ]
 
 
+def _open_description(name: str, flags: int) -> int:
+    # A late substitution must not turn optional metadata into a pipe wait.
+    return os.open(name, flags | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0))
+
+
+def _installed_description(directory: Path, name: str) -> str | None:
+    """An older installation may already have unrelated content at a new command path."""
+    try:
+        info = _command_output(directory, name)
+        if info is None:
+            return None
+        with open(directory / name, encoding="utf-8", opener=_open_description) as stream:
+            actual = os.fstat(stream.fileno())
+            if not stat.S_ISREG(actual.st_mode) or actual.st_nlink != 1:
+                return None
+            if os.name != "nt" and not os.path.samestat(actual, info):
+                return None
+            return extract_frontmatter_fields(stream.read())["description"]
+    except (OSError, ValueError):
+        return None
+
+
 def get_installed_commands_metadata() -> list[CommandMetadata]:
-    """Get metadata from installed command files with fallback to defaults.
-
-    This function reads the frontmatter from installed command files to get
-    translated descriptions. If a command file doesn't exist or doesn't have
-    a description in its frontmatter, falls back to the hardcoded default.
-
-    Returns:
-        List of CommandMetadata with descriptions from installed files when available.
-    """
-    # Get hardcoded default metadata
-    default_metadata = get_commands_metadata()
-
-    # Find installed commands directory
+    """Prefer each readable local translation and fall back independently to the built-in description."""
     commands_dir = Path.cwd() / ".claude" / "commands" / COMMANDS_SUBDIR
+    metadata = get_commands_metadata()
+    for cmd in metadata:
+        if description := _installed_description(commands_dir, cmd["file_name"]):
+            cmd["description"] = description
+    return metadata
 
-    if not commands_dir.exists():
-        return default_metadata
 
-    result: list[CommandMetadata] = []
-    for cmd in default_metadata:
-        cmd_file = commands_dir / cmd["file_name"]
-
-        if cmd_file.exists():
-            # Read frontmatter from installed file
-            content = cmd_file.read_text(encoding="utf-8")
-            fields = extract_frontmatter_fields(content)
-
-            if fields.get("description"):
-                # Use translated description from installed file
-                result.append({**cmd, "description": fields["description"]})
-            else:
-                result.append(cmd)
-        else:
-            result.append(cmd)
-
-    return result
+def _legacy_command(path: Path) -> bool:
+    # Cleanup was introduced after the move to a subdirectory. An older
+    # command with this destination is a project extension, even under --force.
+    return (
+        path.name.startswith(OLD_COMMAND_PREFIX)
+        and path.suffix == ".md"
+        and path.name.replace(OLD_COMMAND_PREFIX, "").casefold() != CLEANUP_TEMPLATE
+    )
 
 
 def detect_old_structure(claude_dir: Path) -> list[Path]:
@@ -306,7 +325,7 @@ def detect_old_structure(claude_dir: Path) -> list[Path]:
     old_files = []
     for file_path in commands_dir.iterdir():
         # Only check files in root commands directory, not subdirectories
-        if file_path.is_file() and file_path.name.startswith(OLD_COMMAND_PREFIX):
+        if _legacy_command(file_path) and file_path.is_file():
             old_files.append(file_path)
 
     return sorted(old_files)
@@ -337,6 +356,8 @@ def migrate_old_commands(
 
     commands_dir = claude_dir / "commands"
     target_dir = commands_dir / COMMANDS_SUBDIR
+    if any(path.parent != commands_dir or not _legacy_command(path) for path in old_files):
+        return False
 
     try:
         # Ensure target directory exists
@@ -356,12 +377,39 @@ def migrate_old_commands(
         return False
 
 
+def _command_directory(path: Path) -> Path:
+    """Use the managed spelling only when both names identify the same directory."""
+    from codexspec.cleanup_runtime import installation_directory
+
+    directory = installation_directory(path)
+    expected = Path(CLAUDE_CLEANUP_COMMAND).parent
+    parts = directory.parts[-3:]
+    if parts != expected.parts and tuple(part.casefold() for part in parts) == expected.parts:
+        standard = directory.parents[2] / expected
+        if directory.is_dir() and standard.is_dir() and directory.samefile(standard):
+            return installation_directory(standard)
+    return directory
+
+
+def _command_output(directory: Path, name: str) -> os.stat_result | None:
+    """Validate the actual command or companion path, including custom bundles."""
+    from codexspec.cleanup_runtime import check_output_mounts, checked
+
+    path = directory / name
+    info = checked(path, file=True, missing=True)
+    standard = directory.parts[-3:] == Path(CLAUDE_CLEANUP_COMMAND).parent.parts
+    check_output_mounts(directory.parents[2] if standard else directory.parent, path)
+    return info
+
+
 def install_commands_to_subdir(
     target_dir: Path,
     templates_dir: Path,
     force: bool = False,
     language: str = "en",
     translations_dir: Optional[Path] = None,
+    *,
+    cleanup: "CleanupInstall | None" = None,
 ) -> int:
     """Install command templates to subdirectory with optional translation.
 
@@ -375,6 +423,7 @@ def install_commands_to_subdir(
         force: If True, overwrite existing files; if False, skip existing
         language: Target language for frontmatter translation (default: "en")
         translations_dir: Custom translations directory (for testing)
+        cleanup: Earlier inspection retained by project initialization.
 
     Returns:
         Number of commands installed
@@ -388,43 +437,198 @@ def install_commands_to_subdir(
 
     from codexspec.installations.retirement import retire_claude_entry
 
+    target_dir = _command_directory(target_dir)
+    templates = list(templates_dir.glob("*.md"))
+    outputs = {template.name for template in templates}
+    include_cleanup = CLEANUP_TEMPLATE in outputs
+    include_commit = "commit-staged.md" in outputs
+    if include_commit:
+        outputs.update(("commit-staged-helper.py", "hooks/hooks.json"))
+    if include_cleanup:
+        outputs.add(Path(CLAUDE_CLEANUP_HELPER).name)
+    # A dangling sibling link can become writable once its target is created.
+    for name in sorted(outputs):
+        _command_output(target_dir, name)
+
+    translation_cache = load_translation_cache(language, translations_dir) if language != "en" else None
+
+    def render(template: Path) -> str:
+        content = template.read_text(encoding="utf-8")
+        return translate_template_frontmatter(content, template.stem, language, translation_cache)
+
+    if include_cleanup:
+        from codexspec.cleanup_runtime import check_helper_destination
+        from codexspec.installations.upgrade import CleanupInstall
+
+        if cleanup is None:
+            standard = target_dir.parts[-3:] == Path(CLAUDE_CLEANUP_COMMAND).parent.parts
+            names = (CLAUDE_CLEANUP_COMMAND, CLAUDE_CLEANUP_HELPER)
+            cleanup = CleanupInstall.direct(
+                target_dir.parents[2] if standard else target_dir,
+                names if standard else tuple(Path(name).name for name in names),
+                force=force,
+                custom=not standard,
+                render=lambda: render(templates_dir / CLEANUP_TEMPLATE),
+            )
+            cleanup.check()
+        else:
+            cleanup.unchanged()
+        check_helper_destination(target_dir, overwrite=force)
+
     retire_claude_entry(target_dir, templates_dir)
 
     # Ensure target directory exists
     target_dir.mkdir(parents=True, exist_ok=True)
 
-    if (templates_dir / "commit-staged.md").is_file():
+    if include_cleanup and cleanup is not None:
+        cleanup.install_helper(target_dir / Path(CLAUDE_CLEANUP_HELPER).name)
+
+    if include_commit:
         from codexspec.commit_guidance import install_plugin_commit_guidance
         from codexspec.commit_runtime import install_helper
 
+        _command_output(target_dir, "commit-staged-helper.py")
         install_helper(target_dir)
+        _command_output(target_dir, "hooks/hooks.json")
         install_plugin_commit_guidance(target_dir)
 
-    # Load translation cache if needed
-    translation_cache = None
-    if language != "en":
-        translation_cache = load_translation_cache(language, translations_dir)
-
     installed_count = 0
-    for template_file in templates_dir.glob("*.md"):
+    for template_file in templates:
         target_path = target_dir / template_file.name
 
         # Skip if exists and not forcing
         if target_path.exists() and not force:
             continue
 
-        # Read template content
-        content = template_file.read_text(encoding="utf-8")
+        content = render(template_file)
 
-        # Apply translation if available
-        template_name = template_file.stem  # filename without extension
-        content = translate_template_frontmatter(content, template_name, language, translation_cache)
-
-        # Write to target
-        target_path.write_text(content, encoding="utf-8")
+        _command_output(target_dir, template_file.name)
+        if template_file.name == CLEANUP_TEMPLATE and cleanup is not None:
+            cleanup.write_command(target_path, content)
+        else:
+            target_path.write_text(content, encoding="utf-8")
         installed_count += 1
 
+    if cleanup is not None:
+        cleanup.unchanged()
     return installed_count
+
+
+def _owns_cleanup_command(path: Path) -> bool:
+    """Earlier installations can have a project-defined command at this path."""
+    from codexspec.installations.metadata import checked_path, read_metadata
+
+    name = CLAUDE_CLEANUP_COMMAND
+    path = path.absolute()
+    if path.parts[-4:] != Path(name).parts:
+        return False
+    project = path.parents[3]
+    try:
+        inventory = read_metadata(project)
+        return bool(inventory and name in inventory["files"] and checked_path(project, name, writing=True) == path)
+    except (OSError, ValueError):
+        return False
+
+
+class _TranslationInput(NamedTuple):
+    text: str
+    mode: int
+    device: int
+    inode: int
+
+
+class _TranslationChangedError(Exception):
+    """A concurrent edit invalidated this translation alone."""
+
+
+def _translation_input(path: Path) -> _TranslationInput | None:
+    """Skip redirected or unowned inputs without blocking independent translations."""
+    try:
+        info = _command_output(path.parent, path.name)
+        if not info or (path.name == CLEANUP_TEMPLATE and not _owns_cleanup_command(path)):
+            return None
+        return _TranslationInput(
+            path.read_bytes().decode("utf-8"), stat.S_IMODE(info.st_mode), info.st_dev, info.st_ino
+        )
+    except (OSError, ValueError):
+        return None
+
+
+def _check_translation(path: Path, expected: _TranslationInput) -> None:
+    if _translation_input(path) != expected:
+        raise _TranslationChangedError
+
+
+def _translation_spans(content: str) -> dict[str, tuple[int, int, int]]:
+    """Find top-level scalars without reserializing user-authored YAML or Markdown."""
+    header = re.match(r"---\r?\n(.*?)^---(?:\r?\n|\Z)", content, re.DOTALL | re.MULTILINE)
+    if not header:
+        return {}
+    try:
+        node = yaml.compose(header[1], Loader=yaml.BaseLoader)
+    except (yaml.YAMLError, RecursionError):
+        return {}
+    if not isinstance(node, yaml.MappingNode) or node.flow_style:
+        return {}
+
+    spans = {}
+    for key, value in node.value:
+        if not isinstance(key, yaml.ScalarNode) or key.value not in ("description", "argument-hint"):
+            continue
+        if not isinstance(value, yaml.ScalarNode) or value.start_mark.index < key.end_mark.index:
+            # An alias points back to its definition, possibly in an unrelated field.
+            continue
+        start = header.start(1) + value.start_mark.index
+        end = header.start(1) + value.end_mark.index
+        # For "? description" without a colon, PyYAML locates the implicit
+        # null at the *next* token. Only replace an empty value immediately
+        # after its own value indicator. Leave key-only syntax untouched.
+        if start == end and content[start - 1] != ":":
+            continue
+        if content[start:end].startswith(("&", "!")):
+            continue
+        # YAML includes the following line break in a block scalar's span.
+        while end > start and content[end - 1] in "\r\n":
+            end -= 1
+        spans[key.value] = (start, end, key.start_mark.column)
+    return spans
+
+
+def _refresh_command_fields(content: str, rendered: str) -> str:
+    source = _translation_spans(rendered)
+    current = _translation_spans(content)
+    newline = "\r\n" if content.startswith("---\r\n") else "\n"
+    # Use the rendered scalar including YAML quoting. Work backwards so that
+    # replacing a field does not move the offsets of fields still to update.
+    for name, (start, end, indent) in sorted(current.items(), key=lambda item: item[1], reverse=True):
+        if name not in source:
+            continue
+        left, right, _ = source[name]
+        replacement = rendered[left:right]
+        needs_space = start == end
+        # The block header, including its comment, is inside the YAML span.
+        # A single-line scalar's comment instead follows the span.
+        block = re.match(r"[|>][1-9+-]*([ \t]*(?:#[^\r\n]*)?)(\r?\n|$)", content[start:end])
+        suffix = block[1] if block else ""
+        header_break = block[2] if block and block[2] else newline
+        if replacement.startswith(("|", ">")):
+            if not block:
+                trailing = re.match(r"[ \t]*(?:#[^\r\n]*)?", content[end:])
+                if trailing:
+                    suffix = trailing[0]
+                    end += len(suffix)
+            header, _, body = replacement.partition("\n")
+            lines = [" " * indent + line if line else "" for line in body.split("\n")]
+            replacement = header + suffix + header_break + newline.join(lines)
+        else:
+            replacement = replacement.replace("\n", newline) + suffix
+            if block and block[2] and (after := re.match(r"\r?\n", content[end:])):
+                replacement += header_break
+                end += len(after[0])
+        if needs_space:
+            replacement = " " + replacement
+        content = content[:start] + replacement + content[end:]
+    return content
 
 
 def update_installed_command_frontmatter(
@@ -439,6 +643,12 @@ def update_installed_command_frontmatter(
     refreshing the language-specific ``description`` and ``argument-hint`` fields.
     Missing installed commands are intentionally skipped.
     """
+    from codexspec.installations.metadata import atomic_write
+
+    try:
+        target_dir = _command_directory(target_dir)
+    except (OSError, ValueError):
+        return 0
     if not target_dir.exists() or not templates_dir.exists():
         return 0
 
@@ -449,23 +659,26 @@ def update_installed_command_frontmatter(
     updated_count = 0
     for template_file in templates_dir.glob("*.md"):
         target_path = target_dir / template_file.name
-        if not target_path.exists():
+        original = _translation_input(target_path)
+        if original is None:
             continue
 
         template_content = template_file.read_text(encoding="utf-8")
         template_name = template_file.stem
         rendered_template = translate_template_frontmatter(template_content, template_name, language, translation_cache)
-        fields = {
-            key: value for key, value in extract_frontmatter_fields(rendered_template).items() if value is not None
-        }
-        if not fields:
+        updated_content = _refresh_command_fields(original.text, rendered_template)
+        if updated_content == original.text or _translation_input(target_path) != original:
             continue
-
-        current_content = target_path.read_text(encoding="utf-8")
-        updated_content = apply_translations_to_template(current_content, fields)
-        if updated_content != current_content:
-            target_path.write_text(updated_content, encoding="utf-8")
-            updated_count += 1
+        try:
+            atomic_write(
+                target_path,
+                updated_content.encode("utf-8"),
+                original.mode,
+                before_publish=partial(_check_translation, target_path, original),
+            )
+        except _TranslationChangedError:
+            continue
+        updated_count += 1
 
     return updated_count
 

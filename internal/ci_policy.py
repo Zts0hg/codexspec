@@ -18,6 +18,13 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable
 
+INTERNAL_CLAUDE_COMMANDS = frozenset(
+    {"check-i18n-semantics.md", "translate-docs.md", "update-workflow-diagrams.md", "release.md"}
+)
+# These pre-existing plugin-only commands are still advertised to maintainers.
+# Keep them outside template-derived comparison without deleting or rewriting them.
+COMPATIBILITY_CLAUDE_COMMANDS = frozenset({"review-python-code.md", "review-react-code.md"})
+
 MARKETPLACE = ".claude-plugin/marketplace.json"
 WORKFLOW = ".github/workflows/ci.yml"
 API = Callable[[str], Any]
@@ -216,6 +223,51 @@ def validate_cli_version(source: str, version: str) -> None:
         raise PolicyError("Tag CLI version declaration invalid: " + str(exc)) from exc
 
 
+def plugin_commands(names: set[str]) -> set[str]:
+    """Derive the public menu for a single source tree, excluding repository-only entries."""
+    if (
+        not names
+        or INTERNAL_CLAUDE_COMMANDS & names
+        or any(not re.fullmatch(r"[a-z0-9][a-z0-9-]*\.md", name) for name in names)
+    ):
+        raise PolicyError("Invalid public command layout")
+    return {"./.claude/commands/codexspec/" + name for name in names | COMPATIBILITY_CLAUDE_COMMANDS}
+
+
+def validate_plugin_helper(kind: str, helper: bytes, source: bytes) -> None:
+    if not helper or helper != source:
+        raise PolicyError(f"Plugin {kind} helper differs from source")
+    try:
+        compile(helper, f"tag plugin {kind} helper", "exec", dont_inherit=True)
+    except (SyntaxError, ValueError, TypeError) as exc:
+        raise PolicyError(f"Plugin {kind} helper is not compilable Python") from exc
+
+
+def tagged_commands(objects: Objects, target: dict) -> set[str]:
+    names = {
+        name.decode().removeprefix("templates/commands/")
+        for name in target
+        if name.startswith(b"templates/commands/") and name.endswith(b".md")
+    }
+    expected = plugin_commands(names)
+    for path in [*("templates/commands/" + name for name in names), *(p.removeprefix("./") for p in expected)]:
+        mode, kind, _ = target.get(path.encode(), (None, None, None))
+        if mode not in {b"100644", b"100755"} or kind != b"blob":
+            raise PolicyError("Missing regular resource: " + path)
+    validate_plugin_helper(
+        "commit",
+        objects.file(target, ".claude/commands/codexspec/commit-staged-helper.py"),
+        objects.file(target, "src/codexspec/commit_runtime.py"),
+    )
+    if "cleanup.md" in names:
+        validate_plugin_helper(
+            "cleanup",
+            objects.file(target, ".claude/commands/codexspec/cleanup-helper.py"),
+            objects.file(target, "src/codexspec/cleanup_runtime.py"),
+        )
+    return expected
+
+
 def reference(objects: Objects, head: str, repository: str) -> dict:
     current = objects.inventory(head)
     _, entry = entry_from(objects.file(current, MARKETPLACE))
@@ -237,30 +289,13 @@ def reference(objects: Objects, head: str, repository: str) -> dict:
     validate_cli_version(cli, version)
     if project["version"] != version:
         raise PolicyError("Tag package/CLI version mismatch")
-    names = {
-        name.decode().removeprefix("templates/commands/")
-        for name in target
-        if name.startswith(b"templates/commands/") and name.endswith(b".md")
-    }
-    if not names or any("/" in name for name in names):
-        raise PolicyError("Invalid public command layout")
-    names.update({"review-python-code.md", "review-react-code.md"})
-    expected = {"./.claude/commands/codexspec/" + name for name in names}
+    expected = tagged_commands(objects, target)
     commands = entry["commands"]
     if not isinstance(commands, list) or len(commands) != len(expected) or set(commands) != expected:
         raise PolicyError("Only public/compatibility commands may be exposed")
-    for path in expected:
-        objects.file(target, path.removeprefix("./"))
     if entry["hooks"] != "./.claude/commands/codexspec/hooks/hooks.json" or entry["strict"] is not False:
         raise PolicyError("Invalid root plugin hooks/layout")
     validate_startup_hook(objects.file(target, entry["hooks"].removeprefix("./")))
-    helper = objects.file(target, ".claude/commands/codexspec/commit-staged-helper.py")
-    if helper != objects.file(target, "src/codexspec/commit_runtime.py"):
-        raise PolicyError("Plugin commit helper differs from source")
-    try:
-        compile(helper, "tag plugin commit helper", "exec", dont_inherit=True)
-    except (SyntaxError, ValueError, TypeError) as exc:
-        raise PolicyError("Plugin commit helper is not compilable Python") from exc
     for path in (
         "templates/review-code/index.md",
         "templates/review-code/common.md",

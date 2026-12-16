@@ -337,7 +337,18 @@ def test_s10_marketplace_exposes_exact_public_files(tmp_path, change):
         paths.pop()
     (root / ".claude-plugin").mkdir()
     (root / ".claude-plugin/marketplace.json").write_text(
-        json.dumps({"plugins": [{"name": "codexspec", "commands": paths}]})
+        json.dumps(
+            {
+                "plugins": [
+                    {
+                        "name": "codexspec",
+                        "commands": paths,
+                        "version": "1.2.3",
+                        "source": {"source": "github", "repo": "Zts0hg/codexspec", "ref": "v1.2.3"},
+                    }
+                ]
+            }
+        )
     )
     if change == "none":
         release.check_marketplace(root)
@@ -362,3 +373,36 @@ def test_s08_tag_push_failure_retains_uploaded_artifacts(publisher):
     result, calls, root = publisher(fail="git push")
     assert result.returncode != 0 and calls.count("twine upload") == 1
     assert "git tag" in calls and list((root / "dist").rglob("*.tar.gz"))
+
+
+def test_s16a_exact_published_menu_without_local_history(tmp_path):
+    repo = tmp_path.resolve() / "offline"
+    for directory in ("templates/commands", ".claude/commands/codexspec", ".claude-plugin"):
+        shutil.copytree(ROOT / directory, repo / directory)
+    for source in ("cleanup_runtime.py", "commit_runtime.py"):
+        path = repo / "src/codexspec" / source
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / "src/codexspec" / source, path)
+    menu = repo / ".claude-plugin/marketplace.json"
+    data = json.loads(menu.read_bytes())
+    entry = data["plugins"][0]
+    entry["version"] = "0.7.33"
+    entry["source"]["ref"] = "v0.7.33"
+    directory = "./.claude/commands/codexspec/"
+    entry["commands"] = sorted(
+        {directory + path.name for path in (repo / "templates/commands").glob("*.md") if path.name != "cleanup.md"}
+        | {directory + name for name in ("review-python-code.md", "review-react-code.md")}
+    )
+    menu.write_text(json.dumps(data))
+    release.check_marketplace(repo)
+    for extra in ("cleanup.md", "release.md"):
+        entry["commands"].append(directory + extra)
+        menu.write_text(json.dumps(data))
+        with pytest.raises(release.ReleaseError):
+            release.check_marketplace(repo)
+        entry["commands"].pop()
+    previous = entry["commands"]
+    entry["commands"] = ["\n".join(previous[:2]), *previous[2:]]
+    menu.write_text(json.dumps(data))
+    with pytest.raises(release.ReleaseError):
+        release.check_marketplace(repo)

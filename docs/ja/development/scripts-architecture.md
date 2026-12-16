@@ -2,7 +2,7 @@
 
 ## ランタイムとコマンドのソース
 
-`src/codexspec/` の Python CLI は、`templates/commands/` の完全なコマンドテンプレート、ドキュメントテンプレート、共通のレビュー基準をインストールします。Claude Code にはスラッシュコマンド、Codex には同じソースから生成したネイティブスキルを提供します。27 の公開コマンドは、どちらのホストでも同じワークフローの規則に従います。
+`src/codexspec/` の Python CLI は、`templates/commands/` の完全なコマンドテンプレート、ドキュメントテンプレート、共通のレビュー基準をインストールします。Claude Code にはスラッシュコマンド、Codex には同じソースから生成したネイティブスキルを提供します。28 の公開コマンドは、どちらのホストでも同じワークフローの規則に従います。
 
 ## インストールとプロジェクトコンテキスト
 
@@ -13,6 +13,8 @@
 ## プラットフォーム別ヘルパー
 
 Unix では `scripts/bash/` の Bash スクリプト、Windows では `scripts/powershell/` の PowerShell スクリプトを使います。機能の作成と前提条件チェックは対象機能を解決し、機械可読のコンテキストを返します。`common.sh` と `common.ps1` は各プラットフォームの共通処理を提供し、`review-context` はレビュー対象の情報収集を支援します。独立したコミット用ランタイムは、両プラットフォームで `src/codexspec/commit_runtime.py` から `.codexspec/scripts/commit-staged-helper.py` にコピーされます。
+
+どちらのプラットフォームでも、初期化時に `src/codexspec/cleanup_runtime.py` を `.codexspec/scripts/cleanup-helper.py` にコピーします。Claude プラグインも同じファイルをコマンドと同じディレクトリに含めています。レビューではリポジトリ外の一時コピーの管理に、クリーンアップコマンドでは実行前に各対象を確認するために、このファイルを使います。
 
 ## 機能の識別と成果物の互換性
 

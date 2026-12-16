@@ -2,8 +2,8 @@
 
 # Commandes disponibles
 
-La CLI possède six commandes publiques. Les intégrations d'agents distribuent
-27 commandes : Claude utilise `/codexspec:<name>` et Codex, `$codexspec:<name>`.
+La CLI possède sept commandes publiques. Les intégrations d'agents distribuent
+28 commandes : Claude utilise `/codexspec:<name>` et Codex, `$codexspec:<name>`.
 Les tableaux suivants présentent la notation de Claude pour faciliter la lecture.
 
 <a id="cli-commands"></a>
@@ -13,6 +13,7 @@ Les tableaux suivants présentent la notation de Claude pour faciliter la lectur
 | Commande | Objectif |
 |---------|---------|
 | `codexspec init` | Initialiser ou actualiser un projet pour Claude, Codex ou les deux |
+| `codexspec scan <path>` | Repérer les projets équipés de CodexSpec et, au besoin, les mettre à niveau en toute sécurité |
 | `codexspec check` | Vérifier les outils et dépendances installés |
 | `codexspec version` | Afficher la version et les informations système |
 | `codexspec config` | Consulter ou modifier la configuration du projet |
@@ -77,6 +78,7 @@ Les tableaux suivants présentent la notation de Claude pour faciliter la lectur
 |---------|---------|
 | `/codexspec:commit-staged` | Générer des messages à partir des changements indexés ; prévisualiser ou exécuter un commit autorisé |
 | `/codexspec:pr` | Générer une description structurée de PR/MR |
+| `/codexspec:cleanup` | Examiner le cache des revues et les arbres de travail des fonctionnalités, puis choisir les éléments à conserver ou à supprimer |
 | `/codexspec:release-notes` | Maintenir une entrée du journal des changements et produire le texte d'une publication à partir de l'historique Git |
 | `/codexspec:review-code` | Examiner les changements sélectionnés comme contrôle de défauts ; utiliser `--audit` pour évaluer la qualité dans les chemins indiqués |
 
@@ -88,7 +90,7 @@ Les tableaux suivants présentent la notation de Claude pour faciliter la lectur
 |---------|---------|
 | `/codexspec:config` | Créer, consulter, modifier ou réinitialiser la configuration du projet de façon interactive |
 
-Les anciennes entrées de revue Python/React sont conservées pour la compatibilité du plugin et ne font pas partie des 27 commandes installées. Utilisez `review-code`, qui charge les critères pertinents du langage ou du framework, et `--audit` pour évaluer des chemins.
+Les anciennes entrées de revue Python/React sont conservées pour la compatibilité du plugin et ne font pas partie des 28 commandes installées. Utilisez `review-code`, qui charge les critères pertinents du langage ou du framework, et `--audit` pour évaluer des chemins.
 
 ## Référence des commandes
 
@@ -106,7 +108,7 @@ Crée ou met à jour la constitution du projet. La constitution définit les pri
 
 | Argument | Requis | Description |
 |----------|--------|-------------|
-| `principles description` | Non | Description des principes à inclure (vous serez sollicité si non fournie) |
+| `principles description` | Non | Description des principes à inclure (elle vous sera demandée si vous l’omettez) |
 
 **Ce qu'elle fait :**
 
@@ -170,7 +172,7 @@ Clarifie les exigences via un échange interactif de questions/réponses, confir
 
 | Argument | Requis | Description |
 |----------|--------|-------------|
-| `your idea or requirement` | Non | Description initiale de ce que vous souhaitez construire (vous serez sollicité si non fournie) |
+| `your idea or requirement` | Non | Description initiale de ce que vous souhaitez construire (elle vous sera demandée si vous l’omettez) |
 
 **Ce qu'elle fait :**
 
@@ -179,7 +181,7 @@ Clarifie les exigences via un échange interactif de questions/réponses, confir
 - Co-crée des exigences de haute qualité via le dialogue
 - Se concentre sur le « quoi » et le « pourquoi », pas sur l'implémentation technique
 - Attribue des identifiants stables aux besoins, contraintes, décisions, exclusions et questions ouvertes confirmés
-- Consigne les preuves de l'utilisateur et un journal de confirmation
+- Consigne les éléments fournis par l’utilisateur et tient un journal des confirmations
 - Crée l'espace de travail de la fonctionnalité et `requirements.md`
 
 **Ce qu'elle crée :**
@@ -188,7 +190,7 @@ Clarifie les exigences via un échange interactif de questions/réponses, confir
 .codexspec/specs/{feature-id}-{feature-name}/requirements.md
 ```
 
-Seuls les éléments confirmés deviennent des exigences faisant autorité. Les questions ouvertes restent explicitement ouvertes. Il s'agit de la Confirmation Gate pour les exigences : rien n'engage tant que vous n'avez pas explicitement confirmé le résumé final.
+Seuls les éléments confirmés deviennent des exigences faisant autorité. Les questions en suspens restent signalées comme telles. La confirmation des exigences est une étape obligatoire. Aucune décision ne vous engage avant votre confirmation explicite du résumé final.
 
 **Exemple :**
 
@@ -236,7 +238,7 @@ AI:  [Continues exploring requirements...]
 ### `/codexspec:blueprint`
 
 Utilisez `blueprint` pour préparer plusieurs exigences confirmées avant le
-développement, puis `auto-dev` pour développer cette file :
+développement, puis `auto-dev` pour les mettre en œuvre dans l’ordre de la file.
 
 ```text
 /codexspec:blueprint Add a confirmed requirement for task reminders
@@ -244,7 +246,7 @@ développement, puis `auto-dev` pour développer cette file :
 ```
 
 Avant qu'une exigence soit ajoutée à la file du blueprint, les orientations,
-les choix et les contraintes qui relèvent de l'utilisateur sont résolus.
+les choix et les contraintes qui relèvent de l'utilisateur sont précisés.
 Le fichier partagé `.codexspec/blueprint.md` utilise les états `pending`,
 `in_progress` et `completed`. Vous pouvez ajouter, remplacer, supprimer ou
 réordonner les exigences en attente. Lors de la maintenance du blueprint,
@@ -252,8 +254,8 @@ les entrées en cours et terminées restent en lecture seule.
 
 Auto-dev développe les exigences dans l'ordre du document. Il reprend la
 fonctionnalité en cours avant d'en commencer une autre et relit la file après
-chaque achèvement, ce qui permet aux nouvelles exigences en attente de rejoindre
-l'exécution. Il réalise les étapes SDD, l'implémentation, la vérification, la
+chaque fonctionnalité terminée, pour traiter aussi les exigences ajoutées
+en cours de route. Il réalise les étapes SDD, l'implémentation, la vérification, la
 revue et les corrections dans le cadre des exigences confirmées. L'appel à
 `auto-dev` active son automatisation indépendamment de `workflow.auto_next`,
 sans modifier ce paramètre.
@@ -302,7 +304,7 @@ codexspec show-blueprint
   - Cas limites et approches de traitement
   - Éléments hors périmètre
 - Ajoute des références `Sources` vers les identifiants d'exigence
-- S'arrête pour confirmation utilisateur au lieu de résoudre les conflits d'autorité par supposition
+- En cas de contradiction entre les sources de référence, suspend le travail et demande confirmation à l’utilisateur
 - Examine automatiquement et peut corriger les défauts étayés par des preuves pendant deux tours au maximum
 
 **Ce qu'elle crée :**
@@ -443,6 +445,10 @@ Après la rédaction des tâches, `review-tasks` est exécuté. Un résultat `PA
 ### `/codexspec:implement-tasks`
 
 Exécuter les tâches, vérifier les résultats, effectuer les revues et les corrections.
+
+Dans le répertoire de la fonctionnalité, `implementation.md` décrit les changements importants, les corrections, les vérifications et les risques qui subsistent. Le fichier `review-code.md` conserve le rapport destiné à l’équipe et le verdict de chaque revue formelle, avec les éléments de preuve nécessaires pour comprendre le résultat sans le cache. Les résultats complets lisibles par machine restent dans l’espace de stockage externe des revues. Les deux fichiers présentent d’abord l’état actuel et relient les constats aux corrections et aux vérifications ultérieures. À la reprise, vous poursuivez le même historique sans refaire le travail terminé.
+
+Pendant l’implémentation, quelques notes suffisent pour reprendre le travail. Avant la livraison, `implement-tasks` lit intégralement les deux fichiers, organise le récit et supprime les répétitions. Il confronte ensuite les documents remaniés aux éléments de preuve et vérifie leur structure, leur clarté et leurs liens. Des documents incomplets bloquent la livraison même si la revue de code a abouti à un verdict favorable. Les nouveaux évaluateurs reçoivent tous les autres fichiers sélectionnés, mais jamais ces deux historiques. Consigner les seuls résultats effectifs de la revue ne nécessite aucune nouvelle revue de code si les autres éléments de preuve restent inchangés.
 
 ```text
 /codexspec:implement-tasks <feature-dir>
@@ -589,7 +595,7 @@ AI:  Overall Status: NEEDS_REVISION
 **Conseils :**
 
 - Lancez-la avant `/codexspec:spec-to-design`
-- Considérez `BLOCKED` et `NEEDS_REVISION` comme non prêts à continuer
+- Si vous obtenez `BLOCKED` ou `NEEDS_REVISION`, attendez de résoudre les problèmes avant de poursuivre
 - Ne transformez pas les avis en exigences
 - Relancez après avoir appliqué des correctifs
 
@@ -677,7 +683,7 @@ Valide le découpage en tâches sous l'angle de la couverture, des résultats v�
 - Ne valide l'ordre test-first que lorsqu'une source faisant autorité l'exige
 - Vérifie que chaque tâche a un résultat unique contrôlable
 - Valide les dépendances (pas de cycles, ordre correct)
-- Revoyez les marqueurs de parallélisation
+- Vérifie les marqueurs de parallélisation
 - Valide les chemins de fichiers
 - Exige les champs de preuve pour chaque défaut
 - Rapporte les affinages de processus facultatifs sous forme d'avis
@@ -992,8 +998,8 @@ Capture les connaissances réutilisables transverses dans `.codexspec/profile/` 
 **Revue manuelle :**
 
 - `/codexspec:distill review`, ou un appel direct sans nouveau segment à extraire, ouvre une page HTML hors ligne servie uniquement depuis `127.0.0.1`. Son en-tête nomme le répertoire de projet dans lequel la session écrira, afin que deux revues ouvertes côte à côte ne puissent pas être confondues.
-- La page prend en charge la révision structurée, la validation, le rejet, le report, la consolidation, un récapitulatif complet de ce qui est préparé et un **Tout appliquer** explicite. Une révision ou une fusion doit afficher sa prévisualisation Markdown finale exacte avant que la même action puisse être préparée ; la page indique dans lequel des trois états de prévisualisation se trouve chaque enregistrement — pas de prévisualisation, conforme aux modifications actuelles, ou modifié depuis la prévisualisation — avant que vous n'utilisiez une commande de décision.
-- Toute action qui supprime des fichiers d'enregistrement demande une seconde confirmation énonçant sa conséquence : le rejet nomme le fichier que l'application supprimera, une fusion nomme le nombre d'enregistrements membres qu'elle supprimera, et l'abandon du brouillon nomme le nombre de décisions préparées qui seront perdues.
+- La page prend en charge la révision structurée, la validation, le rejet, le report, la consolidation, un récapitulatif complet de ce qui est préparé et une option de validation explicite, **Tout appliquer**. Une révision ou une fusion doit afficher sa prévisualisation Markdown finale exacte avant que la même action puisse être préparée ; la page indique dans lequel des trois états de prévisualisation se trouve chaque enregistrement — pas de prévisualisation, conforme aux modifications actuelles, ou modifié depuis la prévisualisation — avant que vous n'utilisiez une commande de décision.
+- Toute action qui supprime des fichiers d'enregistrement demande une seconde confirmation énonçant sa conséquence : le rejet nomme le fichier que l'application supprimera, une fusion indique combien d’enregistrements seront supprimés et l’abandon du brouillon précise combien de décisions préparées seront perdues.
 - Un enregistrement ne devient `vetted` qu'avec une approbation humaine **et** une preuve de vérification fondée sur un résultat. La page indique, avant que vous ne choisissiez la validation, si les preuves enregistrées satisfont déjà cette exigence.
 - La file regroupe les enregistrements selon ce qui est décidé et indique combien des enregistrements en attente sont déjà réglés. Préparer une décision fait passer à l'enregistrement suivant non décidé ; un interrupteur dans l'en-tête le désactive.
 - La page s'utilise au clavier : appuyez sur `?` pour voir les touches. Aucune touche seule n'applique le lot, n'annule la session ni n'abandonne le brouillon.
@@ -1119,7 +1125,7 @@ AI:  Generating Pull Request description...
 
 - Omettez `--spec` pour les petits correctifs ou les changements sans spécification formelle
 - Combinez avec `/codexspec:commit-staged` pour produire à la fois un message de commit et une description de PR depuis le même travail
-- Consultez l'[étude de cas du générateur de descriptions de PR](../case-studies/case-study-pr-description-generator.md) pour un exemple complet et bout-en-bout de cette commande (notamment la façon dont le contexte spec.md est intégré)
+- Consultez l'[étude de cas du générateur de descriptions de PR](../case-studies/case-study-pr-description-generator.md) pour un exemple complet de cette commande (notamment la façon dont le contexte spec.md est intégré)
 
 ---
 
@@ -1157,6 +1163,26 @@ et les parents ; les avances rapides ne créent aucun commit.
 
 ---
 
+### `/codexspec:cleanup`
+
+`/codexspec:cleanup` commence par dresser, en lecture seule, l’inventaire du cache des revues, des branches de fonctionnalité et des arbres de travail locaux. Vous choisissez ce qu’il faut conserver, intégrer ou supprimer. À la fin de chaque revue, CodexSpec ne supprime automatiquement que les copies temporaires réservées à cette revue, une fois que tous les processus ont cessé de les utiliser et que la transmission des éléments de preuve a été vérifiée. La branche et l’arbre de travail restent en place une fois la fonctionnalité terminée.
+
+```text
+/codexspec:cleanup
+/codexspec:cleanup --cache
+$codexspec:cleanup --branches --feature 2026-0714-1030ab-payment
+```
+
+Utilisez `--cache` ou `--branches` pour limiter l’inventaire. Dans les deux cas, vous pouvez ajouter `--feature` suivi du nom complet de la fonctionnalité. Sans option, l’assistant examine les deux catégories dans le dépôt courant. L’utilitaire fourni lors de l’initialisation du projet et avec le plugin Claude nécessite Python 3.11 ou une version ultérieure, ainsi que Git.
+
+Examinez les étapes proposées, les risques et l’estimation de l’espace récupérable. Même après la fusion d’une branche, son arbre de travail peut contenir l’unique copie de ressources ignorées par Git ou servir à une tâche en cours. Vous pouvez autoriser certains transferts, des commits ou une intégration locale et supprimer l’arbre de travail tout en conservant la branche. L’assistant vérifie à nouveau la situation à chaque étape et suspend les opérations concernées en cas de changement.
+
+Désignez explicitement chaque contenu sans autre copie à abandonner, chaque résultat antérieur à supprimer et chaque service ou tâche à modifier. La perte des éléments de preuve peut imposer une nouvelle revue complète. Le nettoyage local peut précéder le push. Si la branche locale par défaut ne contient pas le dernier commit de la branche de fonctionnalité, celle-ci est conservée sauf si vous acceptez expressément de renoncer à l’historique présenté. La suppression d’une branche distante nécessite une demande et une autorisation distinctes. Il faut aussi vérifier juste avant l’opération que la branche par défaut du dépôt distant contient bien le commit exact en tête de la branche visée.
+
+En cas d’échec partiel, refaites l’inventaire avant de réessayer. La réduction de la taille d’un répertoire peut différer du gain réel d’espace disque.
+
+---
+
 ### `/codexspec:review-code`
 
 Examine la modification Git sélectionnée comme un contrôle de défauts strict avant fusion. La cible par défaut comprend l'écart complet de la fonctionnalité ; les sélecteurs explicites choisissent les changements enregistrés dans des commits, changements sans commit ou un commit unique, sans accepter de filtre de chemin.
@@ -1187,7 +1213,7 @@ Chaque forme du contrôle de défauts accepte aussi `--decided-by reviewer|ask`,
 
 Le contrôle inventorie tous les artefacts sélectionnés, évalue les exigences applicables et exécute cinq phases dans cet ordre : Scope, System Contract, Behavior, Risk et Verification. Il consigne les contrats intermodules étayés par des preuves et les partitions de revue sémantiques ; chaque cause racine répétable et validée déclenche, avant la fin du passage, une recherche bornée des occurrences apparentées. Les six sections du rapport sont suivies d'un bloc de résultat unique `<review-code-result>` lisible par machine avec `schema_version: "3"`. Le bloc de résultat transmet l'identité de la cible, la couverture et les obligations objectives à revérifier après réparation. L'appelant conserve ces obligations neutres pour une nouvelle revue complète, sans transmettre le raisonnement de réparation ni les conclusions précédentes sur la correction. Le verdict est `PASS`, `FAIL` ou `INCONCLUSIVE` : tout défaut P0-P3 produit `FAIL` ; l'absence de preuve obligatoire ou une couverture incomplète produit `INCONCLUSIVE`.
 
-**Tours incrémentaux.** Après une correction, `--incremental-from <fingerprint>` ne réexamine que ce qui a changé depuis ce résultat antérieur : les fichiers modifiés, les partitions de revue et les contrats qu'ils touchent, ainsi que les obligations reportées. La couverture des fichiers inchangés et non affectés est réutilisée, et le relecteur signale tout de même chaque défaut qu'il trouve ailleurs. Un `PASS` incrémental ne termine jamais une fonctionnalité : `implement-tasks` lance d'abord une revue complète, puis des revues incrémentales après chaque correction, et enfin une nouvelle revue complète comme acceptation finale. Les enregistrements de revue sont écrits hors du dépôt, dans votre répertoire de cache utilisateur (`~/.cache/codexspec/review/` ou `%LOCALAPPDATA%\codexspec\review\`) ; seuls le rapport et le bloc de résultat apparaissent dans la conversation.
+**Tours incrémentaux.** Après une correction, `--incremental-from <fingerprint>` ne réexamine que ce qui a changé depuis ce résultat antérieur : les fichiers modifiés, les partitions de revue et les contrats qu'ils touchent, ainsi que les obligations reportées. La couverture des fichiers inchangés et non affectés est réutilisée, et le relecteur signale tout de même chaque défaut qu'il trouve ailleurs. Un `PASS` incrémental ne termine jamais une fonctionnalité : `implement-tasks` lance d'abord une revue complète, puis des revues incrémentales après chaque correction, et enfin une nouvelle revue complète comme acceptation finale. Les enregistrements de revue sont écrits hors du dépôt, dans votre répertoire de cache utilisateur (`~/.cache/codexspec/review/` ou `%LOCALAPPDATA%\codexspec\review\`). Le rapport et le bloc de résultat figurent aussi dans la conversation. Pendant l’implémentation, le processus appelant conserve le rapport destiné à l’équipe dans le fichier `review-code.md` de la fonctionnalité et consigne les suites données dans `implementation.md`. Ces documents sont distincts du cache d’exécution externe.
 
 **Mode de décision.** `review.decided_by` dans `.codexspec/config.yml` détermine qui tranche sur un constat dont le déclencheur sort du contexte d'utilisation réel du projet, par exemple une entrée que le projet ne reçoit jamais. Avec la valeur par défaut `reviewer`, la revue se comporte exactement comme avant. Avec `ask`, la revue signale ce point comme une décision de scénario en attente au lieu d'échouer, et `implement-tasks` vous demande une seule fois : le corriger, ou accepter que le scénario est hors périmètre. Votre réponse est consignée dans `requirements.md` comme une entrée `CON` ou `OUT` confirmée, afin que les tours suivants ne la soulèvent plus.
 
@@ -1269,13 +1295,13 @@ AI:  # Code Review Report
 **Conseils :**
 
 - Passez plusieurs chemins pour examiner une partie ciblée, par ex. `src/ tests/`
-- Le score est consultatif ; les constats CRITICAL/HIGH constituent le base pour décider des corrections à apporter
+- Le score est consultatif ; les constats CRITICAL/HIGH constituent la base des décisions sur les corrections à apporter
 
 ---
 
 ### `/codexspec:config`
 
-Gère la configuration du projet de façon interactive (créer/consulter/modifier/réinitialiser). Il s'agit de l'équivalent en slash command du CLI `codexspec config`, idéal pour les installations via Plugin Marketplace.
+Gère la configuration du projet de façon interactive (créer/consulter/modifier/réinitialiser). Il s'agit de la version sous forme de commande à barre oblique de la commande CLI `codexspec config`, idéal pour les installations via Plugin Marketplace.
 
 **Syntaxe :**
 
@@ -1340,7 +1366,7 @@ AI:  ✓ Updated language.output: "zh-CN"
 
 - Utilisez `/codexspec:config --view` pour inspecter l'état courant avant toute modification
 - Une config neuve ou réinitialisée n'écrit que `output` ; ne réglez `interaction`/`document` que lorsqu'ils doivent différer de `output`
-- Pour des changements scriptés dans un terminal, préférez le CLI `codexspec config` (`--set-lang`, `--set-interaction-lang`, `--set-document-lang`, `--set-commit-lang`, `--auto-next`)
+- Pour des changements scriptés dans un terminal, préférez la CLI `codexspec config` (`--set-lang`, `--set-interaction-lang`, `--set-document-lang`, `--set-commit-lang`, `--auto-next`)
 
 Le menu interactif gère aussi `workflow.auto_distill`, `workflow.auto_maintenance`, `workflow.worktrees` et `review.decided_by`. Les modifications de configuration suivent le routage des worktrees et prennent effet dans chaque checkout séparément.
 

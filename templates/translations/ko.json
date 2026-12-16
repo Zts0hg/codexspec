@@ -180,6 +180,10 @@
     "description": "스테이징된 변경만으로 메시지를 만들고 승인된 커밋을 실행하며, -p를 사용하면 커밋 없이 미리 보기만 제공합니다.",
     "argument-hint": "[-p] -p를 사용하면 커밋하지 않고 메시지만 미리보기"
   },
+  "cleanup": {
+    "description": "리뷰 캐시, 기능 브랜치와 작업 트리를 확인하고 승인된 항목을 정리합니다.",
+    "argument-hint": "[--feature <전체-기능-이름>] [--cache | --branches]"
+  },
   "pr": {
     "description": "브랜치 간 차이로 GitHub PR 또는 GitLab MR의 제목, 설명, 검증 안내를 작성합니다."
   },

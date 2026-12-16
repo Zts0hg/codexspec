@@ -37,9 +37,9 @@ class TestGetCommandsMetadata:
         assert isinstance(result, list)
 
     def test_returns_correct_count(self) -> None:
-        """Should return 27 commands (13 core + 9 enhanced + 3 git + 1 review + 1 utility)."""
+        """Should return 28 commands (13 core + 9 enhanced + 4 git + 1 review + 1 utility)."""
         result = get_commands_metadata()
-        assert len(result) == 27
+        assert len(result) == 28
 
     def test_core_commands_count(self) -> None:
         """Should have 13 core commands."""
@@ -107,10 +107,10 @@ class TestGetCommandsMetadata:
         assert abs(names.index("reverse-spec") - names.index("onboard")) == 1
 
     def test_git_commands_count(self) -> None:
-        """Should have 3 git commands."""
+        """Should have 4 git commands."""
         result = get_commands_metadata()
         git_commands = [c for c in result if c["category"] == "git"]
-        assert len(git_commands) == 3
+        assert len(git_commands) == 4
 
     def test_release_notes_registered(self) -> None:
         """release-notes is registered as a git-family command."""

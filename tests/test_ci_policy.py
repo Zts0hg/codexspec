@@ -28,6 +28,7 @@ def make_release_repo(tmp_path):
         "pyproject.toml",
         "src/codexspec/__init__.py",
         "src/codexspec/commit_runtime.py",
+        "src/codexspec/cleanup_runtime.py",
         ".claude-plugin/marketplace.json",
         ".github/workflows/ci.yml",
     ]
@@ -45,6 +46,8 @@ def make_release_repo(tmp_path):
         target.write_bytes((ROOT / name).read_bytes())
     data = json.loads((repo / policy.MARKETPLACE).read_text())
     version = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    # A pointer-only update fixture uses the tagged menu on both sides.
+    data["plugins"][0]["commands"] = _prospective_commands(repo)
     data["plugins"][0]["source"]["ref"] = "v0.7.0"
     data["plugins"][0]["version"] = "0.7.0"
     (repo / policy.MARKETPLACE).write_text(json.dumps(data))
@@ -707,3 +710,83 @@ def test_tagged_python_format_check_does_not_execute_code(release_repo, tmp_path
     head = commit(repo)
     assert policy.validate_reference(repo, head, "Zts0hg/codexspec")["tag_commit"] == tagged
     assert not sentinel.exists()
+
+
+def _prospective_commands(repo):
+    names = {p.name for p in (repo / "templates/commands").glob("*.md")}
+    return [
+        "./.claude/commands/codexspec/" + name
+        for name in sorted(names | {"review-python-code.md", "review-react-code.md"})
+    ]
+
+
+def test_s16a_previous_tag_and_current_bundle_do_not_share_a_menu(tmp_path):
+    from internal.release import ReleaseError, check_marketplace
+
+    repo, base, head, version = make_release_repo(tmp_path)
+    git(repo, "checkout", "--detach", base)
+    for name in (
+        "templates/commands/cleanup.md",
+        ".claude/commands/codexspec/cleanup.md",
+        "src/codexspec/cleanup_runtime.py",
+        ".claude/commands/codexspec/cleanup-helper.py",
+    ):
+        git(repo, "rm", name)
+    previous = commit(repo)
+    git(repo, "tag", "-f", "v" + version, previous)
+    git(repo, "checkout", head, "--", "templates", ".claude", "src", policy.MARKETPLACE)
+    marketplace = repo / policy.MARKETPLACE
+    current = json.loads(marketplace.read_bytes())
+    previous_entry = copy.deepcopy(current)
+    previous_entry["plugins"][0]["commands"].remove("./.claude/commands/codexspec/cleanup.md")
+    marketplace.write_text(json.dumps(previous_entry))
+    ahead = commit(repo)
+    check_marketplace(repo)
+    assert policy.validate_reference(repo, ahead, "Zts0hg/codexspec")["tag_commit"] == previous
+    marketplace.write_text(json.dumps(current))
+    with pytest.raises(ReleaseError):
+        check_marketplace(repo)
+    invalid = commit(repo)
+    with pytest.raises(policy.PolicyError):
+        policy.validate_reference(repo, invalid, "Zts0hg/codexspec")
+
+
+@pytest.mark.parametrize("defect", ["missing", "stale", "syntax"])
+def test_s16b_broken_cleanup_helper_cannot_ship_or_be_selected(release_repo, defect):
+    from internal.release import ReleaseError, check_marketplace
+
+    repo, base, head, version = release_repo
+    path = ".claude/commands/codexspec/cleanup-helper.py"
+    if defect == "missing":
+        (repo / path).unlink()
+    elif defect == "stale":
+        (repo / path).write_bytes(b"pass\n")
+    else:
+        for name in (path, "src/codexspec/cleanup_runtime.py"):
+            (repo / name).write_bytes(b"return 3\n")
+    with pytest.raises(ReleaseError):
+        check_marketplace(repo)
+    git(repo, "checkout", base, "--", policy.MARKETPLACE)
+    broken = commit(repo)
+    git(repo, "tag", "-f", "v" + version, broken)
+    git(repo, "checkout", head, "--", policy.MARKETPLACE)
+    restored = commit(repo)
+    with pytest.raises(policy.PolicyError, match="cleanup|Python"):
+        policy.validate_reference(repo, restored, "Zts0hg/codexspec")
+
+
+def test_s16a_adding_to_the_menu_requires_full_ci(release_repo):
+    repo, base, head, version = release_repo
+    data = json.loads((repo / policy.MARKETPLACE).read_bytes())
+    old = copy.deepcopy(data)
+    old["plugins"][0]["commands"].remove("./.claude/commands/codexspec/cleanup.md")
+    old["plugins"][0]["version"] = "0.7.0"
+    old["plugins"][0]["source"]["ref"] = "v0.7.0"
+    (repo / policy.MARKETPLACE).write_text(json.dumps(old))
+    source = commit(repo)
+    git(repo, "tag", "-f", "v" + version, source)
+    git(repo, "checkout", head, "--", policy.MARKETPLACE)
+    new = commit(repo)
+    assert policy.validate_reference(repo, new, "Zts0hg/codexspec")["tag_commit"] == source
+    run, jobs = evidence(source)
+    assert policy.assess(repo, source, new, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"

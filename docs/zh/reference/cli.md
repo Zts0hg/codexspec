@@ -93,6 +93,15 @@ codexspec init . --force --ai both
 
 编写实现计划使用 `design-to-plan`。更新安装时会移除旧的 `spec-to-plan` 入口，不提供兼容别名。
 
+给项目增加清理功能时，直接运行 `codexspec scan <path> --upgrade` 即可，无须先更新电脑上的 CLI。如果团队定制过以下 CodexSpec 文件，建议先检查这些位置。
+
+- `.codexspec/scripts/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup.md`
+- `.agents/skills/codexspec-cleanup/SKILL.md`
+
+旧版 CLI 可能会替换上述位置中已提交到 Git、此后未再修改的自定义文件。原文件可从 Git 找回。如果相关文件有本地改动，或无法确认 Git 状态，升级仍会跳过该项目。随清理功能一起发布的新版 CLI 还会保护上次安装清单中未登记且内容不同的文件。项目放在其他位置的命令，例如 `.claude/commands/cleanup.md`，不受影响。
+
 <details>
 <summary>CLI 初始化选项</summary>
 

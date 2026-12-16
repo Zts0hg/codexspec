@@ -16,6 +16,7 @@ from codexspec.i18n import get_interaction_language
 from codexspec.translator import translate
 
 from .discovery import discover
+from .metadata import METADATA
 from .release import acquire_release
 from .upgrade import UnsafeProjectError, apply_plan, preflight, prepare_plan, project_options, state
 
@@ -90,6 +91,7 @@ def run_scan(start: Path, *, upgrade: bool, yes: bool, console: Console) -> int:
                     inputs = {
                         name: state(root, name)
                         for name in (
+                            METADATA,
                             ".codexspec/config.yml",
                             "CLAUDE.md",
                             "AGENTS.md",
@@ -99,7 +101,7 @@ def run_scan(start: Path, *, upgrade: bool, yes: bool, console: Console) -> int:
                     ai, language_choice = project_options(root)
                     files = release.render(root, ai, language_choice)
                     plan = prepare_plan(root, release.version, ai, language_choice, files)
-                    plan.inputs = inputs
+                    plan.inputs.update(inputs)
                     preflight(plan)
                 except (OSError, ValueError, subprocess.SubprocessError) as exc:
                     skipped += 1

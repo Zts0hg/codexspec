@@ -23,6 +23,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
 from rich.table import Table
+from rich.text import Text
 
 from .automation import (
     AUTO_DEV_HEARTBEAT_INTERVAL_SECONDS,
@@ -1102,7 +1103,8 @@ def list_commands() -> None:
             cat_msg = translate(f"cli.list_commands.category_{cat}", language, count=len(commands))
             console.print(f"[bold cyan]{cat_msg}[/bold cyan]")
             for cmd in commands:
-                console.print(f"  {cmd['display_name']:<30} [dim]{cmd['description']}[/dim]")
+                label = Text(f"  {cmd['display_name']:<30} ")
+                console.print(label.append(safe_terminal(cmd["description"]), style="dim"))
             console.print()
 
     console.print(f"[dim]{translate('cli.list_commands.usage_hint', language)}[/dim]")
@@ -1229,7 +1231,35 @@ def init(
         console.print(f"[red]{translate('cli.init.error_no_project_name', 'en')}[/red]")
         raise typer.Exit(1)
 
-    config_file = target_dir / ".codexspec" / "config.yml"
+    from .cleanup_runtime import installation_directory
+
+    try:
+        target_dir = installation_directory(target_dir)
+    except (OSError, ValueError) as exc:
+        console.print(str(exc), markup=False)
+        raise typer.Exit(1) from exc
+
+    from .installations.metadata import checked_path
+
+    def checked_output(name: str) -> Path:
+        # Earlier output paths can become reachable through a later writer
+        # between preparation, installation and interactive confirmations.
+        try:
+            return checked_path(target_dir, name, writing=True)
+        except (OSError, ValueError) as exc:
+            console.print(str(exc), markup=False)
+            raise typer.Exit(1) from exc
+
+    def create_text(name: str, content: str) -> None:
+        try:
+            with checked_output(name).open("x", encoding="utf-8") as stream:
+                stream.write(content)
+        except OSError as exc:
+            console.print(str(exc), markup=False)
+            raise typer.Exit(1) from exc
+
+    config_name = ".codexspec/config.yml"
+    config_file = checked_output(config_name)
     config_exists = config_file.exists()
 
     def _normalize_lang_option(raw: str) -> str:
@@ -1315,24 +1345,39 @@ def init(
             console.print(translate("cli.init.error_use_force", normalized_lang))
             raise typer.Exit(1)
 
-    from .installations.metadata import METADATA
+    from .installations.metadata import CLEANUP_PATHS, METADATA, SHARED_CLEANUP_HELPER
     from .installations.render import render_installation
-    from .installations.retirement import installation_metadata, prepare_retirement
-    from .installations.upgrade import apply_plan, state
+    from .installations.retirement import installation_metadata, prepare_retirement, selected_path
+    from .installations.upgrade import CleanupInstall, apply_plan, state
+
+    def confirm_command_change(message: str) -> bool:
+        approved = Confirm.ask(message, default=True)
+        # Users may edit the command or its installation record while the
+        # prompt is open. The answer only covers the inspected destinations.
+        try:
+            cleanup.check()
+        except (OSError, ValueError) as exc:
+            console.print(str(exc), markup=False)
+            raise typer.Exit(1) from exc
+        return approved
 
     command_update_approved = False
     try:
         previous_metadata_state = state(target_dir, METADATA)
         previous_installation = installation_metadata(target_dir)
+        cleanup_inputs = {
+            name: state(target_dir, name) for name in CLEANUP_PATHS if selected_path(name, integration_keys)
+        }
+        cleanup_inputs[METADATA] = previous_metadata_state
         expected_installation = render_installation(target_dir, ai, normalized_lang)
+        cleanup = CleanupInstall(target_dir, cleanup_inputs, force, expected_installation, previous_installation)
+        cleanup.check()
         retirement_plan = prepare_retirement(target_dir, integration_keys, expected_installation, commands_only=False)
         if state(target_dir, METADATA) != previous_metadata_state:
             raise ValueError("installation metadata changed during preparation")
         if retirement_plan is not None:
             if "claude" in integration_keys and not force:
-                command_update_approved = Confirm.ask(
-                    translate("cli.init.update_confirm", normalized_lang), default=True
-                )
+                command_update_approved = confirm_command_change(translate("cli.init.update_confirm", normalized_lang))
                 if not command_update_approved:
                     console.print("Installation update incomplete; command updates were declined.", markup=False)
                     raise typer.Exit(1)
@@ -1366,6 +1411,11 @@ def init(
     from .commit_runtime import install_helper
 
     install_helper(codexspec_dir / "scripts")
+    try:
+        cleanup.install_helper(target_dir / SHARED_CLEANUP_HELPER)
+    except (OSError, ValueError) as exc:
+        console.print(str(exc), markup=False)
+        raise typer.Exit(1) from exc
 
     # Copy helper scripts based on platform
     scripts_source_dir = get_scripts_dir()
@@ -1375,8 +1425,9 @@ def init(
             ps_scripts = scripts_source_dir / "powershell"
             if ps_scripts.exists():
                 for script_file in ps_scripts.glob("*.ps1"):
-                    dest_file = codexspec_dir / "scripts" / script_file.name
-                    dest_file.write_bytes(script_file.read_bytes())
+                    script_data = script_file.read_bytes()
+                    script_name = f".codexspec/scripts/{script_file.name}"
+                    checked_output(script_name).write_bytes(script_data)
                     console.print(f"[green]Copied script:[/green] {script_file.name}")
             else:
                 console.print("[yellow]Warning: PowerShell scripts directory not found[/yellow]")
@@ -1385,9 +1436,11 @@ def init(
             bash_scripts = scripts_source_dir / "bash"
             if bash_scripts.exists():
                 for script_file in bash_scripts.glob("*.sh"):
-                    dest_file = codexspec_dir / "scripts" / script_file.name
-                    dest_file.write_bytes(script_file.read_bytes())
+                    script_data = script_file.read_bytes()
+                    script_name = f".codexspec/scripts/{script_file.name}"
+                    checked_output(script_name).write_bytes(script_data)
                     if script_file.name in {"create-new-feature.sh", "check-prerequisites.sh", "review-context.sh"}:
+                        dest_file = checked_output(script_name)
                         dest_file.chmod(dest_file.stat().st_mode | 0o111)
                     console.print(f"[green]Copied script:[/green] {script_file.name}")
             else:
@@ -1399,8 +1452,9 @@ def init(
     docs_templates_dir = get_templates_dir() / "docs"
     if docs_templates_dir.exists():
         for template_file in docs_templates_dir.glob("*.md"):
-            dest_file = codexspec_dir / "templates" / "docs" / template_file.name
-            dest_file.write_text(template_file.read_text(encoding="utf-8"), encoding="utf-8")
+            template_text = template_file.read_text(encoding="utf-8")
+            dest_file = checked_output(f".codexspec/templates/docs/{template_file.name}")
+            dest_file.write_text(template_text, encoding="utf-8")
             console.print(f"[green]Copied template:[/green] {template_file.name}")
     else:
         console.print("[yellow]Warning: Docs templates directory not found[/yellow]")
@@ -1436,7 +1490,7 @@ def init(
             console.print(f"[dim]{translate('cli.init.migration_old_structure', normalized_lang)}[/dim]")
             console.print(f"[dim]{translate('cli.init.migration_new_structure', normalized_lang)}[/dim]")
 
-            if force or Confirm.ask(translate("cli.init.migration_confirm", normalized_lang), default=True):
+            if force or confirm_command_change(translate("cli.init.migration_confirm", normalized_lang)):
                 if migrate_old_commands(claude_dir, old_files):
                     console.print(f"[green]{translate('cli.init.migration_complete', normalized_lang)}[/green]")
                     migration_happened = True
@@ -1445,41 +1499,44 @@ def init(
             else:
                 console.print(f"[dim]{translate('cli.init.migration_skipped', normalized_lang)}[/dim]")
 
-        # Install or update commands (translate after migration if user wants)
-        if migration_happened:
-            # Migration moved files, ask if user wants to update/translate them
-            if (
-                force
-                or command_update_approved
-                or Confirm.ask(translate("cli.init.update_confirm", normalized_lang), default=True)
-            ):
-                refresh_review_standards = True
-                count = install_commands_to_subdir(
-                    codexspec_commands_dir, templates_dir, force=True, language=normalized_lang
-                )
-                console.print(f"[green]{translate('cli.init.commands_updated', normalized_lang, count=count)}[/green]")
-        elif should_update_commands(codexspec_dir):
+        updating = migration_happened or should_update_commands(codexspec_dir)
+        if updating and not migration_happened:
             console.print()
-            if (
-                force
-                or command_update_approved
-                or Confirm.ask(translate("cli.init.update_confirm", normalized_lang), default=True)
-            ):
-                refresh_review_standards = True
+        if (
+            not updating
+            or force
+            or command_update_approved
+            or confirm_command_change(translate("cli.init.update_confirm", normalized_lang))
+        ):
+            try:
                 count = install_commands_to_subdir(
-                    codexspec_commands_dir, templates_dir, force=True, language=normalized_lang
+                    codexspec_commands_dir,
+                    templates_dir,
+                    force=force or updating,
+                    language=normalized_lang,
+                    cleanup=cleanup,
                 )
+            except (OSError, ValueError, RuntimeError) as exc:
+                console.print(str(exc), markup=False)
+                raise typer.Exit(1) from exc
+            if updating:
+                refresh_review_standards = True
                 console.print(f"[green]{translate('cli.init.commands_updated', normalized_lang, count=count)}[/green]")
-        else:
-            count = install_commands_to_subdir(codexspec_commands_dir, templates_dir, language=normalized_lang)
-            cmd_path = f".claude/commands/{COMMANDS_SUBDIR}/"
-            msg = translate("cli.init.commands_installed", normalized_lang, count=count, path=cmd_path)
-            console.print(f"[green]{msg}[/green]")
+            else:
+                cmd_path = f".claude/commands/{COMMANDS_SUBDIR}/"
+                msg = translate("cli.init.commands_installed", normalized_lang, count=count, path=cmd_path)
+                console.print(f"[green]{msg}[/green]")
 
     for integration in integrations:
         if integration.key == "claude":
             continue
-        count = integration.install(target_dir, templates_dir, force=force, language=normalized_lang)
+        try:
+            count = integration.install(
+                target_dir, templates_dir, force=force, language=normalized_lang, cleanup=cleanup
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            console.print(str(exc), markup=False)
+            raise typer.Exit(1) from exc
         console.print(
             f"[green]{translate('cli.init.commands_installed', normalized_lang, count=count, path='.agents/skills/')}"
             "[/green]"
@@ -1503,7 +1560,6 @@ def init(
     # Build the full {key: value} map to write: the output base (if resolved) plus
     # the per-dimension overrides. config.yml is never fully regenerated -- not
     # even under --force -- and keys the user did not specify are always preserved.
-    config_file = codexspec_dir / "config.yml"
     keys_to_write: dict[str, str] = {}
     if output_value is not None:
         keys_to_write["output"] = output_value
@@ -1521,7 +1577,7 @@ def init(
                 created=datetime.now().strftime("%Y-%m-%d"),
             )
             config_content = _set_config_ai_content(config_content, ai)
-            config_file.write_text(config_content, encoding="utf-8")
+            create_text(config_name, config_content)
             wrote_keys = list(keys_to_write.keys())
             lang_name = get_language_name(normalized_lang)
             msg = translate(
@@ -1533,9 +1589,9 @@ def init(
         else:
             # Existing project: update each chosen key in place, preserving the rest.
             for key, value in keys_to_write.items():
-                if update_language_field(config_file, key, value):
+                if update_language_field(checked_output(config_name), key, value):
                     wrote_keys.append(key)
-    if config_file.exists():
+    if checked_output(config_name).exists():
         _update_project_ai(config_file, ai)
 
     # Non-blocking notice of which language keys were set (REQ-010).
@@ -1553,23 +1609,23 @@ def init(
         # regenerable artifact (like commands/scripts). Never overwrite an existing
         # body -- even under --force. --force only auto-confirms the one safe,
         # idempotent change: prepending the constitution @import if it is missing.
-        claude_md = target_dir / "CLAUDE.md"
+        claude_md = checked_output("CLAUDE.md")
         if not claude_md.exists():
             project_name = target_dir.name
-            claude_md.write_text(_get_claude_md_content(project_name), encoding="utf-8")
+            create_text("CLAUDE.md", _get_claude_md_content(project_name))
             console.print(f"[green]{translate('cli.init.created_file', normalized_lang, file='CLAUDE.md')}[/green]")
         else:
             # Existing CLAUDE.md: ensure the compliance @import, never clobber the body.
             if not has_compliance_section(claude_md):
                 if force or confirm_add_compliance(normalized_lang):
-                    prepend_compliance_section(claude_md)
+                    prepend_compliance_section(checked_output("CLAUDE.md"))
                     console.print(f"[green]{translate('cli.init.compliance_added', normalized_lang)}[/green]")
 
         # Inject the profile block AFTER creation/compliance so it never clobbers
         # the compliance @import or the user's body (bounded, idempotent).
-        inject_profile_block(claude_md)
-        inject_commit_guidance(claude_md, "/codexspec:commit-staged")
-        inject_specs_context(claude_md)
+        inject_profile_block(checked_output("CLAUDE.md"))
+        inject_commit_guidance(checked_output("CLAUDE.md"), "/codexspec:commit-staged")
+        inject_specs_context(checked_output("CLAUDE.md"))
 
     # Initialize git if requested
     if not no_git and not (target_dir / ".git").exists():
@@ -1597,7 +1653,7 @@ def init(
             )
         if state(target_dir, METADATA) != previous_metadata_state:
             raise ValueError("installation metadata changed during installation")
-        publish_metadata(target_dir, __version__, ai, normalized_lang, expected)
+        publish_metadata(target_dir, __version__, ai, normalized_lang, expected, before_publish=cleanup.unchanged)
     except (OSError, ValueError, AutomationError) as exc:
         key = "cli.init.metadata_not_recorded"
         message = translate(key, normalized_lang, reason=str(exc))
@@ -2323,6 +2379,7 @@ The following slash commands are available in this project:
 |---------|-------------|
 | `/codexspec:commit-staged` | Generate a Conventional Commits message from staged changes |
 | `/codexspec:pr` | Generate a Pull Request / Merge Request description |
+| `/codexspec:cleanup` | Inspect review caches and feature worktrees, then carry out approved cleanup steps |
 
 ### Code Review Commands
 

@@ -28,7 +28,7 @@ CodexSpec は、確認済みの要件をもとに、仕様書、設計、計画�
 
 Claude Code のスラッシュコマンド、Codex のスキル、または両方から利用できます。
 通常の機能開発には、デフォルトで機能ごとに独立した Git worktree を使います。
-共有ブループリントを利用すると、確認済み要件のキューをエージェントに自律的に開発させることもできます。
+共有ブループリントを利用すると、確認済み要件をキューの順にエージェントに自律的に実装させることもできます。
 
 [📖 ドキュメント](https://zts0hg.github.io/codexspec/) | [中文文档](https://zts0hg.github.io/codexspec/zh/) | [日本語ドキュメント](https://zts0hg.github.io/codexspec/ja/) | [한국어 문서](https://zts0hg.github.io/codexspec/ko/) | [Documentación](https://zts0hg.github.io/codexspec/es/) | [Documentation](https://zts0hg.github.io/codexspec/fr/) | [Dokumentation](https://zts0hg.github.io/codexspec/de/) | [Documentação](https://zts0hg.github.io/codexspec/pt-BR/)
 
@@ -201,6 +201,8 @@ uvx codexspec init . --ai codex
 worktree の作業先選択、blueprint/auto-dev、手動のプロファイルレビューは引き続き CodexSpec CLI を呼び出すため、
 これらのワークフローを使う場合は CLI も利用できるようにしておいてください。
 
+`cleanup` を提供するバージョンでは、プロジェクトの初期化でも Claude プラグインの導入でも専用のヘルパーが付属します。Python 3.11 以上と Git があれば、CodexSpec CLI を常時インストールしておかなくても実行できます。
+
 #### 開発版
 
 ```bash
@@ -272,6 +274,16 @@ worktree の作業先選択、blueprint/auto-dev、手動のプロファイル�
 
 詳しいセットアップ方法は、[インストール](docs/en/getting-started/installation.md)を参照してください。
 
+### 複数のプロジェクトの検出とアップグレード
+
+```bash
+codexspec scan ~/code                  # Offline inventory
+codexspec scan ~/code --upgrade        # Choose projects interactively
+codexspec scan ~/code --upgrade --yes  # Upgrade all eligible projects
+```
+
+アップグレードモードでは、グローバル CLI をそのままにしてツールキットの最新安定版を取得します。対象ファイルにローカルの変更がある場合や Git の情報から安全性を判断できない場合は、そのプロジェクトをスキップして報告します。`--yes` を指定してもすべての安全確認を行います。既存の設定とプロジェクト独自の内容は保持されます。スキャンでは、記録されたバージョンと実際の導入内容を別々に調べます。更新には記録済みの管理対象ファイル一覧を使います。インストールのメタデータが欠けていたり無効だったりする場合は更新せず、理由を報告します。作業ツリーのグループ化、スキップの理由、メタデータ、終了コードについては [CLI リファレンス](docs/en/reference/cli.md#discover-and-upgrade-installed-projects)を参照してください。
+
 ## 基本ワークフロー
 
 標準的な機能開発では、各成果物を出典と結び付け、次の流れで進めます。
@@ -300,6 +312,10 @@ Codex では、コマンド名と引数はそのままに、`$codexspec:` を使
 
 `<feature-dir>` は、要件の検討時に返された機能ディレクトリに置き換えてください。
 その worktree で作業を続けるか、明示的なパスを渡すことで、コマンドやセッションが変わっても同じ機能として扱われます。
+
+機能ディレクトリの `implementation.md` には主な変更、修正、検証結果、残るリスクを記録します。`review-code.md` には各回の正式なレビューで人が読むための報告書と判定を保存し、キャッシュがなくても結果を理解できるよう、必要な根拠も残します。機械可読な結果の全データは外部のレビュー用ストレージに保存します。どちらのファイルも冒頭で現状を示し、指摘を修正やその後の検証と関連付けます。作業を再開するときは履歴を引き継ぎ、完了済みの作業は繰り返しません。
+
+実装中は、再開に必要な短いメモがあれば十分です。引き渡し前に `implement-tasks` が両方のファイルを通読し、経緯を整理して重複を除きます。整理後の記録を根拠と照合し、構成、わかりやすさ、リンクを確認します。コードレビューに合格しても、記録が不完全なら引き渡せません。新たにレビューを行う担当者には、選択したファイルのうちこの 2 つの履歴以外をすべて提示します。実際のレビュー結果を記録しただけでほかの根拠に変更がなければ、再度のコードレビューは不要です。
 
 ### specify、clarify、analyze
 
@@ -330,7 +346,7 @@ Codex では、コマンド名と引数はそのままに、`$codexspec:` を使
 
 ## 共有ブループリントと自律開発
 
-開発前に複数の確認済み要件を準備するには `blueprint`、そのキューを開発するには `auto-dev` を使います。
+開発前に複数の確認済み要件を準備するには `blueprint`、キューの順に要件を実装するには `auto-dev` を使います。
 
 ```text
 /codexspec:blueprint Add a confirmed requirement for task reminders
@@ -387,7 +403,7 @@ worktree の作成に失敗しても、main チェックアウトへの書き込
 初期化とインストールの更新は、明示的に選択したチェックアウトで行います。
 完了した worktree は保持され、完了時に自動でマージや削除は行われません。
 
-[worktree での開発](docs/en/user-guide/workflow.md#worktree-development)と[設定](docs/en/reference/configuration.md#workflowworktrees)を参照してください。
+[worktree での開発](docs/en/user-guide/workflow.md#worktree-development)と[設定](docs/en/reference/configuration.md#workflow-and-review-settings)を参照してください。
 
 ## 既存コードでの作業
 
@@ -545,6 +561,7 @@ push や、人によるレビューを受けるための貢献 PR の作成前�
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
@@ -559,6 +576,7 @@ push や、人によるレビューを受けるための貢献 PR の作成前�
 - **release-notes** は Git 履歴から、Keep a Changelog のエントリとリリース本文を作成します。
   デフォルトのセクションは `[Unreleased]` で、`--version` を指定すると、そのラベルを使います。
   ステージング、コミット、バージョン更新、タグ付け、公開、リリース作成は行いません。
+- **cleanup** は、まずローカルのレビューキャッシュ、機能ブランチ、作業ツリーを読み取り専用で調べます。何を残し、統合し、削除するかは利用者が選びます。各レビューでコピーを使う処理がすべて終了し、検証の根拠が確実に引き継がれたことを確認すると、CodexSpec はその回専用の一時コピーだけを自動で削除します。機能の開発が完了してもブランチと作業ツリーは残ります。
 - **tasks-to-issues** は既存のタスクから、依存関係と受け入れ基準を含む GitHub Issue を作成します。
   認証済みの GitHub CLI が必要です。Issue のリポジトリが、設定済みのリモートと一致することも検証します。
 
@@ -570,7 +588,7 @@ fast-forward はコミットを作成しません。
 
 ## 利用可能なコマンド
 
-CLI には 6 つの公開コマンドがあります。エージェント連携では 27 コマンドを配布します。
+CLI には 7 つの公開コマンドがあります。エージェント連携では 28 コマンドを配布します。
 Claude では `/codexspec:<name>`、Codex では `$codexspec:<name>` で呼び出します。
 以下の表は、読みやすさのため Claude の表記で統一しています。
 
@@ -579,6 +597,7 @@ Claude では `/codexspec:<name>`、Codex では `$codexspec:<name>` で呼び�
 | コマンド | 目的 |
 |---------|---------|
 | `codexspec init` | Claude、Codex、または両方に合わせてプロジェクトを初期化・更新 |
+| `codexspec scan <path>` | 導入済みのプロジェクトを探し、必要に応じて安全にアップグレードする |
 | `codexspec check` | インストール済みのツールと依存関係を確認 |
 | `codexspec version` | バージョンとシステム情報を表示 |
 | `codexspec config` | プロジェクト設定を表示・変更 |
@@ -633,6 +652,7 @@ Claude では `/codexspec:<name>`、Codex では `$codexspec:<name>` で呼び�
 |---------|---------|
 | `/codexspec:commit-staged` | ステージ済み変更からメッセージを生成し、プレビューまたは許可を得たコミットを実行 |
 | `/codexspec:pr` | 構造化された PR/MR の説明を生成 |
+| `/codexspec:cleanup` | レビューキャッシュと機能別の作業ツリーを確認し、残すものと削除するものを選ぶ |
 | `/codexspec:release-notes` | 変更履歴のエントリを更新し、Git 履歴からリリース本文を生成 |
 | `/codexspec:review-code` | 選択した変更を欠陥ゲートとしてレビュー。パスの品質評価には `--audit` を使用 |
 
@@ -790,7 +810,7 @@ my-project/
 │   │       ├── review-*.md
 │   │       └── checklists/       # When requested
 │   ├── templates/docs/
-│   └── scripts/                 # Platform helpers and commit runtime
+│   └── scripts/                 # Platform helpers and standalone runtimes
 ├── .claude/commands/codexspec/   # --ai claude or both
 ├── .agents/skills/              # --ai codex or both
 ├── CLAUDE.md                    # Claude project context

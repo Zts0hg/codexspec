@@ -34,6 +34,10 @@ descoberta de requisitos. Continue no worktree correspondente ou informe seu
 caminho explícito. Assim, os comandos e as sessões continuam trabalhando com a
 mesma funcionalidade.
 
+No diretório da funcionalidade, `implementation.md` descreve as principais alterações, as correções, as verificações e os riscos restantes. O arquivo `review-code.md` guarda o relatório destinado à equipe e o veredito de cada revisão formal, além das evidências necessárias para entender o resultado sem o cache. Os resultados completos em formato legível por máquina permanecem no armazenamento externo de revisões. Os dois arquivos começam pelo estado atual e vinculam os problemas encontrados às correções e às verificações posteriores. Ao retomar o trabalho, você dá continuidade ao mesmo histórico sem repetir etapas já concluídas.
+
+Durante a implementação, bastam anotações breves que permitam retomar o trabalho. Antes da entrega, `implement-tasks` lê os dois arquivos na íntegra, organiza o relato e elimina repetições. Em seguida, confronta os registros revisados com as evidências e verifica a estrutura, a clareza e os links. Registros incompletos impedem a entrega mesmo que o código tenha passado na revisão. Quem faz uma nova revisão recebe todos os demais arquivos selecionados, mas nunca esses dois históricos. Se apenas os resultados efetivos da revisão forem registrados e as demais evidências permanecerem inalteradas, não será necessário repetir a revisão de código.
+
 <a id="specify-clarify-and-analyze"></a>
 
 ### specify, clarify e analyze
@@ -76,7 +80,7 @@ descritas abaixo.
 ## Blueprint compartilhado e desenvolvimento autônomo
 
 Use `blueprint` para preparar vários requisitos confirmados antes do
-desenvolvimento e `auto-dev` para desenvolver essa fila:
+desenvolvimento e `auto-dev` para implementá-los na ordem da fila.
 
 ```text
 /codexspec:blueprint Add a confirmed requirement for task reminders
@@ -97,7 +101,7 @@ etapas de SDD, implementação, verificação, revisão e correção dentro dos 
 confirmados. Chamar `auto-dev` ativa essa automação independentemente de
 `workflow.auto_next`, sem alterar essa configuração.
 
-Os dois comandos usam `worktree-for-codexspec-auto-dev` no branch
+Os dois comandos usam `worktree-for-codexspec-auto-dev` na branch
 `codexspec/auto-dev`. Eles podem operar simultaneamente, respeitando as proteções
 compartilhadas de controle do espaço de trabalho e de escrita. Nesse espaço, os
 requisitos são desenvolvidos em sequência. Quando uma decisão de produto não pode
@@ -115,8 +119,8 @@ codexspec show-blueprint
 
 ## Desenvolvimento com worktrees
 
-Um worktree Git é outro diretório de trabalho do mesmo repositório, com seu próprio
-branch selecionado. Por padrão, o CodexSpec usa um worktree por funcionalidade do
+Um worktree Git é outro diretório de trabalho do mesmo repositório, com sua própria
+branch selecionada. Por padrão, o CodexSpec usa um worktree por funcionalidade do
 fluxo comum. Ele é criado antes de salvar os primeiros requisitos e reúne os
 documentos, a implementação, os testes e as correções da funcionalidade.
 
@@ -139,8 +143,8 @@ e chega aos outros checkouts pela integração Git. Execute os comandos da CLI e
 as verificações no espaço de trabalho retornado.
 
 Para definir a base de uma nova funcionalidade, o histórico já registrado em
-commits do branch principal local é comparado ao histórico do branch principal
-remoto obtido por fetch, usando a ancestralidade Git. Históricos divergentes são
+commits da branch principal local é comparado ao histórico da branch principal
+remota obtido por fetch, usando a ancestralidade Git. Históricos divergentes são
 mesclados no novo worktree e exigem verificação. Se o fetch falhar, um aviso é
 emitido e as referências disponíveis localmente podem ser usadas. Se a criação
 falhar, o sistema não passa a gravar no checkout principal como alternativa.
@@ -215,7 +219,7 @@ explícita da qualidade de todo o código:
 /codexspec:review-code --audit src/
 ```
 
-Por padrão, a revisão abrange todas as diferenças do branch da funcionalidade:
+Por padrão, a revisão abrange todas as diferenças da branch da funcionalidade:
 alterações com commit, na área de preparação, fora da área de preparação e não
 rastreadas que não estejam ignoradas. Você pode selecionar explicitamente
 alterações com commit, sem commit ou de um único commit como evidência.
@@ -370,6 +374,7 @@ Atualize as instalações existentes dos projetos para receber essas orientaçõ
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
@@ -390,6 +395,7 @@ Atualize as instalações existentes dos projetos para receber essas orientaçõ
   a Changelog e um texto de lançamento. A seção padrão é `[Unreleased]`;
   `--version` usa o rótulo informado. O comando não adiciona arquivos à área de preparação, não cria commits,
   não incrementa versões, não cria tags, não publica e não cria lançamentos.
+- **cleanup** começa com um levantamento somente para leitura do cache de revisões, das branches de funcionalidade e das árvores de trabalho locais. Você escolhe o que preservar, integrar ou remover. Ao fim de cada revisão, o CodexSpec remove automaticamente apenas as cópias temporárias exclusivas daquela rodada, depois que todos os processos deixam de usá-las e a entrega das evidências é verificada. A conclusão da funcionalidade mantém a branch e a árvore de trabalho intactas.
 - **tasks-to-issues** cria issues do GitHub a partir de tarefas existentes,
   incluindo dependências e critérios de aceitação. Requer uma CLI do GitHub
   autenticada e verifica se o repositório das issues corresponde ao remoto configurado.
@@ -407,7 +413,7 @@ O arquivo `requirements.md` confirmado rege a intenção da funcionalidade; a ca
 
 Passe um caminho explícito da funcionalidade quando a seleção for ambígua; os comandos não escolhem silenciosamente o diretório mais recente. O diretório pai dos worktrees é definido a partir do repositório principal, mesmo quando o comando é chamado de um subdiretório ou de outro worktree vinculado. Para repositórios bare, ele é um diretório irmão chamado `<bare-repository-name>-codexspec-worktrees`. A manutenção independente usa a branch `codexspec/maintenance`.
 
-Uma preparação de worktree que falha mantém sua identidade para permitir a continuação. Merges de bases divergentes precisam passar pelas verificações do projeto antes de gravar requisitos ou iniciar o desenvolvimento. A inspeção somente leitura mantém sua fonte; os relatórios usam o checkout de saída resolvido. A execução de commits mantém o índice selecionado e nunca transfere as alterações preparadas de main para outro worktree. Se faltarem recursos instalados necessários em um novo worktree, inicialize esse destino antes de continuar.
+Se a preparação de um worktree falhar, o identificador será mantido para permitir a retomada. Merges de bases divergentes precisam passar pelas verificações do projeto antes de gravar requisitos ou iniciar o desenvolvimento. A inspeção somente leitura mantém sua fonte; os relatórios usam o checkout de saída resolvido. A execução de commits mantém o índice selecionado e nunca transfere as alterações preparadas de main para outro worktree. Se faltarem recursos instalados necessários em um novo worktree, inicialize esse destino antes de continuar.
 
 ## Modelo de revisão
 
@@ -426,11 +432,11 @@ O status da revisão é:
 - `NEEDS_REVISION`: restam um ou mais avisos.
 - `BLOCKED`: um conflito crítico impede a continuação confiável.
 
-A pontuação de compatibilidade é derivada dos mesmos achados classificados, em vez de deduções fixas por seção de template. O status é autoritativo; a pontuação existe para integrações que ainda esperam um número.
+A pontuação de compatibilidade é derivada dos mesmos achados classificados, em vez de deduções fixas por seção de template. O status determina o resultado. A pontuação é mantida para integrações que exigem um número.
 
 ## Auto Review limitado
 
-Os comandos de geração executam a revisão correspondente automaticamente. Esta é a disciplina de **revisão baseada em evidências** em ação: eles só podem reparar defeitos com evidência e reavaliar por no máximo duas rodadas. Eles param antes em `PASS` e param para entrada do usuário quando:
+Os comandos de geração executam a revisão correspondente automaticamente. Nessa **revisão baseada em evidências**, só é permitido corrigir defeitos comprovados, com um limite de duas rodadas de correção e revisão. O processo termina assim que o resultado é `PASS`. Os comandos aguardam uma decisão do usuário nos seguintes casos.
 
 - uma fonte autoritativa conflita com outra fonte;
 - uma correção mudaria uma intenção confirmada;

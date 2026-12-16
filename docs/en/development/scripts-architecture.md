@@ -2,7 +2,7 @@
 
 ## Runtime and authoring layers
 
-The Python CLI in `src/codexspec/` installs complete command templates from `templates/commands/`, document templates, and shared review standards. Claude Code receives slash commands; Codex receives native skills rendered from the same command sources. The 27 public commands share their workflow contracts across both hosts.
+The Python CLI in `src/codexspec/` installs complete command templates from `templates/commands/`, document templates, and shared review standards. Claude Code receives slash commands; Codex receives native skills rendered from the same command sources. The 28 public commands share their workflow contracts across both hosts.
 
 ## Installation and project context
 
@@ -13,6 +13,8 @@ Initialization updates managed CodexSpec blocks in existing `AGENTS.md` and `CLA
 ## Platform helpers
 
 Unix projects receive the Bash scripts from `scripts/bash/`; Windows projects receive the PowerShell scripts from `scripts/powershell/`. Feature creation and prerequisite checks resolve the selected feature and return machine-readable context. `common.sh` and `common.ps1` hold shared platform utilities; `review-context` supports review target collection. The standalone commit runtime is copied from `src/codexspec/commit_runtime.py` to `.codexspec/scripts/commit-staged-helper.py` on both platforms.
+
+Initialization copies `src/codexspec/cleanup_runtime.py` to `.codexspec/scripts/cleanup-helper.py` on both platforms. The Claude plugin bundles the same file beside its commands. Reviews use it to manage temporary copies outside the repository. The cleanup command uses it to verify individual targets before acting.
 
 ## Feature identity and artifact compatibility
 

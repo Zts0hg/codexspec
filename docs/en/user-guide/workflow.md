@@ -357,6 +357,7 @@ Refresh existing project installations to receive this guidance.
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
@@ -373,6 +374,7 @@ Refresh existing project installations to receive this guidance.
 - **release-notes** derives a Keep a Changelog entry and release body from Git
   history. The default section is `[Unreleased]`; `--version` uses a supplied
   label. It does not stage, commit, bump versions, tag, publish, or create a release.
+- **cleanup** starts with a read-only inventory of local review caches, feature branches and worktrees. You choose what to preserve, integrate or remove. After each review, CodexSpec automatically removes only that round’s disposable copies once all users of the copies have finished and the evidence handoff is verified. Completing a feature leaves its branch and worktree intact.
 - **tasks-to-issues** creates GitHub issues from existing tasks, including
   dependencies and acceptance criteria. It requires an authenticated GitHub CLI
   and verifies that the issue repository matches the configured remote.

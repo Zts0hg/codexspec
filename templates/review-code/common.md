@@ -4,6 +4,13 @@
 
 Read this file for every review, together with the selected mode procedure. It governs review direction, evidence, applicability, false-positive avoidance and completion. The source checklist supplies investigation questions; only confirmed requirements, recognized project constraints, actual semantics and compatibility contracts establish obligations.
 
+## External verification data
+
+Use the entry command's Review round lifetime for the selected mode. Each
+consumer uses only its assigned disposable area. Return independent evidence
+and confirm exit for handoff. The coordinator alone owns release. Never move
+evidence, credentials or retained receipts into a disposable mirror.
+
 ## Establish Direction
 
 Account for every selected change. Identify affected behavior, entry points, expected outcomes, contracts, producers, consumers, state changes and external boundaries before detailed checking. Prioritize concrete impact and risk. Reading all files does not establish behavior coverage.
