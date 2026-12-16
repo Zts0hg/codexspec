@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.34] - 2026-12-16
+
+### Added
+
+- `$codexspec:cleanup` in Codex and `/codexspec:cleanup` in Claude Code start
+  with a read-only inventory of review caches, feature branches and worktrees.
+  Use `--cache`, `--branches` or `--feature <full-name>` to narrow the inventory.
+  Each approved action is checked again before it runs.
+- Project initialization and the Claude plugin include the cleanup helper.
+  It runs with Python 3.11 or later and Git without a persistent CodexSpec CLI.
+
+### Changed
+
+- `review-code` and `implement-tasks` now reclaim a review round's disposable
+  copies once all users of those copies have finished and the evidence handoff
+  has been verified. Interrupted rounds and copies still needed for reproduction
+  are retained. Completing a feature leaves its branch and worktree in place.
+
+### Fixed
+
+- Initialization, upgrades and language changes protect local edits to cleanup
+  files. Checks for staged deletions respect the destination's case sensitivity.
+
+### For contributors
+
+- The repository installs both cleanup helpers and documents review ownership,
+  Git dependencies, installation checks and recovery in the feature records
+  and project profile. Windows tests use shorter temporary paths for nested
+  Git repositories while preserving the directory structure under test.
+- Distribution checks validate the upcoming commands separately from the
+  published marketplace menu. The plugin stayed on v0.7.33 during development.
+
 ## [0.7.33] - 2026-12-12
 
 ### Changed

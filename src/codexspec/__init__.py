@@ -82,7 +82,7 @@ from .worktrees import (
 )
 
 # Version info
-__version__ = "0.7.33"
+__version__ = "0.7.34"
 __author__ = "CodexSpec Team"
 
 # Constitution file path constants
