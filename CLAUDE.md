@@ -460,6 +460,12 @@ source; the release procedure verifies its paths against the selected tag.
 
 ## Available Slash Commands
 
+### Configuration
+
+| Command | Description |
+| --- | --- |
+| `/codexspec:config` | Inspect and update project settings |
+
 ### Core Commands (13)
 
 | Command                      | Description                              |
@@ -502,7 +508,7 @@ source; the release procedure verifies its paths against the selected tag.
 The maintenance tools are repository-only Claude commands
 and native Codex skills. They serve root README synchronization, the existing
 docs/en site workflow, multilingual README workflow diagrams and project releases. They are not installed into
-user projects by codexspec init, and remain outside the 27 distributed commands.
+user projects by codexspec init, and remain outside the 28 distributed commands.
 
 | Operation | Claude Code | Codex |
 |-----------|-------------|-------|
@@ -536,6 +542,8 @@ Current sessions must load the selected checkout's actual command/skill files.
 | -------------------------- | --------------------------------------------------- |
 | `/codexspec:commit-staged` | Generate commit from staged changes strictly from the staged diff |
 | `/codexspec:pr`            | Generate PR/MR descriptions                         |
+| `/codexspec:cleanup` | Inspect the current repository and apply only approved cleanup steps |
+| `/codexspec:release-notes` | Draft release notes for a project |
 
 ### Code Review Commands (1)
 
@@ -605,35 +613,11 @@ uv run pytest tests/scripts/powershell/ -v
 | `check`                      | ✅ Complete | Checks for installed tools                                                    |
 | `version`                    | ✅ Complete | Displays version info                                                         |
 | `config`                     | ✅ Complete | View/modify project configuration                                             |
-| `/codexspec:config`          | ✅ Template | Interactive configuration management for Plugin users                          |
-| `/codexspec:constitution`    | ✅ Template | Template complete, CLAUDE.md Compliance check on first-time creation          |
-| `/codexspec:specify`         | ✅ Template | Template complete, includes Configuration Check                               |
-| `/codexspec:blueprint`       | ✅ Template | Template complete — discuss/maintain confirmed requirements in the shared blueprint via the strict helper protocol |
-| `/codexspec:generate-spec`   | ✅ Template | Template complete                                                             |
-| `/codexspec:spec-to-design`  | ✅ Template | Template complete — first-class design stage between spec and plan            |
-| `/codexspec:design-to-plan`    | ✅ Template | Template complete — narrowed to implementation planning, consumes design.md   |
-| `/codexspec:plan-to-tasks`   | ✅ Template | Template complete                                                             |
-| `/codexspec:review-spec`     | ✅ Template | Template complete                                                             |
-| `/codexspec:review-design`   | ✅ Template | Template complete — reviews design.md, symmetric with the other review gates  |
-| `/codexspec:review-plan`     | ✅ Template | Template complete                                                             |
-| `/codexspec:review-tasks`    | ✅ Template | Template complete                                                             |
-| `/codexspec:implement-tasks` | ✅ Template | Template complete                                                             |
-| `/codexspec:auto-dev`        | ✅ Template | Template complete — autonomous run over pending blueprint requirements under renewable ownership |
-| `/codexspec:clarify`         | ✅ Template | Template complete                                                             |
-| `/codexspec:analyze`         | ✅ Template | Template complete                                                             |
-| `/codexspec:checklist`       | ✅ Template | Template complete                                                             |
-| `/codexspec:tasks-to-issues` | ✅ Template | Template complete                                                             |
-| `/codexspec:distill`         | ✅ Template | Self-evolution: extract reusable cross-feature knowledge into `.codexspec/profile/` |
-| `/codexspec:evolve`          | ✅ Template | Self-evolution: compile vetted profile knowledge into a command/skill draft + reviewed PR |
-| `/codexspec:onboard`         | ✅ Template | Cold-start the profile from an existing codebase (distill's bulk counterpart): conventions + narrow constraints, tiered safety gate, never decisions/pitfalls |
-| `/codexspec:debug`           | ✅ Template | Systematic root-cause debugging: one four-phase discipline; standalone command + implement-tasks reference-style escalation |
-| `/codexspec:reverse-spec`    | ✅ Template | Brownfield entry + anti-drift: three modes (overview / generate / reconcile); report-only reconciliation, direction adjudicated by the user |
-| `/codexspec:commit-staged`   | ✅ Template | Generate commit from staged changes strictly from the staged diff             |
-| `/codexspec:pr`              | ✅ Template | Generate PR/MR descriptions                                                   |
-| `/codexspec:review-code` | ✅ Template | Review code in any language for idiomatic clarity, correctness, robustness, architecture, and constitution alignment |
-| `/codexspec:translate-docs`  | ✅ Internal | Maintainer-only Claude/Codex entries; not distributed via `init` |
-| `/codexspec:check-i18n-semantics` | ✅ Internal | Maintainer-only Claude/Codex entries; not distributed via `init` |
-| `/codexspec:update-workflow-diagrams` | ✅ Internal | Maintainer-only shared diagram update procedure; not distributed via `init` |
+
+The [public command list](#available-slash-commands) covers all 28 distributed
+templates. The [internal maintenance commands](#internal-maintenance-commands-not-distributed-to-users)
+are available only in this repository. For instructions on updating the installed
+copies, see [Self-Bootstrap](#self-bootstrap-never-edit-claudecommandscodexspec-directly).
 
 ### Constitution Compliance Feature
 
@@ -892,7 +876,7 @@ Read the full record — each carries a `status` of `candidate` or `vetted`; wei
 `src/codexspec/worktrees.py` owns checkout-local YAML access, feature/maintenance creation,
 Git registration validation, durable preparation state, and the verification handoff.
 The hidden `_worktree-helper` exposes absolute JSON paths for scripts and agents.
-All 27 command sources include `workspace-routing.md`; regenerate their distributed
+All 28 command sources include `workspace-routing.md`; regenerate their distributed
 and installed forms when changing this contract.
 
 Use `<primary-repository>-codexspec-worktrees/<full-feature-id-and-name>` for ordinary
@@ -902,6 +886,21 @@ local/remote main by ancestry after fetch; divergent histories merge in the new 
 and remain non-ready until verified. Preparation metadata is stored under the common
 Git directory, protected by a short creation lock. Never replace missing/occupied paths
 with main-checkout writes. Keep prepared worktrees after completion.
+
+### Review storage and feature cleanup
+
+The `review-lifetime.md` fragment binds each complete, incremental or audit
+round to a separate temporary area. The caller owns workflow handoff. Standalone
+reviews own their delivery checks. Results and ledgers stay in the shared
+external store. Only exclusive work whose consumers have finished and whose
+evidence has been accepted can be released automatically.
+
+`/codexspec:cleanup` starts with a local read-only inventory. It can limit
+scope to `--cache`, `--branches` or a full `--feature` name. The assistant
+checks dependencies and business value, explains risks and obtains approval.
+`src/codexspec/cleanup_runtime.py` binds each removal to a fresh observation.
+Keep the published plugin menu tied to its tag. Check upcoming commands and
+helper bytes separately through the distribution gate.
 
 Configuration and mutable profile-review setup route before writing. Config values stay
 checkout-local; destination values govern toggles, and Git integration propagates edits.
@@ -1021,4 +1020,8 @@ output using the target release's own installers. It receives no writable user-p
 destination. The calling CLI validates paths, preserves project settings, checks
 affected Git blobs (including hidden index-flag edits), and publishes metadata last.
 Do not add backup, Git mutation, global CLI replacement or safety-bypass behavior.
-Focused regressions live in `tests/test_installation_*.py` and `tests/test_scan_cli.py`.
+Keep one-step upgrades for previous callers. They can replace a clean, committed
+customization at a new cleanup path. The current planner also checks ownership.
+The [CLI guide](docs/en/reference/cli.md#upgrade-and-refresh-a-project) lists
+the exact paths. Focused regressions live in `tests/test_installation_*.py`,
+`tests/test_scan_cli.py` and `tests/test_cleanup_workflow.py`.

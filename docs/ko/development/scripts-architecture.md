@@ -2,7 +2,7 @@
 
 ## 런타임과 명령 원본
 
-`src/codexspec/`의 Python CLI는 `templates/commands/`의 완성된 명령 템플릿, 문서 템플릿, 공통 검토 기준을 설치합니다. Claude Code에는 슬래시 명령을, Codex에는 같은 명령 원본에서 생성한 네이티브 스킬을 제공합니다. 27개 공개 명령은 두 호스트에서 동일한 워크플로 규칙을 따릅니다.
+`src/codexspec/`의 Python CLI는 `templates/commands/`의 완성된 명령 템플릿, 문서 템플릿, 공통 검토 기준을 설치합니다. Claude Code에는 슬래시 명령을, Codex에는 같은 명령 원본에서 생성한 네이티브 스킬을 제공합니다. 28개 공개 명령은 두 호스트에서 동일한 워크플로 규칙을 따릅니다.
 
 ## 설치와 프로젝트 컨텍스트
 
@@ -13,6 +13,8 @@
 ## 플랫폼별 도우미
 
 Unix 프로젝트에는 `scripts/bash/`의 Bash 스크립트가, Windows 프로젝트에는 `scripts/powershell/`의 PowerShell 스크립트가 설치됩니다. 기능 생성과 사전 조건 검사는 선택한 기능을 식별하고 기계가 읽을 수 있는 컨텍스트를 반환합니다. `common.sh`와 `common.ps1`은 플랫폼별 공통 유틸리티를 제공하며, `review-context`는 검토 대상 정보 수집을 지원합니다. 독립적인 커밋 런타임은 두 플랫폼 모두에서 `src/codexspec/commit_runtime.py`로부터 `.codexspec/scripts/commit-staged-helper.py`로 복사됩니다.
+
+두 플랫폼 모두 초기화할 때 `src/codexspec/cleanup_runtime.py`를 `.codexspec/scripts/cleanup-helper.py`로 복사합니다. Claude 플러그인도 같은 파일을 명령어 디렉터리에 포함합니다. 리뷰에서는 이 파일로 리포지토리 외부의 임시 복사본을 관리하고, 정리 명령어에서는 작업을 수행하기 전에 개별 대상을 확인합니다.
 
 ## 기능 식별과 산출물 호환성
 

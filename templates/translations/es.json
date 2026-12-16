@@ -180,6 +180,10 @@
     "description": "Generar un mensaje solo a partir de los cambios preparados y ejecutar el commit autorizado; -p muestra una vista previa sin crear el commit.",
     "argument-hint": "[-p] Usa -p para solo previsualizar el mensaje sin hacer commit"
   },
+  "cleanup": {
+    "description": "Inspecciona la caché de revisiones, las ramas de funcionalidad y sus árboles de trabajo y realiza la limpieza autorizada.",
+    "argument-hint": "[--feature <nombre-completo>] [--cache | --branches]"
+  },
   "pr": {
     "description": "Redactar títulos, descripciones e indicaciones de verificación para PR de GitHub o MR de GitLab a partir de diferencias entre ramas."
   },

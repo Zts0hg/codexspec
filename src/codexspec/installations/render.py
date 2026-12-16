@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .metadata import checked_path, managed_path
+from .metadata import CLAUDE_CLEANUP_HELPER, CLEANUP_TEMPLATE, SHARED_CLEANUP_HELPER, checked_path, managed_path
 
 
 def render_installation(project: Path, ai: str, language: str) -> dict[str, bytes]:
@@ -17,6 +17,7 @@ def render_installation(project: Path, ai: str, language: str) -> dict[str, byte
         has_compliance_section,
         prepend_compliance_section,
     )
+    from codexspec.cleanup_runtime import install_helper as install_cleanup_helper
     from codexspec.commands.installer import install_commands_to_subdir
     from codexspec.commit_guidance import inject_commit_guidance
     from codexspec.commit_runtime import install_helper
@@ -36,11 +37,17 @@ def render_installation(project: Path, ai: str, language: str) -> dict[str, byte
     doc_sources = list((templates / "docs").glob("*.md"))
     if not command_sources or not script_sources or not doc_sources:
         raise ValueError("release installation resources are empty")
-    expected_paths = {".codexspec/scripts/commit-staged-helper.py", ".codexspec/.gitignore"}
+    if not (templates / "commands" / CLEANUP_TEMPLATE).is_file():
+        raise ValueError("release installation is missing the cleanup command")
+    expected_paths = {
+        ".codexspec/scripts/commit-staged-helper.py",
+        SHARED_CLEANUP_HELPER,
+        ".codexspec/.gitignore",
+    }
     expected_paths.update(f".codexspec/scripts/{source.name}" for source in script_sources)
     expected_paths.update(f".codexspec/templates/docs/{source.name}" for source in doc_sources)
     if ai in {"claude", "both"}:
-        expected_paths.add("CLAUDE.md")
+        expected_paths.update({"CLAUDE.md", CLAUDE_CLEANUP_HELPER})
         expected_paths.update(f".claude/commands/codexspec/{source.name}" for source in command_sources)
     if ai in {"codex", "both"}:
         expected_paths.add("AGENTS.md")
@@ -71,6 +78,7 @@ def render_installation(project: Path, ai: str, language: str) -> dict[str, byte
         script_output = output / ".codexspec/scripts"
         script_output.mkdir(parents=True, exist_ok=True)
         install_helper(script_output)
+        install_cleanup_helper(script_output)
         extension = "*.ps1" if sys.platform == "win32" else "*.sh"
         for source in scripts.glob(extension):
             (script_output / source.name).write_bytes(source.read_bytes())

@@ -180,6 +180,10 @@
     "description": "仅根据暂存改动生成提交信息并执行已授权的提交；-p 只预览，不执行提交。",
     "argument-hint": "[-p] 使用 -p 仅预览提交信息而不执行提交"
   },
+  "cleanup": {
+    "description": "检查评审缓存、特性分支和工作树，按授权执行清理。",
+    "argument-hint": "[--feature <完整特性名>] [--cache | --branches]"
+  },
   "pr": {
     "description": "根据分支差异生成 GitHub PR 或 GitLab MR 的标题、说明与验证指引。"
   },

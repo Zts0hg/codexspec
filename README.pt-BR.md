@@ -30,8 +30,8 @@ entre sessões.
 
 Use o CodexSpec por meio dos comandos de barra do Claude Code, das skills do Codex
 ou de ambos. Por padrão, cada funcionalidade do fluxo comum usa um worktree Git
-separado. Um blueprint compartilhado opcional permite que o agente desenvolva
-uma fila de requisitos confirmados de forma autônoma.
+separado. Um blueprint compartilhado opcional permite que o agente implemente
+os requisitos confirmados de forma autônoma, na ordem da fila.
 
 [📖 Documentação](https://zts0hg.github.io/codexspec/) | [中文文档](https://zts0hg.github.io/codexspec/zh/) | [日本語ドキュメント](https://zts0hg.github.io/codexspec/ja/) | [한국어 문서](https://zts0hg.github.io/codexspec/ko/) | [Documentación](https://zts0hg.github.io/codexspec/es/) | [Documentation](https://zts0hg.github.io/codexspec/fr/) | [Dokumentation](https://zts0hg.github.io/codexspec/de/) | [Documentação](https://zts0hg.github.io/codexspec/pt-BR/)
 
@@ -215,6 +215,8 @@ independente de execução de commits. O roteamento de worktrees, blueprint/auto
 e a revisão manual do perfil continuam usando a CLI do CodexSpec. Deixe essa CLI
 disponível para esses fluxos de trabalho.
 
+Nas versões que oferecem `cleanup`, o utilitário é fornecido tanto na inicialização do projeto quanto no plugin do Claude. O comando funciona com Python 3.11 ou posterior e Git sem que seja preciso manter a CLI do CodexSpec instalada.
+
 #### Versões de desenvolvimento
 
 ```bash
@@ -294,6 +296,16 @@ ao agente; o hook não intercepta comandos Git executados manualmente.
 
 Consulte [Instalação](docs/en/getting-started/installation.md) para ver os detalhes da configuração.
 
+### Localizar e atualizar vários projetos
+
+```bash
+codexspec scan ~/code                  # Offline inventory
+codexspec scan ~/code --upgrade        # Choose projects interactively
+codexspec scan ~/code --upgrade --yes  # Upgrade all eligible projects
+```
+
+O modo de atualização baixa a versão estável mais recente do kit de ferramentas sem substituir a CLI global. Projetos com alterações locais nos arquivos afetados ou sem informações confiáveis do Git são ignorados e listados no relatório. A opção `--yes` mantém todas as verificações de segurança. As configurações existentes e o conteúdo criado no projeto são preservados. A busca verifica o conteúdo instalado separadamente da versão registrada. As atualizações usam a lista registrada de arquivos gerenciados. Se os metadados de instalação estiverem ausentes ou forem inválidos, o projeto será mantido como está e aparecerá no relatório. Consulte a [referência da CLI](docs/en/reference/cli.md#discover-and-upgrade-installed-projects) para ver como as árvores de trabalho são agrupadas, os motivos para ignorar projetos, os metadados e os códigos de saída.
+
 ## Fluxo de trabalho principal
 
 O fluxo de trabalho padrão de uma funcionalidade mantém uma sequência de
@@ -325,6 +337,10 @@ Substitua `<feature-dir>` pelo diretório da funcionalidade retornado durante a
 descoberta de requisitos. Continue no worktree correspondente ou informe seu
 caminho explícito. Assim, os comandos e as sessões continuam trabalhando com a
 mesma funcionalidade.
+
+No diretório da funcionalidade, `implementation.md` descreve as principais alterações, as correções, as verificações e os riscos restantes. O arquivo `review-code.md` guarda o relatório destinado à equipe e o veredito de cada revisão formal, além das evidências necessárias para entender o resultado sem o cache. Os resultados completos em formato legível por máquina permanecem no armazenamento externo de revisões. Os dois arquivos começam pelo estado atual e vinculam os problemas encontrados às correções e às verificações posteriores. Ao retomar o trabalho, você dá continuidade ao mesmo histórico sem repetir etapas já concluídas.
+
+Durante a implementação, bastam anotações breves que permitam retomar o trabalho. Antes da entrega, `implement-tasks` lê os dois arquivos na íntegra, organiza o relato e elimina repetições. Em seguida, confronta os registros revisados com as evidências e verifica a estrutura, a clareza e os links. Registros incompletos impedem a entrega mesmo que o código tenha passado na revisão. Quem faz uma nova revisão recebe todos os demais arquivos selecionados, mas nunca esses dois históricos. Se apenas os resultados efetivos da revisão forem registrados e as demais evidências permanecerem inalteradas, não será necessário repetir a revisão de código.
 
 ### specify, clarify e analyze
 
@@ -364,7 +380,7 @@ Consulte o [guia do fluxo de trabalho](docs/en/user-guide/workflow.md) para ver 
 ## Blueprint compartilhado e desenvolvimento autônomo
 
 Use `blueprint` para preparar vários requisitos confirmados antes do
-desenvolvimento e `auto-dev` para desenvolver essa fila:
+desenvolvimento e `auto-dev` para implementá-los na ordem da fila.
 
 ```text
 /codexspec:blueprint Add a confirmed requirement for task reminders
@@ -385,7 +401,7 @@ etapas de SDD, implementação, verificação, revisão e correção dentro dos 
 confirmados. Chamar `auto-dev` ativa essa automação independentemente de
 `workflow.auto_next`, sem alterar essa configuração.
 
-Os dois comandos usam `worktree-for-codexspec-auto-dev` no branch
+Os dois comandos usam `worktree-for-codexspec-auto-dev` na branch
 `codexspec/auto-dev`. Eles podem operar simultaneamente, respeitando as proteções
 compartilhadas de controle do espaço de trabalho e de escrita. Nesse espaço, os
 requisitos são desenvolvidos em sequência. Quando uma decisão de produto não pode
@@ -401,8 +417,8 @@ codexspec show-blueprint
 
 ## Desenvolvimento com worktrees
 
-Um worktree Git é outro diretório de trabalho do mesmo repositório, com seu próprio
-branch selecionado. Por padrão, o CodexSpec usa um worktree por funcionalidade do
+Um worktree Git é outro diretório de trabalho do mesmo repositório, com sua própria
+branch selecionada. Por padrão, o CodexSpec usa um worktree por funcionalidade do
 fluxo comum. Ele é criado antes de salvar os primeiros requisitos e reúne os
 documentos, a implementação, os testes e as correções da funcionalidade.
 
@@ -425,8 +441,8 @@ e chega aos outros checkouts pela integração Git. Execute os comandos da CLI e
 as verificações no espaço de trabalho retornado.
 
 Para definir a base de uma nova funcionalidade, o histórico já registrado em
-commits do branch principal local é comparado ao histórico do branch principal
-remoto obtido por fetch, usando a ancestralidade Git. Históricos divergentes são
+commits da branch principal local é comparado ao histórico da branch principal
+remota obtido por fetch, usando a ancestralidade Git. Históricos divergentes são
 mesclados no novo worktree e exigem verificação. Se o fetch falhar, um aviso é
 emitido e as referências disponíveis localmente podem ser usadas. Se a criação
 falhar, o sistema não passa a gravar no checkout principal como alternativa.
@@ -439,7 +455,7 @@ explicitamente. Worktrees concluídos são mantidos; a conclusão não os mescla
 nem os exclui automaticamente.
 
 Consulte [Desenvolvimento com worktrees](docs/en/user-guide/workflow.md#worktree-development)
-e [configuração](docs/en/reference/configuration.md#workflowworktrees).
+e [configuração](docs/en/reference/configuration.md#workflow-and-review-settings).
 
 ## Trabalhar com código existente
 
@@ -497,7 +513,7 @@ explícita da qualidade de todo o código:
 /codexspec:review-code --audit src/
 ```
 
-Por padrão, a revisão abrange todas as diferenças do branch da funcionalidade:
+Por padrão, a revisão abrange todas as diferenças da branch da funcionalidade:
 alterações com commit, na área de preparação, fora da área de preparação e não
 rastreadas que não estejam ignoradas. Você pode selecionar explicitamente
 alterações com commit, sem commit ou de um único commit como evidência.
@@ -646,6 +662,7 @@ Atualize as instalações existentes dos projetos para receber essas orientaçõ
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
@@ -666,6 +683,7 @@ Atualize as instalações existentes dos projetos para receber essas orientaçõ
   a Changelog e um texto de lançamento. A seção padrão é `[Unreleased]`;
   `--version` usa o rótulo informado. O comando não adiciona arquivos à área de preparação, não cria commits,
   não incrementa versões, não cria tags, não publica e não cria lançamentos.
+- **cleanup** começa com um levantamento somente para leitura do cache de revisões, das branches de funcionalidade e das árvores de trabalho locais. Você escolhe o que preservar, integrar ou remover. Ao fim de cada revisão, o CodexSpec remove automaticamente apenas as cópias temporárias exclusivas daquela rodada, depois que todos os processos deixam de usá-las e a entrega das evidências é verificada. A conclusão da funcionalidade mantém a branch e a árvore de trabalho intactas.
 - **tasks-to-issues** cria issues do GitHub a partir de tarefas existentes,
   incluindo dependências e critérios de aceitação. Requer uma CLI do GitHub
   autenticada e verifica se o repositório das issues corresponde ao remoto configurado.
@@ -679,7 +697,7 @@ validam a árvore e os commits pais. Fast-forwards não criam commit.
 
 ## Comandos disponíveis
 
-A CLI tem seis comandos públicos. As integrações de agentes distribuem 27
+A CLI tem sete comandos públicos. As integrações de agentes distribuem 28
 comandos: Claude usa `/codexspec:<name>` e Codex usa `$codexspec:<name>`.
 As tabelas abaixo usam a forma do Claude para facilitar a leitura.
 
@@ -688,6 +706,7 @@ As tabelas abaixo usam a forma do Claude para facilitar a leitura.
 | Comando | Finalidade |
 |---------|---------|
 | `codexspec init` | Inicializar ou atualizar um projeto para Claude, Codex ou ambos |
+| `codexspec scan <path>` | Localizar projetos com o CodexSpec instalado e, se desejar, atualizá-los com segurança |
 | `codexspec check` | Verificar ferramentas e dependências instaladas |
 | `codexspec version` | Exibir informações de versão e sistema |
 | `codexspec config` | Consultar ou alterar a configuração do projeto |
@@ -742,6 +761,7 @@ As tabelas abaixo usam a forma do Claude para facilitar a leitura.
 |---------|---------|
 | `/codexspec:commit-staged` | Gerar mensagens a partir das alterações na área de preparação; mostrar uma prévia ou executar um commit autorizado |
 | `/codexspec:pr` | Gerar uma descrição estruturada de PR/MR |
+| `/codexspec:cleanup` | Verificar o cache de revisões e as árvores de trabalho das funcionalidades e escolher o que manter ou remover |
 | `/codexspec:release-notes` | Manter uma entrada no changelog e gerar um texto de lançamento a partir do histórico Git |
 | `/codexspec:review-code` | Revisar as alterações selecionadas como gate de defeitos; usar `--audit` para avaliar a qualidade do código nos caminhos indicados |
 
@@ -911,7 +931,7 @@ my-project/
 │   │       ├── review-*.md
 │   │       └── checklists/       # When requested
 │   ├── templates/docs/
-│   └── scripts/                 # Platform helpers and commit runtime
+│   └── scripts/                 # Platform helpers and standalone runtimes
 ├── .claude/commands/codexspec/   # --ai claude or both
 ├── .agents/skills/              # --ai codex or both
 ├── CLAUDE.md                    # Claude project context

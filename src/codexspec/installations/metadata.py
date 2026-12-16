@@ -8,12 +8,19 @@ import os
 import re
 import stat
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from packaging.version import InvalidVersion, Version
 
 METADATA = ".codexspec/installation.json"
+SHARED_CLEANUP_HELPER = ".codexspec/scripts/cleanup-helper.py"
+CLAUDE_CLEANUP_HELPER = ".claude/commands/codexspec/cleanup-helper.py"
+CLAUDE_CLEANUP_COMMAND = ".claude/commands/codexspec/cleanup.md"
+CODEX_CLEANUP_SKILL = ".agents/skills/codexspec-cleanup/SKILL.md"
+CLEANUP_TEMPLATE = Path(CLAUDE_CLEANUP_COMMAND).name
+CLEANUP_PATHS = {SHARED_CLEANUP_HELPER, CLAUDE_CLEANUP_HELPER, CLAUDE_CLEANUP_COMMAND, CODEX_CLEANUP_SKILL}
 MAX_METADATA_BYTES = 4 * 1024 * 1024
 MAX_ENTRIES = 10000
 CONTEXT_FILES = {"AGENTS.md", "CLAUDE.md"}
@@ -71,6 +78,11 @@ def checked_path(root: Path, name: str, *, writing: bool = False) -> Path:
             raise ValueError(f"not a regular file: {part}")
         if writing and part == path and info.st_nlink != 1:
             raise ValueError(f"shared hard link: {part}")
+    if writing or name == METADATA or name in CLEANUP_PATHS:
+        from codexspec.cleanup_runtime import check_output_mounts
+
+        # The ownership inventory itself also authorizes writes and retirement.
+        check_output_mounts(Path(os.path.normpath(root)), Path(os.path.normpath(path)))
     return path
 
 
@@ -164,7 +176,9 @@ def inspect_installation(root: Path) -> Inspection:
     return result
 
 
-def atomic_write(path: Path, data: bytes, mode: int | None = None) -> None:
+def atomic_write(
+    path: Path, data: bytes, mode: int | None = None, *, before_publish: Callable[[], None] | None = None
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(prefix=".codexspec-install-", dir=path.parent)
     try:
@@ -174,15 +188,28 @@ def atomic_write(path: Path, data: bytes, mode: int | None = None) -> None:
             os.chmod(temporary, mode)
         else:
             os.chmod(temporary, 0o644)
+        if before_publish is not None:
+            before_publish()
         os.replace(temporary, path)
     finally:
         Path(temporary).unlink(missing_ok=True)
 
 
-def publish_metadata(root: Path, version: str, ai: str, language: str, files: dict[str, bytes]) -> None:
+def publish_metadata(
+    root: Path,
+    version: str,
+    ai: str,
+    language: str,
+    files: dict[str, bytes],
+    *,
+    before_publish: Callable[[], None] | None = None,
+) -> None:
     for name, expected in files.items():
         path = checked_path(root, name)
         if not path.exists() or digest(name, path.read_bytes()) != digest(name, expected):
             raise ValueError(f"installed content does not match expected release: {name}")
     destination = checked_path(root, METADATA, writing=True)
-    atomic_write(destination, metadata_bytes(version, ai, language, files))
+    payload = metadata_bytes(version, ai, language, files)
+    atomic_write(destination, payload, before_publish=before_publish)
+    if checked_path(root, METADATA, writing=True).read_bytes() != payload:
+        raise ValueError("installation metadata changed during publication")

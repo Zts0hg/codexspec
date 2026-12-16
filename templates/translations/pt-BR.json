@@ -180,6 +180,10 @@
     "description": "Gerar uma mensagem apenas com as alterações em staging e executar o commit autorizado; -p mostra uma prévia sem fazer o commit.",
     "argument-hint": "[-p] Use -p para apenas visualizar a mensagem sem fazer commit"
   },
+  "cleanup": {
+    "description": "Verifica os caches de revisão, as branches de funcionalidade e as árvores de trabalho e executa a limpeza autorizada.",
+    "argument-hint": "[--feature <nome-completo>] [--cache | --branches]"
+  },
   "pr": {
     "description": "Redigir títulos, descrições e orientações de verificação para PRs do GitHub ou MRs do GitLab a partir de diferenças entre branches."
   },

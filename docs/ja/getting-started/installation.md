@@ -86,6 +86,8 @@ uvx codexspec init . --ai codex
 worktree の作業先選択、blueprint/auto-dev、手動のプロファイルレビューは引き続き CodexSpec CLI を呼び出すため、
 これらのワークフローを使う場合は CLI も利用できるようにしておいてください。
 
+`cleanup` を提供するバージョンでは、プロジェクトの初期化でも Claude プラグインの導入でも専用のヘルパーが付属します。Python 3.11 以上と Git があれば、CodexSpec CLI を常時インストールしておかなくても実行できます。
+
 <a id="development-versions"></a>
 
 ### 開発版

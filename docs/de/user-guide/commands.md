@@ -2,8 +2,8 @@
 
 # Verfügbare Befehle
 
-Die CLI bietet sechs öffentliche Befehle. Die Agentenintegrationen liefern
-27 Befehle: Claude verwendet `/codexspec:<name>`, Codex `$codexspec:<name>`.
+Die CLI bietet sieben öffentliche Befehle. Die Agentenintegrationen liefern
+28 Befehle: Claude verwendet `/codexspec:<name>`, Codex `$codexspec:<name>`.
 Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibweise.
 
 <a id="cli-commands"></a>
@@ -13,6 +13,7 @@ Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibw
 | Befehl | Zweck |
 |---------|---------|
 | `codexspec init` | Ein Projekt für Claude, Codex oder beide initialisieren oder die Installation erneuern |
+| `codexspec scan <path>` | Projekte mit installiertem CodexSpec finden und bei Bedarf sicher aktualisieren |
 | `codexspec check` | Installierte Werkzeuge und Abhängigkeiten prüfen |
 | `codexspec version` | Versions- und Systeminformationen anzeigen |
 | `codexspec config` | Projektkonfiguration anzeigen oder ändern |
@@ -77,6 +78,7 @@ Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibw
 |---------|---------|
 | `/codexspec:commit-staged` | Nachrichten aus Änderungen im Staging-Bereich erstellen; Vorschau oder Ausführung eines autorisierten Commits |
 | `/codexspec:pr` | Eine strukturierte PR/MR-Beschreibung erstellen |
+| `/codexspec:cleanup` | Review-Cache und Feature-Worktrees prüfen und auswählen, was erhalten bleiben oder entfernt werden soll |
 | `/codexspec:release-notes` | Einen Changelog-Eintrag pflegen und einen Veröffentlichungstext aus dem Git-Verlauf erstellen |
 | `/codexspec:review-code` | Ausgewählte Änderungen als Defekt-Gate prüfen; mit `--audit` die Codequalität in angegebenen Pfaden bewerten |
 
@@ -88,7 +90,7 @@ Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibw
 |---------|---------|
 | `/codexspec:config` | Projektkonfiguration interaktiv erstellen, anzeigen, ändern oder zurücksetzen |
 
-Die alten Python-/React-Prüfeinstiege bleiben aus Gründen der Plugin-Kompatibilität erhalten und gehören nicht zum installierten Katalog mit 27 Befehlen. Verwenden Sie `review-code` mit den jeweils passenden Sprach- und Framework-Regeln sowie `--audit` für eine pfadbezogene Bewertung.
+Die älteren Review-Befehle für Python und React bleiben aus Gründen der Plugin-Kompatibilität erhalten und gehören nicht zum installierten Katalog mit 28 Befehlen. Verwenden Sie `review-code` mit den jeweils passenden Sprach- und Framework-Regeln sowie `--audit` für eine pfadbezogene Bewertung.
 
 ## Befehlsreferenz
 
@@ -177,7 +179,7 @@ Klärt Anforderungen durch einen interaktiven Dialog, bestätigt die resultieren
 - Stellt Klärungsfragen, um Ihre Idee zu erfassen
 - Erkennt Randfälle, an die Sie vielleicht nicht gedacht haben
 - Erarbeitet in einem Dialog hochwertige Anforderungen
-- Konzentriert sich auf das „Was" und „Warum", nicht auf die technische Umsetzung
+- Konzentriert sich auf das „Was“ und „Warum“, nicht auf die technische Umsetzung
 - Vergibt stabile IDs an bestätigte Anforderungen, Constraints, Decisions, Exclusions und Open Questions
 - Dokumentiert Belege aus den Aussagen des Nutzers und ein Bestätigungs-Log
 - Legt den Feature-Workspace und `requirements.md` an
@@ -228,7 +230,7 @@ AI:  [Continues exploring requirements...]
 
 - Für die anfängliche Anforderungserkundung einsetzen
 - Vollständigkeit ist nicht nötig – Verfeinerung erfolgt iterativ
-- Bei Annahmen der AI nachfragen
+- Nachfragen, wenn die KI Annahmen trifft
 - Zusammenfassung vor der Spec-Erzeugung prüfen
 
 ---
@@ -304,7 +306,7 @@ Bestätigte Anforderungen in eine nachvollziehbare Spezifikation überführen; a
   - ausgeschlossenen Themen
 - Fügt `Sources`-Verweise auf die Anforderungs-IDs hinzu
 - Hält zur Bestätigung an, statt Autoritätskonflikte per Annahme aufzulösen
-- Prüft automatisch und kann evidenzbasierte Defekte über maximal zwei Runden reparieren
+- Führt automatisch ein Review durch und kann belegte Fehler in bis zu zwei Runden beheben
 
 **Was erstellt wird:**
 
@@ -445,6 +447,10 @@ Nach dem Erstellen der Aufgaben wird `review-tasks` ausgeführt. Bei `PASS` oder
 
 Aufgaben ausführen, Ergebnisse verifizieren, prüfen und korrigieren.
 
+Im Feature-Verzeichnis beschreibt `implementation.md` die wesentlichen Änderungen, Korrekturen, Prüfungen und verbleibenden Risiken. `review-code.md` enthält für jedes formale Review den für das Team bestimmten Bericht und das Urteil sowie alle weiteren Nachweise, die zum Verständnis des Ergebnisses ohne den Review-Cache nötig sind. Die vollständigen maschinenlesbaren Ergebnisse bleiben im externen Review-Speicher. Beide Dateien zeigen zuerst den aktuellen Stand und verknüpfen Befunde mit Korrekturen und späteren Prüfungen. Beim Fortsetzen der Arbeit wird der bestehende Verlauf weitergeführt, ohne abgeschlossene Schritte zu wiederholen.
+
+Während der Implementierung reichen kurze Notizen für die Wiederaufnahme aus. Vor der Übergabe liest `implement-tasks` beide Dateien vollständig, ordnet den Bericht und entfernt Wiederholungen. Anschließend gleicht der Befehl die überarbeiteten Aufzeichnungen mit den Nachweisen ab und prüft Aufbau, Verständlichkeit und Links. Unvollständige Aufzeichnungen verhindern die Übergabe auch nach bestandenem Code-Review. Neue Prüfer erhalten alle anderen ausgewählten Dateien, aber nie diese beiden Verlaufsdokumente. Wenn nur die tatsächlichen Review-Ergebnisse festgehalten werden und sich die übrigen Nachweise nicht ändern, ist kein erneutes Code-Review erforderlich.
+
 ```text
 /codexspec:implement-tasks <feature-dir>
 ```
@@ -483,8 +489,8 @@ bearbeiten. Die Stelle, die die Korrektur ausführt, prüft diese Befunde unabh�
 Bei Code-Aufgaben werden zuerst Tests geschrieben. Dokumentations- und
 Konfigurationsaufgaben werden direkt umgesetzt und mit geeigneten Prüfungen
 verifiziert. Nach Korrekturen kann ein inkrementelles Review die Prüfabdeckung
-unveränderter Bereiche wiederverwenden. Für die endgültige Abnahme sind ein
-frisches `PASS` für das vollständige Feature, vollständige Prüfabdeckung und
+nicht betroffener Bereiche wiederverwenden. Für die endgültige Abnahme sind ein
+`PASS` aus einem neuen Review des gesamten Features, vollständige Prüfabdeckung und
 Verifikation sowie null anerkannte P0–P3-Fehler erforderlich. Belegte
 Wartungsempfehlungen werden separat gemeldet.
 
@@ -533,7 +539,7 @@ Siehe [`blueprint`](#codexspecblueprint).
 
 ### `/codexspec:review-spec`
 
-Validiert die Spezifikation gegen die bestätigten Anforderungen und gegen ihre eigene interne Qualität.
+Prüft, ob die Spezifikation den bestätigten Anforderungen entspricht und in sich stimmig ist.
 
 **Syntax:**
 
@@ -549,7 +555,7 @@ Validiert die Spezifikation gegen die bestätigten Anforderungen und gegen ihre 
 
 **Was der Befehl tut:**
 
-- Prüft die Treue gegenüber den Einträgen der bestätigten `requirements.md`
+- Prüft die Übereinstimmung mit den bestätigten Einträgen in `requirements.md`
 - Prüft interne Konsistenz, Klarheit und Überprüfbarkeit
 - Behandelt einen fehlenden Vorlagenabschnitt nur dann als Defekt, wenn verbindlicher Inhalt ihn verlangt
 - Verlangt für jeden Defekt die Felder `Evidence`, `Location`, `Mismatch`, `Impact` und `Remediation`
@@ -607,7 +613,7 @@ Prüft `design.md` anhand der bestätigten Anforderungen und der Spezifikation a
 
 ### `/codexspec:review-plan`
 
-Prüft den technischen Umsetzungsplan auf Treue, Machbarkeit und begründete technische Entscheidungen.
+Prüft den technischen Umsetzungsplan auf Übereinstimmung mit den Vorgaben, Machbarkeit und begründete technische Entscheidungen.
 
 **Syntax:**
 
@@ -628,7 +634,7 @@ Prüft den technischen Umsetzungsplan auf Treue, Machbarkeit und begründete tec
 - Markiert unbegründete Komplexität nur, wenn sie konkrete Kosten oder Konflikte erzeugt
 - Verlangt für jeden Defekt die Evidenz-Felder und fasst Befunde mit derselben Ursache zusammen
 - Weist optionale Architektur-Verbesserungen als Advisories aus
-- Nutzt den gemeinsamen Regeln für Status und Kompatibilitätsbewertung
+- Nutzt die gemeinsamen Regeln für Status und Kompatibilitätsbewertung
 
 **Beispiel:**
 
@@ -681,7 +687,7 @@ Validiert die Aufgaben-Aufschlüsselung auf Abdeckung, prüfbare Ergebnisse, kor
 - Validiert Dateipfade
 - Verlangt für jeden Defekt die Evidenz-Felder
 - Weist optionale Prozess-Verbesserungen als Advisories aus
-- Nutzt den gemeinsamen Regeln für Status und Kompatibilitätsbewertung
+- Nutzt die gemeinsamen Regeln für Status und Kompatibilitätsbewertung
 
 **Beispiel:**
 
@@ -1204,6 +1210,26 @@ bei; Baum und Eltern-Commits werden dennoch validiert. Fast-Forwards erstellen k
 
 ---
 
+### `/codexspec:cleanup`
+
+`/codexspec:cleanup` erfasst zunächst den lokalen Review-Cache, die Feature-Branches und die Worktrees, ohne etwas zu ändern. Sie entscheiden, was erhalten, integriert oder entfernt werden soll. Nach jedem Review löscht CodexSpec automatisch nur die temporären Kopien dieser Runde. Voraussetzung ist, dass kein Prozess mehr darauf zugreift und die Übergabe der Nachweise geprüft wurde. Nach Abschluss eines Features bleiben Branch und Worktree erhalten.
+
+```text
+/codexspec:cleanup
+/codexspec:cleanup --cache
+$codexspec:cleanup --branches --feature 2026-0714-1030ab-payment
+```
+
+Mit `--cache` oder `--branches` schränken Sie die Bestandsaufnahme ein. Beide Optionen lassen sich mit `--feature` und dem vollständigen Feature-Namen kombinieren. Ohne Optionen prüft der Assistent beide Kategorien im aktuellen Repository. Das Hilfsprogramm wird bei der Projektinitialisierung installiert und ist auch im Claude-Plugin enthalten. Es benötigt Python ab Version 3.11 und Git.
+
+Prüfen Sie die vorgeschlagenen Schritte, die Risiken und den voraussichtlich frei werdenden Speicherplatz. Auch nach dem Merge kann ein Worktree noch die einzige Kopie von Dateien enthalten, die Git ignoriert. Möglicherweise greift auch eine laufende Aufgabe darauf zu. Sie können einzelne Dateiübertragungen, Commits oder die lokale Integration genehmigen und den Worktree entfernen, ohne den Branch zu löschen. Der Assistent prüft vor jedem Schritt die Voraussetzungen erneut und hält bei Änderungen die betroffenen Vorgänge an.
+
+Geben Sie ausdrücklich an, welche nur hier vorhandenen Inhalte verworfen, welche früheren Ergebnisse gelöscht und welche Dienste oder Aufgaben geändert werden dürfen. Gehen Nachweise verloren, kann ein vollständiges Review erforderlich werden. Die lokale Bereinigung ist schon vor dem Push möglich. Enthält der lokale Standardbranch den letzten Commit des Feature-Branches noch nicht, bleibt der Feature-Branch erhalten, sofern Sie dem Verlust des angezeigten Verlaufs nicht ausdrücklich zustimmen. Zum Löschen eines Remote-Branches sind ein gesonderter Auftrag und eine eigene Freigabe nötig. Unmittelbar zuvor muss erneut nachgewiesen werden, dass der Standardbranch des Remote-Repositorys genau den letzten Commit des Zielbranches enthält.
+
+Erfassen Sie nach einem teilweise fehlgeschlagenen Vorgang vor dem nächsten Versuch erneut den Bestand. Wenn ein Verzeichnis kleiner wird, muss der freie Speicherplatz nicht im gleichen Umfang zunehmen.
+
+---
+
 ### `/codexspec:review-code`
 
 Prüft die ausgewählte Git-Änderung vor dem Merge als striktes Defekt-Gate. Das Standardziel umfasst den vollständigen Feature-Unterschied; explizite Selektoren wählen committed, uncommitted oder einen einzelnen Commit, aber keine Pfadfilter.
@@ -1214,7 +1240,7 @@ Prüft die ausgewählte Git-Änderung vor dem Merge als striktes Defekt-Gate. Da
 **Standardmodus der Prüfung:**
 
 - Der Standardbefehl ist jetzt ein änderungsbezogenes Defekt-Gate und kein allgemeiner Qualitätsscore.
-- Positionspfade sind nicht mehr gültig. Verwenden Sie `--audit` ausdrücklich für den beratenden Pfad-Qualitätsscore.
+- Pfade sind als Positionsargumente nicht mehr zulässig. Verwenden Sie `--audit` ausdrücklich für den beratenden Pfad-Qualitätsscore.
 
 **Syntax des Defekt-Gates:**
 
@@ -1232,9 +1258,9 @@ Jede Defekt-Gate-Form akzeptiert zusätzlich `--decided-by reviewer|ask`, das `r
 <!-- REVIEW-CODE-VARIANT-SEARCH -->
 <!-- REVIEW-CODE-NEUTRAL-HANDOFF -->
 
-Das Gate inventarisiert alle ausgewählten Artefakte, bewertet zutreffende Anforderungen und führt fünf Pässe in dieser Reihenfolge aus: Scope, System Contract, Behavior, Risk und Verification. Es erfasst belegte modulübergreifende Verträge und semantische Review-Partitionen; jede bestätigte wiederholbare Ursache löst vor Abschluss der Runde eine begrenzte Suche nach verwandten Vorkommen aus. Auf sechs Berichtsabschnitte folgt ein maschinenlesbarer Ergebnisblock `<review-code-result>` mit `schema_version: "3"`. Der Ergebnisblock enthält Zielidentität, Abdeckung und objektive Prüfpflichten nach der Reparatur. Der Aufrufer bewahrt diese neutralen Pflichten für eine neue vollständige Prüfung auf, ohne Reparaturbegründungen oder frühere Korrektheitsschlüsse weiterzugeben. Das Ergebnis ist genau `PASS`, `FAIL` oder `INCONCLUSIVE`: Jeder P0-P3-Befund führt zu `FAIL`; fehlende Pflichtnachweise oder unvollständige Abdeckung führen zu `INCONCLUSIVE`.
+Das Gate inventarisiert alle ausgewählten Artefakte, bewertet zutreffende Anforderungen und führt fünf Prüfdurchgänge in dieser Reihenfolge aus: Scope, System Contract, Behavior, Risk und Verification. Es erfasst belegte modulübergreifende Verträge und semantische Review-Partitionen; jede bestätigte wiederholbare Ursache löst vor Abschluss der Runde eine begrenzte Suche nach verwandten Vorkommen aus. Auf sechs Berichtsabschnitte folgt ein maschinenlesbarer Ergebnisblock `<review-code-result>` mit `schema_version: "3"`. Der Ergebnisblock enthält Zielidentität, Abdeckung und objektive Prüfpflichten nach der Reparatur. Der Aufrufer bewahrt diese neutralen Pflichten für eine neue vollständige Prüfung auf, ohne Reparaturbegründungen oder frühere Einschätzungen zur Korrektheit weiterzugeben. Das Ergebnis ist genau `PASS`, `FAIL` oder `INCONCLUSIVE`: Jeder P0-P3-Befund führt zu `FAIL`; fehlende Pflichtnachweise oder unvollständige Abdeckung führen zu `INCONCLUSIVE`.
 
-**Inkrementelle Runden.** Nach einer Reparatur prüft `--incremental-from <fingerprint>` nur, was sich seit diesem früheren Ergebnis geändert hat: die geänderten Dateien, die Review-Partitionen und Verträge, die sie berühren, und die übernommenen Verpflichtungen. Die Abdeckung unveränderter, nicht betroffener Dateien wird wiederverwendet; der Reviewer meldet dennoch jeden Defekt, den er an anderer Stelle findet. Ein inkrementelles `PASS` schließt ein Feature nie ab: `implement-tasks` führt zuerst ein vollständiges Review aus, nach jeder Reparatur inkrementelle Reviews und zum Schluss ein frisches vollständiges Review als Abnahme. Review-Aufzeichnungen liegen außerhalb des Repositorys in Ihrem Benutzer-Cache-Verzeichnis (`~/.cache/codexspec/review/` bzw. `%LOCALAPPDATA%\codexspec\review\`); im Gespräch erscheinen nur der Bericht und der Ergebnisblock.
+**Inkrementelle Runden.** Nach einer Reparatur prüft `--incremental-from <fingerprint>` nur, was sich seit diesem früheren Ergebnis geändert hat: die geänderten Dateien, die Review-Partitionen und Verträge, die sie berühren, und die übernommenen Verpflichtungen. Die Abdeckung unveränderter, nicht betroffener Dateien wird wiederverwendet; der Reviewer meldet dennoch jeden Defekt, den er an anderer Stelle findet. Ein inkrementelles `PASS` schließt ein Feature nie ab: `implement-tasks` führt zuerst ein vollständiges Review aus, nach jeder Reparatur inkrementelle Reviews und zum Schluss ein neues vollständiges Review als Abnahme. Review-Aufzeichnungen liegen außerhalb des Repositorys in Ihrem Benutzer-Cache-Verzeichnis (`~/.cache/codexspec/review/` bzw. `%LOCALAPPDATA%\codexspec\review\`). Bericht und Ergebnisblock erscheinen auch im Gespräch. Während der Implementierung archiviert der aufrufende Workflow den für das Team bestimmten Bericht in der Datei `review-code.md` des Features und hält in `implementation.md` fest, wie die Befunde behandelt wurden. Beide Dateien werden getrennt vom externen Laufzeit-Cache aufbewahrt.
 
 **Entscheidungsmodus.** `review.decided_by` in `.codexspec/config.yml` legt fest, wer über einen Befund entscheidet, dessen Auslöser außerhalb des realen Einsatzkontexts des Projekts liegt, etwa eine Eingabe, die das Projekt nie erhält. Mit dem Standardwert `reviewer` verhält sich das Review genau wie bisher. Mit `ask` meldet das Review einen solchen Punkt als offene Szenario-Entscheidung, statt daran zu scheitern, und `implement-tasks` fragt Sie einmal: beheben oder das Szenario als außerhalb des Umfangs akzeptieren. Ihre Antwort wird als bestätigter `CON`- oder `OUT`-Eintrag in `requirements.md` festgehalten, sodass spätere Runden den Punkt nicht erneut melden.
 

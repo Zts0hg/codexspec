@@ -108,6 +108,15 @@ Konfigurationsschlüssel, die Sie nicht explizit setzen, werden beibehalten.
 Der Planungsbefehl heißt `design-to-plan`. Bei Installationsaktualisierungen wird
 der alte Eintrag `spec-to-plan` entfernt; ein Alias bleibt nicht erhalten.
 
+Mit `codexspec scan <path> --upgrade` lässt sich die Bereinigung ohne vorheriges CLI-Update hinzufügen. Prüfen Sie zunächst, ob Ihr Team diese CodexSpec-Dateien angepasst hat.
+
+- `.codexspec/scripts/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup.md`
+- `.agents/skills/codexspec-cleanup/SKILL.md`
+
+Eine ältere CLI kann eigene Dateien an diesen Pfaden ersetzen, wenn sie in Git eingecheckt und danach unverändert geblieben sind. Git bewahrt die ursprüngliche Version auf. Lokale Änderungen an betroffenen Dateien oder ein unklarer Git-Status verhindern das Upgrade des Projekts weiterhin. Die mit der Bereinigung ausgelieferte CLI schützt auch abweichende Dateien, die in der vorherigen Installationsliste nicht erfasst sind. Befehle an anderen Orten wie `.claude/commands/cleanup.md` bleiben unverändert.
+
 <details>
 <summary>CLI-Initialisierungsoptionen</summary>
 

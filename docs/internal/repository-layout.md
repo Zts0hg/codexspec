@@ -15,7 +15,7 @@ Keeping the two physically separated — and enforcing the boundary via explicit
 
 | Path | Audience | In wheel/sdist? | Copied by `init`? | Notes |
 |---|---|---|---|---|
-| `src/codexspec/` | USER | wheel (=the package) + sdist | commit runtime only | CLI implementation; standalone commit helper |
+| `src/codexspec/` | USER | wheel (=the package) + sdist | commit and cleanup runtimes | CLI implementation and two standalone helpers |
 | `templates/` | USER | wheel + sdist | yes (commands/docs/review resources) | Complete slash-command distribution templates; direct source for commands not opted into maintainer fragments |
 | `templates/review-code/` | USER | wheel + sdist | yes (shared by both hosts) | Runtime index, common/mode rules, and conditional checklists; authored here |
 | `.codexspec/review-code/` | **derived** | — | — | Installed review resources; update shipped files upstream |
@@ -103,6 +103,21 @@ Ask: **"Will an end user of `codexspec` need this at runtime?"**
 ---
 
 *This document is the authority on repository layout and the user/maintainer packaging boundary. Keep it updated whenever top-level paths or `pyproject.toml` includes change.*
+
+## Standalone cleanup helper
+
+`src/codexspec/cleanup_runtime.py` provides the private JSON interface for
+review rounds and authorized cleanup. Initialization installs the same bytes
+as `.codexspec/scripts/cleanup-helper.py` on every platform. Claude command
+installation also places `cleanup-helper.py` beside the plugin commands.
+Python 3.11+ and Git suffice. The agent entry is `cleanup`. No public
+terminal command or configuration switch is added.
+
+Review results remain in the external repository store. New verification
+copies use `rounds/<round>/work/` there. Keep receipts, results and ledgers
+outside disposable work. The distribution gate checks both upcoming helpers
+and the command menu of the published tag. Only releases that include the
+cleanup command require the cleanup helper.
 
 ## Standalone commit helper
 

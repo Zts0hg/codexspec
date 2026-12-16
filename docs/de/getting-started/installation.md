@@ -91,6 +91,8 @@ Laufzeitumgebung für Commits. Die Auswahl des Arbeitsbereichs über Worktrees, 
 und die manuelle Profilprüfung rufen weiterhin die CodexSpec-CLI auf. Stellen Sie
 sicher, dass diese CLI für die genannten Workflows verfügbar ist.
 
+In Versionen mit `cleanup` wird das Hilfsprogramm bei der Projektinitialisierung und mit dem Claude-Plugin bereitgestellt. Für den Befehl genügen Python ab Version 3.11 und Git. Die CodexSpec-CLI muss dafür nicht dauerhaft installiert sein.
+
 <a id="development-versions"></a>
 
 ### Entwicklungsversionen

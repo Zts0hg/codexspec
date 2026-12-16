@@ -31,6 +31,7 @@ REQUIRED_ROOT_KEYS = [
     "tasks-to-issues",
     "commit",
     "commit-staged",
+    "cleanup",
     "pr",
 ]
 

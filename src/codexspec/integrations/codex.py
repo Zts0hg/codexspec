@@ -5,15 +5,19 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
 from codexspec.commands.installer import get_commands_metadata
 from codexspec.commit_guidance import inject_commit_guidance
+from codexspec.installations.metadata import CLEANUP_TEMPLATE, CODEX_CLEANUP_SKILL, checked_path
 from codexspec.profile import inject_profile_block
 from codexspec.specs_context import inject_specs_context
 from codexspec.translator import load_translation_cache, translate_template_frontmatter
+
+if TYPE_CHECKING:
+    from codexspec.installations.upgrade import CleanupInstall
 
 CODEXSPEC_CONTEXT_START = "<!-- CODEXSPEC START -->"
 CODEXSPEC_CONTEXT_END = "<!-- CODEXSPEC END -->"
@@ -34,9 +38,18 @@ class CodexIntegration:
         """Return the Codex skills destination."""
         return target_dir / ".agents" / "skills"
 
-    def install(self, target_dir: Path, templates_dir: Path, *, force: bool = False, language: str = "en") -> int:
+    def install(
+        self,
+        target_dir: Path,
+        templates_dir: Path,
+        *,
+        force: bool = False,
+        language: str = "en",
+        cleanup: CleanupInstall | None = None,
+    ) -> int:
         """Install Codex skills and the Codex context file."""
-        count = self.install_skills(target_dir, templates_dir, force=force, language=language)
+        checked_path(target_dir, self.context_file, writing=True)
+        count = self.install_skills(target_dir, templates_dir, force=force, language=language, cleanup=cleanup)
         self.ensure_context_file(target_dir)
         return count
 
@@ -47,19 +60,39 @@ class CodexIntegration:
         *,
         force: bool = False,
         language: str = "en",
+        cleanup: CleanupInstall | None = None,
     ) -> int:
         """Render command templates into Codex SKILL.md files."""
         if not templates_dir.exists():
             return 0
 
+        from codexspec.cleanup_runtime import installation_directory
         from codexspec.installations.retirement import command_paths, retire_entries
+        from codexspec.installations.upgrade import CleanupInstall
 
-        retire_entries(target_dir, {"codex"}, command_paths(templates_dir, {"codex"}), require_metadata=False)
-
+        target_dir = installation_directory(target_dir)
         descriptions = {cmd["file_name"]: cmd["description"] for cmd in get_commands_metadata()}
-        translation_cache = None
-        if language != "en":
-            translation_cache = load_translation_cache(language)
+        translation_cache = load_translation_cache(language) if language != "en" else None
+
+        def render(template: Path) -> str:
+            content = template.read_text(encoding="utf-8")
+            content = translate_template_frontmatter(content, template.stem, language, translation_cache)
+            return self.render_skill(template.stem, content, descriptions.get(template.name, ""))
+
+        if (templates_dir / CLEANUP_TEMPLATE).is_file():
+            if cleanup is None:
+                cleanup = CleanupInstall.direct(
+                    target_dir,
+                    (CODEX_CLEANUP_SKILL,),
+                    force=force,
+                    render=lambda: render(templates_dir / CLEANUP_TEMPLATE),
+                )
+                cleanup.check()
+            else:
+                cleanup.unchanged()
+        retire_entries(target_dir, {"codex"}, command_paths(templates_dir, {"codex"}), require_metadata=False)
+        if cleanup is not None:
+            cleanup.unchanged()
 
         installed_count = 0
         for template_file in sorted(templates_dir.glob("*.md")):
@@ -69,18 +102,28 @@ class CodexIntegration:
             if skill_file.exists() and not force:
                 continue
 
-            content = template_file.read_text(encoding="utf-8")
-            content = translate_template_frontmatter(content, command_name, language, translation_cache)
-            skill_content = self.render_skill(command_name, content, descriptions.get(template_file.name, ""))
+            skill_content = render(template_file)
+            checked_path(target_dir, skill_file.relative_to(target_dir).as_posix(), writing=True)
             skill_dir.mkdir(parents=True, exist_ok=True)
-            skill_file.write_text(skill_content, encoding="utf-8")
+            if template_file.name == CLEANUP_TEMPLATE and cleanup is not None:
+                cleanup.write_command(skill_file, skill_content)
+            else:
+                skill_file.write_text(skill_content, encoding="utf-8")
             installed_count += 1
 
+        if cleanup is not None:
+            cleanup.unchanged()
         return installed_count
 
     def ensure_context_file(self, target_dir: Path) -> None:
         """Create or update AGENTS.md with a managed CodexSpec section."""
-        context_path = target_dir / self.context_file
+
+        def destination() -> Path:
+            # Each injection writes the file independently. A preceding write
+            # does not establish ownership of the next destination.
+            return checked_path(target_dir, self.context_file, writing=True)
+
+        context_path = destination()
         existing = context_path.read_text(encoding="utf-8") if context_path.exists() else ""
         section = self._context_section()
 
@@ -95,13 +138,14 @@ class CodexIntegration:
         else:
             updated = "# AGENTS.md\n\n" + section
 
-        context_path.write_text(updated, encoding="utf-8")
+        destination().write_text(updated, encoding="utf-8")
 
         # Inject the profile block (pointers only, no @import) alongside the
         # skills section, as its own bounded, idempotent managed block.
-        inject_profile_block(context_path)
-        inject_commit_guidance(context_path, self.invocation_for("commit-staged"))
-        inject_specs_context(context_path)
+        inject_profile_block(destination())
+        invocation = self.invocation_for("commit-staged")
+        inject_commit_guidance(destination(), invocation)
+        inject_specs_context(destination())
 
     def render_skill(self, command_name: str, content: str, fallback_description: str = "") -> str:
         """Render one command template into a Codex SKILL.md."""

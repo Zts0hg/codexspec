@@ -32,6 +32,10 @@ Sustituye `<feature-dir>` por el directorio de la funcionalidad que indique el
 comando al definir los requisitos. Continúa en su worktree o indica su ruta
 explícita para conservar la identidad de la funcionalidad entre comandos y sesiones.
 
+En el directorio de la funcionalidad, `implementation.md` explica los cambios importantes, las correcciones, las verificaciones y los riesgos pendientes. `review-code.md` conserva el informe para el equipo y el veredicto de cada revisión formal, junto con las evidencias necesarias para entender el resultado sin la caché. Los resultados completos en formato legible por máquina se guardan en el almacenamiento externo de revisiones. Ambos archivos muestran primero el estado actual y vinculan los hallazgos con las correcciones y las comprobaciones posteriores. Cuando retomas el trabajo, continúas el mismo historial sin repetir tareas ya terminadas.
+
+Durante la implementación bastan unas notas breves para reanudar el trabajo. Antes de la entrega, `implement-tasks` lee ambos archivos completos, ordena la información y elimina repeticiones. Después contrasta los registros editados con las evidencias y comprueba su estructura, claridad y enlaces. Unos registros incompletos impiden la entrega incluso si el código ha superado la revisión. Quienes hacen una nueva revisión reciben todos los demás archivos seleccionados, pero nunca estos dos historiales. Si solo se registran resultados reales de la revisión y las demás evidencias no cambian, no hace falta volver a revisar el código.
+
 <a id="specify-clarify-and-analyze"></a>
 
 ### specify, clarify y analyze
@@ -66,7 +70,7 @@ reglas de finalización, descritas más adelante.
 ## Blueprint compartido y desarrollo autónomo
 
 Utiliza `blueprint` para preparar varios requisitos confirmados antes de empezar
-el desarrollo, y `auto-dev` para desarrollar esa cola:
+el desarrollo, y `auto-dev` para implementarlos en el orden de la cola.
 
 ```text
 /codexspec:blueprint Add a confirmed requirement for task reminders
@@ -365,12 +369,14 @@ instrucciones.
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
 - **commit-staged** analiza exactamente el área de preparación y genera un mensaje de Conventional Commits; `-p` muestra una vista previa sin crear un commit. El flujo que lo invoca elige y prepara los archivos. La ejecución autorizada utiliza un entorno protegido que vuelve a comprobar que el contenido del commit coincide con el análisis. Las instrucciones de commits para agentes se aplican en conversaciones habituales y en los flujos SDD, blueprint y auto-dev; disponer del comando no equivale a invocarlo ni autoriza un commit.
 - **pr** genera una descripción estructurada de una PR de GitHub o una MR de GitLab a partir del diff. `--spec` puede añadir contexto de la funcionalidad a partir de la ruta de un archivo `spec.md`, o del nombre o prefijo de un directorio de funcionalidad que se resuelva a ese archivo. La salida predeterminada es texto para utilizar en la plataforma de alojamiento.
 - **release-notes** obtiene del historial de Git una entrada de Keep a Changelog y el texto de una publicación. La sección predeterminada es `[Unreleased]`; `--version` utiliza la etiqueta proporcionada. No prepara archivos, ni crea commits, ni incrementa versiones, ni crea tags, ni publica, ni crea una release.
+- **cleanup** empieza con un inventario de solo lectura de la caché de revisiones, las ramas de funcionalidad y los árboles de trabajo locales. Tú eliges qué conservar, integrar o eliminar. Al terminar cada revisión, CodexSpec borra automáticamente solo las copias temporales de esa ronda cuando todos los procesos han dejado de usarlas y se ha verificado la entrega de las evidencias. La rama y el árbol de trabajo se conservan al terminar la funcionalidad.
 - **tasks-to-issues** crea issues de GitHub a partir de las tareas existentes, con sus dependencias y criterios de aceptación. Requiere una CLI de GitHub autenticada y comprueba que el repositorio de los issues coincida con el remoto configurado.
 
 La vista previa directa de commits y los commits autorizados en el directorio
@@ -393,7 +399,7 @@ Si la preparación de un worktree falla, conserva su identidad para poder contin
 
 Las revisiones separan tres tipos de salida:
 
-- **Defectos de fidelidad**: conflicto con una fuente autoritativa u omisión de cobertura requerida.
+- **Defectos de fidelidad**: conflicto con una fuente de referencia u omisión de cobertura requerida.
 - **Defectos intrínsecos**: el artefacto es internamente contradictorio, no verificable o inviable.
 - **Advertencias de riesgo / oportunidades de diseño**: mejoras opcionales sin evidencia de un defecto actual.
 
@@ -401,20 +407,20 @@ Cada defecto debe identificar su evidencia, ubicación, desajuste, impacto y rem
 
 El estado de revisión es:
 
-- `PASS`: no hay defectos críticos, advertencias ni menores.
+- `PASS`: no hay defectos de nivel crítico, de advertencia ni de nivel menor.
 - `PASS_WITH_WARNINGS`: solo quedan defectos menores.
-- `NEEDS_REVISION`: queda una o más advertencias.
+- `NEEDS_REVISION`: quedan una o más advertencias.
 - `BLOCKED`: un conflicto crítico impide continuar de forma fiable.
 
-La puntuación de compatibilidad se deriva de los mismos hallazgos clasificados, en lugar de deducciones fijas por sección de plantilla. El estado es autoritativo; la puntuación existe para integraciones que aún esperan un número.
+La puntuación de compatibilidad se deriva de los mismos hallazgos clasificados, en lugar de deducciones fijas por sección de plantilla. El estado determina el resultado. La puntuación se mantiene para las integraciones que requieren un valor numérico.
 
 ## Revisión automática acotada
 
-Los comandos de generación ejecutan automáticamente la revisión correspondiente. Esta es la disciplina de **revisión basada en evidencia** en acción: solo pueden reparar defectos respaldados por evidencia y volverse a revisar como máximo dos rondas. Se detienen antes si llega `PASS`, y se detienen para pedir entrada del usuario cuando:
+Los comandos de generación ejecutan automáticamente la revisión correspondiente. En esta **revisión basada en evidencias** solo se corrigen defectos demostrados, con un máximo de dos rondas de corrección y revisión. El proceso termina en cuanto se obtiene `PASS`. Se detiene para consultar al usuario en los siguientes casos.
 
-- una fuente autoritativa entra en conflicto con otra fuente;
+- una fuente de referencia entra en conflicto con otra fuente;
 - una corrección cambiaría la intención confirmada;
-- el ítem restante es consultivo y no un defecto;
+- solo queda una recomendación;
 - ya se han consumido dos rondas de reparación.
 
 Los comandos manuales `/codexspec:review-*` pueden ejecutarse en cualquier momento para obtener un informe nuevo.

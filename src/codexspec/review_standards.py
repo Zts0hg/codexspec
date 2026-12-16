@@ -3,7 +3,14 @@
 from pathlib import Path
 
 from .automation import AutomationError
-from .worktrees import validate_write_path
+from .installations.metadata import checked_path
+
+
+def _check_destination(project: Path, target: Path) -> None:
+    try:
+        checked_path(project, target.relative_to(project).as_posix(), writing=True)
+    except ValueError as exc:
+        raise AutomationError("unsafe_write_path", str(exc)) from exc
 
 
 def install_review_standards(source: Path, project: Path, *, force: bool = False) -> int:
@@ -20,14 +27,17 @@ def install_review_standards(source: Path, project: Path, *, force: bool = False
     destination = project / ".codexspec" / "review-code"
     copies = [(path, destination / path.relative_to(source)) for path in files]
     for _, target in copies:
-        validate_write_path(project, target)
-        if target.exists() and not target.is_file():
-            raise AutomationError("unsafe_write_path", f"Review standard destination is not a regular file: {target}")
+        _check_destination(project, target)
     count = 0
     for path, target in copies:
+        # A previous copy may have changed a later destination. Check again
+        # before creating a parent, skipping a file or writing its bytes.
+        _check_destination(project, target)
         if target.exists() and not force:
             continue
+        data = path.read_bytes()
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(path.read_bytes())
+        _check_destination(project, target)
+        target.write_bytes(data)
         count += 1
     return count

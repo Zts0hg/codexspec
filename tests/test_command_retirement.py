@@ -217,7 +217,7 @@ def test_s12_fresh_supported_inventory(tmp_path, ai):
     result = CliRunner().invoke(app, ["init", str(root), "--ai", ai, "--no-git", "--lang", "en"])
     assert result.exit_code == 0, result.output
     expected = {entry["name"] for entry in get_commands_metadata()}
-    assert len(expected) == 27
+    assert len(expected) == 28
     assert not (root / CLAUDE).exists()
     assert not (root / CODEX).exists()
     if ai in {"claude", "both"}:

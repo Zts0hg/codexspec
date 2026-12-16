@@ -2,7 +2,7 @@
 
 # 可用命令
 
-CLI 提供六个公共命令；助手集成提供 27 个命令，Claude 中使用 `/codexspec:<name>`，Codex 中使用 `$codexspec:<name>`。为便于阅读，下表统一使用 Claude 的调用方式。
+CLI 提供七个公共命令；助手集成提供 28 个命令，Claude 中使用 `/codexspec:<name>`，Codex 中使用 `$codexspec:<name>`。为便于阅读，下表统一使用 Claude 的调用方式。
 
 <a id="cli-commands"></a>
 
@@ -11,6 +11,7 @@ CLI 提供六个公共命令；助手集成提供 27 个命令，Claude 中使�
 | 命令 | 用途 |
 |---------|---------|
 | `codexspec init` | 为 Claude、Codex 或两者初始化或刷新项目 |
+| `codexspec scan <path>` | 查找已安装 CodexSpec 的项目，并可选择安全升级 |
 | `codexspec check` | 检查已安装的工具和依赖 |
 | `codexspec version` | 显示版本和系统信息 |
 | `codexspec config` | 查看或修改项目配置 |
@@ -65,7 +66,7 @@ CLI 提供六个公共命令；助手集成提供 27 个命令，Claude 中使�
 |---------|---------|
 | `/codexspec:distill` | 提炼可复用知识，或在本地界面中审阅候选记录 |
 | `/codexspec:evolve` | 将已认可的知识整理为向上游贡献的草案 |
-| `/codexspec:onboard` | 初始化候选惯例和有证据支持的约束 |
+| `/codexspec:onboard` | 从现有代码中提取候选惯例和有证据支持的约束 |
 
 <a id="git-and-code-review-commands"></a>
 
@@ -75,6 +76,7 @@ CLI 提供六个公共命令；助手集成提供 27 个命令，Claude 中使�
 |---------|---------|
 | `/codexspec:commit-staged` | 根据暂存变更生成信息；预览或执行获授权的提交 |
 | `/codexspec:pr` | 生成结构化 PR/MR 描述 |
+| `/codexspec:cleanup` | 查看评审缓存和功能工作树，选择要保留或清理的内容 |
 | `/codexspec:release-notes` | 维护 changelog 条目，并生成发布正文 |
 | `/codexspec:review-code` | 以缺陷门禁审查所选变更；使用 `--audit` 评估路径质量 |
 
@@ -86,7 +88,7 @@ CLI 提供六个公共命令；助手集成提供 27 个命令，Claude 中使�
 |---------|---------|
 | `/codexspec:config` | 交互式创建/查看/修改/重置项目配置 |
 
-旧的 Python／React 审查入口是插件兼容工件，不属于初始化安装的 27 个命令。请使用 `review-code`，它会按需加载语言与框架标准；评估指定路径时使用 `--audit`。
+旧的 Python／React 审查入口是插件兼容工件，不属于初始化安装的 28 个命令。请使用 `review-code`，它会按需加载语言与框架标准；评估指定路径时使用 `--audit`。
 
 ## 命令参考
 
@@ -177,7 +179,7 @@ AI:  Creating constitution...
 - 通过对话共同打磨出高质量需求
 - 关注"做什么"与"为什么"，而非技术实现
 - 为已确认的需求、约束、决策、排除项与开放问题分配稳定 ID
-- 记录用户依据与一份确认日志
+- 记录用户提供的依据和确认过程
 - 创建功能工作区与 `requirements.md`
 
 **生成的文件：**
@@ -186,7 +188,7 @@ AI:  Creating constitution...
 .codexspec/specs/{feature-id}-{feature-name}/requirements.md
 ```
 
-只有已确认的条目才会成为权威需求；开放问题始终保持显式的开放状态。这就是针对需求的确认门：在你显式确认最终摘要之前，任何内容都不具约束力。
+只有已确认的条目才能作为需求依据。待定问题会明确标注，留待后续讨论。需求确认是必经步骤。在你明确确认最终摘要前，讨论内容都不具约束力。
 
 **示例：**
 
@@ -281,7 +283,7 @@ codexspec show-blueprint
   - 非功能需求（NFR-XXX 格式）
   - 边界情况及其处理方式
   - 范围外项目
-- 通过 `Sources` 引用回需求 ID
+- 在 `Sources` 中引用对应的需求 ID
 - 权威来源冲突时停下请求用户确认，而不是擅自假设
 - 自动评审，并最多修复两轮有证据支持的缺陷
 
@@ -422,7 +424,11 @@ AI:  Breaking down plan into tasks...
 
 ### `/codexspec:implement-tasks`
 
-执行任务、验证结果、审查并修复.
+执行任务，验证结果，审查代码并修复问题。
+
+功能目录中的 `implementation.md` 记录重要改动、修复、验证和剩余风险。`review-code.md` 保存每轮正式评审中供人阅读的报告和结论，并补充必要证据，让你在没有评审缓存时也能了解结果。完整的机器可读结果保存在外部评审存储中。两个文件都在开头说明当前状态，并将发现的问题与修复和后续验证关联起来。恢复工作时沿用原有记录，不重复已完成的工作。
+
+实现期间只需留下足以恢复工作的简短记录。交付前，`implement-tasks` 会通读两个文件，梳理经过，删去重复内容，再对照证据核实整理后的记录，并检查结构、表述和链接。即使代码评审通过，记录不完整也会阻止交付。新一轮独立评审会看到其余所有选中的文件，但不会看到这两份历史记录。如果只归档真实的评审结果，其他证据都没变，就无需再次评审代码。
 
 ```text
 /codexspec:implement-tasks <feature-dir>
@@ -466,9 +472,9 @@ Debug 先调查问题，再对照已有模式分析原因，验证一个明确�
 
 ### `/codexspec:auto-dev`
 
-按文档顺序自主开发已确认的蓝图需求.
+按文档顺序自主开发已确认的蓝图需求。
 
-参见 [`blueprint`](#codexspecblueprint).
+参见 [`blueprint`](#codexspecblueprint)。
 
 ```text
 /codexspec:auto-dev
@@ -740,7 +746,7 @@ AI:  ✓ Updated NFR-001: Response time < 500ms reads, < 1s writes
 
 ### `/codexspec:checklist`
 
-生成质量检查清单，用于校验需求的完整性、清晰度与一致性。这些是"针对需求写作的单元测试"。
+生成质量检查清单，用于校验需求的完整性、清晰度与一致性。可以把它们看作“需求编写的单元测试”。
 
 **语法：**
 
@@ -877,9 +883,9 @@ AI:  Converting tasks to GitHub issues...
 
 ### `/codexspec:debug`
 
-调查根因后再修复.
+查明根因后再修复。
 
-参见 [工作流](workflow.md#review-and-debugging).
+参见[工作流](workflow.md#review-and-debugging)。
 
 ```text
 /codexspec:debug Investigate intermittent failures when saving a task
@@ -928,7 +934,7 @@ Reverse-spec 有三种模式：
 **手动审核：**
 
 - `/codexspec:distill review`，或没有新片段可提取时的直接调用，会打开一个仅从 `127.0.0.1` 提供的离线 HTML 页面。页头标明本次会话将写入的项目目录名，因此并排打开两个审核也不会混淆。
-- 页面支持结构化修订、通过、抛弃、暂缓、合并、完整的暂存变更清单，以及显式的**应用全部**。修订与合并必须先展示最终 Markdown 的准确预览，同一操作才能暂存；在你使用任何决定控件之前，页面会标明每条记录处于三种预览状态中的哪一种——尚未预览、与当前内容一致、预览后内容已改动。
+- 页面支持结构化修订、通过、抛弃、暂缓、合并、查看完整的暂存变更清单，以及手动选择**应用全部**。修订与合并必须先展示最终 Markdown 的准确预览，同一操作才能暂存；在你使用任何决定控件之前，页面会标明每条记录处于三种预览状态中的哪一种——尚未预览、与当前内容一致、预览后内容已改动。
 - 任何会删除记录文件的操作都要求二次确认并说明后果：抛弃会指明应用时将删除的文件，合并会指明将删除多少条成员记录，放弃草稿会指明将丢弃多少条暂存决定。
 - 一条记录必须同时具备人工背书与基于结果的验证依据才能变为 `vetted`。在你选择通过之前，页面会显示该记录已有的依据是否已满足这一要求。
 - 队列按已决定的内容分组，并显示待定记录中已有多少条处理完毕。暂存一条决定后会跳到下一条未决定的记录；页头有开关可关闭该行为。
@@ -955,9 +961,9 @@ Reverse-spec 有三种模式：
 
 ### `/codexspec:onboard`
 
-初始化候选惯例和有证据支持的约束.
+从现有代码中提取候选惯例和有证据支持的约束。
 
-参见 [`reverse-spec`](#codexspecreverse-spec).
+参见 [`reverse-spec`](#codexspecreverse-spec)。
 
 ```text
 /codexspec:onboard src/
@@ -1078,6 +1084,26 @@ AI:  Generating Pull Request description...
 
 ---
 
+### `/codexspec:cleanup`
+
+`/codexspec:cleanup` 先以只读方式列出本地评审缓存、功能分支和工作树。你可以选择保留、合入或删除哪些内容。每轮评审结束后，只有等到所有使用方都已退出、证据交接也核验完毕，CodexSpec 才会自动清理本轮独占的临时副本。功能开发完成后，分支和工作树仍会保留。
+
+```text
+/codexspec:cleanup
+/codexspec:cleanup --cache
+$codexspec:cleanup --branches --feature 2026-0714-1030ab-payment
+```
+
+用 `--cache` 只查看缓存，用 `--branches` 只查看分支和工作树。两者都可以搭配 `--feature` 和完整功能名来缩小范围。不传参数时，助手会检查当前仓库的这两类资源。初始化项目时安装的辅助程序和 Claude 插件自带的辅助程序都只需 Python 3.11+ 和 Git 即可运行。
+
+先查看建议步骤、风险和预计可回收的空间。即使分支已合并，工作树里也可能有被 Git 忽略的唯一一份素材，或者仍有任务在使用该目录。你可以选择授权迁移指定文件、提交改动或在本地合并，也可以只移除工作树并保留分支。助手会逐步复核，发现情况变化时暂停受影响的操作。
+
+舍弃独有内容、删除历史结果、调整服务或任务时，都需要你明确指定对象。删除评审证据可能导致下次必须重新进行完整评审。本地清理可以在推送前进行。如果本地默认分支还不包含功能分支的最新提交，默认保留该功能分支，除非你在了解会丢失哪些历史后明确同意舍弃。删除远端分支需要单独提出请求并授权，还要当场核实远端默认分支已包含目标分支的确切提交。
+
+部分操作失败时，先重新盘点再重试。目录占用减少的字节数可能与磁盘实际释放的空间不同。
+
+---
+
 ### `/codexspec:review-code`
 
 将选定的 Git 变更作为合并前的严格缺陷门禁进行审查。默认目标包含完整特性差异；显式选择器可审查已提交、未提交或单个提交的证据，但不接受路径过滤。
@@ -1106,9 +1132,9 @@ AI:  Generating Pull Request description...
 <!-- REVIEW-CODE-VARIANT-SEARCH -->
 <!-- REVIEW-CODE-NEUTRAL-HANDOFF -->
 
-门禁会清点目标中的全部工件、评估适用需求，并依次执行五个阶段：Scope、System Contract、Behavior、Risk 和 Verification。它会记录有来源依据的跨模块契约和按行为划分的审查分区；每个已确认且可重复出现的根因都会在本轮结束前触发一次有明确边界的同类问题搜索。六个报告段落之后会附带一个使用 `schema_version: "3"` 的机器可读 `<review-code-result>` 结果块。该结果块 包含目标标识、覆盖记录和修复后需要重新核实的客观事项；调用方保留这些中立事项并交给新的完整审查，但不会传递修复思路或之前的正确性结论。结果只能是 `PASS`、`FAIL` 或 `INCONCLUSIVE`：任何 P0-P3 缺陷都会得到 `FAIL`，缺少强制证据或覆盖不完整时得到 `INCONCLUSIVE`。
+门禁会清点目标中的全部工件、评估适用需求，并依次执行五个阶段：Scope、System Contract、Behavior、Risk 和 Verification。它会记录有来源依据的跨模块契约和按行为划分的审查分区；每个已确认且可重复出现的根因都会在本轮结束前触发一次有明确边界的同类问题搜索。六个报告段落之后会附带一个使用 `schema_version: "3"` 的机器可读 `<review-code-result>` 结果块。该结果块包含目标标识、覆盖记录和修复后需要重新核实的客观事项；调用方保留这些中立事项并交给新的完整审查，但不会传递修复思路或之前的正确性结论。结果只能是 `PASS`、`FAIL` 或 `INCONCLUSIVE`：任何 P0-P3 缺陷都会得到 `FAIL`，缺少强制证据或覆盖不完整时得到 `INCONCLUSIVE`。
 
-**增量复审。** 修复之后，`--incremental-from <fingerprint>` 只复审自那次结果以来的变化：改动过的文件、它们触及的审查分区和契约，以及遗留的待核实事项。未改动且未受影响的文件沿用之前的覆盖结果，审查员在其他位置发现的缺陷仍会照常报告。增量 `PASS` 永远不代表功能完成：`implement-tasks` 先做一次完整审查，每次修复后做增量审查，最后再做一次全新的完整审查作为最终验收。审查记录写在仓库之外的用户缓存目录（`~/.cache/codexspec/review/` 或 `%LOCALAPPDATA%\codexspec\review\`），对话中只出现报告和 结果块。
+**增量复审。** 修复之后，`--incremental-from <fingerprint>` 只复审自那次结果以来的变化：改动过的文件、它们触及的审查分区和契约，以及遗留的待核实事项。未改动且未受影响的文件沿用之前的覆盖结果，审查员在其他位置发现的缺陷仍会照常报告。增量 `PASS` 永远不代表功能完成：`implement-tasks` 先做一次完整审查，每次修复后做增量审查，最后再做一次全新的完整审查作为最终验收。审查记录写在仓库之外的用户缓存目录（`~/.cache/codexspec/review/` 或 `%LOCALAPPDATA%\codexspec\review\`）。报告和结果块也会出现在对话中。实现期间，调用方将供人阅读的报告归档到功能目录下的 `review-code.md`，将处理经过记入 `implementation.md`。这两份记录与外部运行时缓存分开保存。
 
 **判定模式。** `.codexspec/config.yml` 中的 `review.decided_by` 决定：当某个缺陷的触发条件超出项目实际使用场景（例如项目根本不会接收的输入）时，由谁来判定。默认值 `reviewer` 下，审查行为与之前完全一致。设为 `ask` 时，审查会把这类问题报告为待决的场景判定，而不是据此判定失败；`implement-tasks` 会就此询问你一次：修复，还是确认该场景不在范围内。你的回答会以已确认的 `CON` 或 `OUT` 条目写入 `requirements.md`，后续轮次不会再次提出。
 

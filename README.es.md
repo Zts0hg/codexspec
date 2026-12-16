@@ -31,8 +31,8 @@ conocimiento que el proyecto conserva entre sesiones.
 Puedes usar los comandos con barra de Claude Code, las habilidades de Codex o
 ambas integraciones. De forma predeterminada, las funcionalidades del flujo
 estándar se desarrollan en worktrees de Git separados. También puedes utilizar
-un blueprint compartido para que el agente desarrolle de forma autónoma una
-cola de requisitos confirmados.
+un blueprint compartido para que el agente implemente de forma autónoma los
+requisitos confirmados en el orden de la cola.
 
 [📖 Documentación](https://zts0hg.github.io/codexspec/) | [中文文档](https://zts0hg.github.io/codexspec/zh/) | [日本語ドキュメント](https://zts0hg.github.io/codexspec/ja/) | [한국어 문서](https://zts0hg.github.io/codexspec/ko/) | [Documentación](https://zts0hg.github.io/codexspec/es/) | [Documentation](https://zts0hg.github.io/codexspec/fr/) | [Dokumentation](https://zts0hg.github.io/codexspec/de/) | [Documentação](https://zts0hg.github.io/codexspec/pt-BR/)
 
@@ -212,6 +212,8 @@ ejecución independiente para commits. El enrutamiento de worktrees, los flujos
 blueprint/auto-dev y la revisión manual del perfil siguen utilizando la CLI de
 CodexSpec; asegúrate de que esté disponible si vas a utilizar esos flujos.
 
+En las versiones que ofrecen `cleanup`, tanto la inicialización del proyecto como el plugin de Claude incluyen la herramienta auxiliar. El comando funciona con Python 3.11 o posterior y Git sin tener que mantener instalada la CLI de CodexSpec.
+
 #### Versiones de desarrollo
 
 ```bash
@@ -293,6 +295,16 @@ se ejecutan manualmente.
 
 Consulta [Instalación](docs/en/getting-started/installation.md) para conocer el procedimiento completo.
 
+### Buscar y actualizar varios proyectos
+
+```bash
+codexspec scan ~/code                  # Offline inventory
+codexspec scan ~/code --upgrade        # Choose projects interactively
+codexspec scan ~/code --upgrade --yes  # Upgrade all eligible projects
+```
+
+El modo de actualización descarga la última versión estable del kit de herramientas sin sustituir la CLI global. Si hay cambios locales en los archivos afectados o Git no aporta información fiable, se omite el proyecto y se indica el motivo. Con `--yes` se mantienen todas las comprobaciones de seguridad. Se conservan la configuración existente y el contenido propio del proyecto. El análisis comprueba el contenido instalado y la versión registrada por separado. Las actualizaciones se basan en la lista registrada de archivos administrados. Si faltan metadatos de instalación o no son válidos, el proyecto se deja intacto y se informa del problema. Consulta la [referencia de la CLI](docs/en/reference/cli.md#discover-and-upgrade-installed-projects) para conocer la agrupación de árboles de trabajo, los motivos de omisión, los metadatos y los códigos de salida.
+
 ## Flujo de trabajo principal
 
 En el flujo estándar, los artefactos de cada funcionalidad mantienen referencias a sus fuentes:
@@ -322,6 +334,10 @@ utiliza `$codexspec:` con el mismo nombre de comando y los mismos argumentos.
 Sustituye `<feature-dir>` por el directorio de la funcionalidad que indique el
 comando al definir los requisitos. Continúa en su worktree o indica su ruta
 explícita para conservar la identidad de la funcionalidad entre comandos y sesiones.
+
+En el directorio de la funcionalidad, `implementation.md` explica los cambios importantes, las correcciones, las verificaciones y los riesgos pendientes. `review-code.md` conserva el informe para el equipo y el veredicto de cada revisión formal, junto con las evidencias necesarias para entender el resultado sin la caché. Los resultados completos en formato legible por máquina se guardan en el almacenamiento externo de revisiones. Ambos archivos muestran primero el estado actual y vinculan los hallazgos con las correcciones y las comprobaciones posteriores. Cuando retomas el trabajo, continúas el mismo historial sin repetir tareas ya terminadas.
+
+Durante la implementación bastan unas notas breves para reanudar el trabajo. Antes de la entrega, `implement-tasks` lee ambos archivos completos, ordena la información y elimina repeticiones. Después contrasta los registros editados con las evidencias y comprueba su estructura, claridad y enlaces. Unos registros incompletos impiden la entrega incluso si el código ha superado la revisión. Quienes hacen una nueva revisión reciben todos los demás archivos seleccionados, pero nunca estos dos historiales. Si solo se registran resultados reales de la revisión y las demás evidencias no cambian, no hace falta volver a revisar el código.
 
 ### specify, clarify y analyze
 
@@ -353,7 +369,7 @@ La [guía del flujo de trabajo](docs/en/user-guide/workflow.md) detalla las regl
 ## Blueprint compartido y desarrollo autónomo
 
 Utiliza `blueprint` para preparar varios requisitos confirmados antes de empezar
-el desarrollo, y `auto-dev` para desarrollar esa cola:
+el desarrollo, y `auto-dev` para implementarlos en el orden de la cola.
 
 ```text
 /codexspec:blueprint Add a confirmed requirement for task reminders
@@ -431,7 +447,7 @@ completadas se conservan; la finalización no los fusiona ni los elimina
 automáticamente.
 
 Consulta [Desarrollo con worktrees](docs/en/user-guide/workflow.md#worktree-development)
-y [configuración](docs/en/reference/configuration.md#workflowworktrees).
+y [configuración](docs/en/reference/configuration.md#workflow-and-review-settings).
 
 ## Trabajar con código existente
 
@@ -640,12 +656,14 @@ instrucciones.
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
 - **commit-staged** analiza exactamente el área de preparación y genera un mensaje de Conventional Commits; `-p` muestra una vista previa sin crear un commit. El flujo que lo invoca elige y prepara los archivos. La ejecución autorizada utiliza un entorno protegido que vuelve a comprobar que el contenido del commit coincide con el análisis. Las instrucciones de commits para agentes se aplican en conversaciones habituales y en los flujos SDD, blueprint y auto-dev; disponer del comando no equivale a invocarlo ni autoriza un commit.
 - **pr** genera una descripción estructurada de una PR de GitHub o una MR de GitLab a partir del diff. `--spec` puede añadir contexto de la funcionalidad a partir de la ruta de un archivo `spec.md`, o del nombre o prefijo de un directorio de funcionalidad que se resuelva a ese archivo. La salida predeterminada es texto para utilizar en la plataforma de alojamiento.
 - **release-notes** obtiene del historial de Git una entrada de Keep a Changelog y el texto de una publicación. La sección predeterminada es `[Unreleased]`; `--version` utiliza la etiqueta proporcionada. No prepara archivos, ni crea commits, ni incrementa versiones, ni crea tags, ni publica, ni crea una release.
+- **cleanup** empieza con un inventario de solo lectura de la caché de revisiones, las ramas de funcionalidad y los árboles de trabajo locales. Tú eliges qué conservar, integrar o eliminar. Al terminar cada revisión, CodexSpec borra automáticamente solo las copias temporales de esa ronda cuando todos los procesos han dejado de usarlas y se ha verificado la entrega de las evidencias. La rama y el árbol de trabajo se conservan al terminar la funcionalidad.
 - **tasks-to-issues** crea issues de GitHub a partir de las tareas existentes, con sus dependencias y criterios de aceptación. Requiere una CLI de GitHub autenticada y comprueba que el repositorio de los issues coincida con el remoto configurado.
 
 La vista previa directa de commits y los commits autorizados en el directorio
@@ -658,8 +676,8 @@ los avances rápidos no crean commits.
 
 ## Comandos disponibles
 
-La CLI tiene seis comandos públicos. Las integraciones de agentes distribuyen
-27 comandos: Claude utiliza `/codexspec:<name>` y Codex, `$codexspec:<name>`.
+La CLI tiene siete comandos públicos. Las integraciones de agentes distribuyen
+28 comandos: Claude utiliza `/codexspec:<name>` y Codex, `$codexspec:<name>`.
 Las tablas siguientes muestran la sintaxis de Claude para facilitar la lectura.
 
 ### Comandos CLI
@@ -667,6 +685,7 @@ Las tablas siguientes muestran la sintaxis de Claude para facilitar la lectura.
 | Comando | Propósito |
 |---------|---------|
 | `codexspec init` | Inicializar o actualizar un proyecto para Claude, Codex o ambos |
+| `codexspec scan <path>` | Detectar proyectos con CodexSpec instalado y, si lo deseas, actualizarlos de forma segura |
 | `codexspec check` | Comprobar las herramientas y dependencias instaladas |
 | `codexspec version` | Mostrar la versión e información del sistema |
 | `codexspec config` | Consultar o modificar la configuración del proyecto |
@@ -721,6 +740,7 @@ Las tablas siguientes muestran la sintaxis de Claude para facilitar la lectura.
 |---------|---------|
 | `/codexspec:commit-staged` | Generar mensajes a partir de los cambios preparados; previsualizar o ejecutar un commit autorizado |
 | `/codexspec:pr` | Generar una descripción estructurada de PR/MR |
+| `/codexspec:cleanup` | Revisar la caché de revisiones y los árboles de trabajo de las ramas de funcionalidad para elegir qué conservar o eliminar |
 | `/codexspec:release-notes` | Mantener una entrada del registro de cambios y obtener el texto de una publicación del historial de Git |
 | `/codexspec:review-code` | Revisar los cambios seleccionados como puerta de defectos; utilizar `--audit` para evaluar la calidad en las rutas indicadas |
 
@@ -893,7 +913,7 @@ my-project/
 │   │       ├── review-*.md
 │   │       └── checklists/       # When requested
 │   ├── templates/docs/
-│   └── scripts/                 # Platform helpers and commit runtime
+│   └── scripts/                 # Platform helpers and standalone runtimes
 ├── .claude/commands/codexspec/   # --ai claude or both
 ├── .agents/skills/              # --ai codex or both
 ├── CLAUDE.md                    # Claude project context

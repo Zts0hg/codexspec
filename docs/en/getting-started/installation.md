@@ -85,6 +85,8 @@ One-time initialization installs project commands and the standalone commit
 runtime. Worktree routing, blueprint/auto-dev, and manual profile review still
 invoke the CodexSpec CLI; make it available for those workflows.
 
+A release that includes `cleanup` supplies its helper through both project initialization and the Claude plugin. The command runs with Python 3.11+ and Git without a persistent CodexSpec CLI.
+
 <a id="development-versions"></a>
 
 ### Development versions

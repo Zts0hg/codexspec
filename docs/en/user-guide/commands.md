@@ -2,7 +2,7 @@
 
 # Available Commands
 
-The CLI has six public commands. Agent integrations distribute 27 commands:
+The CLI has seven public commands. Agent integrations distribute 28 commands:
 Claude uses `/codexspec:<name>`, and Codex uses `$codexspec:<name>`.
 The tables below use Claude's spelling for readability.
 
@@ -13,6 +13,7 @@ The tables below use Claude's spelling for readability.
 | Command | Purpose |
 |---------|---------|
 | `codexspec init` | Initialize or refresh a project for Claude, Codex, or both |
+| `codexspec scan <path>` | Find installed projects and optionally upgrade them safely |
 | `codexspec check` | Check installed tools and dependencies |
 | `codexspec version` | Display version and system information |
 | `codexspec config` | View or modify project configuration |
@@ -77,6 +78,7 @@ The tables below use Claude's spelling for readability.
 |---------|---------|
 | `/codexspec:commit-staged` | Generate messages from staged changes; preview or execute an authorized commit |
 | `/codexspec:pr` | Generate a structured PR/MR description |
+| `/codexspec:cleanup` | Inspect review caches and feature worktrees, then choose what to keep or remove |
 | `/codexspec:release-notes` | Maintain a changelog entry and generate a release body from Git history |
 | `/codexspec:review-code` | Review selected changes as a defect gate; use `--audit` for path quality |
 
@@ -88,7 +90,7 @@ The tables below use Claude's spelling for readability.
 |---------|---------|
 | `/codexspec:config` | Interactively create/view/modify/reset project configuration |
 
-The old Python/React review entries are plugin compatibility artifacts, not part of the 27-command installation catalog. Use `review-code` with its applicable language/framework standards; use `--audit` for a path assessment.
+The old Python/React review entries are plugin compatibility artifacts, not part of the 28-command installation catalog. Use `review-code` with its applicable language/framework standards; use `--audit` for a path assessment.
 
 ## Command Reference
 
@@ -1180,6 +1182,26 @@ create no commit.
 | `--to <ref>` | End ref; default `HEAD` |
 | `--output <file>` | Write release body to this file; otherwise terminal output |
 | `--spec <feature>` | Optional feature context; an unresolved feature is reported and generation continues from Git |
+
+---
+
+### `/codexspec:cleanup`
+
+`/codexspec:cleanup` starts with a read-only inventory of local review caches, feature branches and worktrees. You choose what to preserve, integrate or remove. After each review, CodexSpec automatically removes only that round’s disposable copies once all users of the copies have finished and the evidence handoff is verified. Completing a feature leaves its branch and worktree intact.
+
+```text
+/codexspec:cleanup
+/codexspec:cleanup --cache
+$codexspec:cleanup --branches --feature 2026-0714-1030ab-payment
+```
+
+Use `--cache` or `--branches` to limit the inventory. Add `--feature` with the full feature name to narrow either scope. With no options, the assistant inspects both categories in the current repository. The bundled helper requires Python 3.11+ and Git. Project initialization and the Claude plugin both include it.
+
+Review the proposed steps, risks and estimated savings. A merged worktree may still contain unique ignored assets or serve a running task. You can approve selected transfers, commits or local integration and remove a worktree while keeping its branch. The assistant rechecks each step and pauses affected work if the evidence changes.
+
+Explicitly select any unique content to discard, historical result to delete or service or task to change. Losing review evidence can require a complete review. Local cleanup can precede a push. If the local default branch lacks the feature tip, keep the branch unless you explicitly discard the disclosed history. Remote deletion requires a separate request and approval, plus fresh proof that the remote default branch contains the exact tip.
+
+After a partial failure, inspect again before retrying. A smaller directory does not guarantee the same increase in free disk space.
 
 ---
 

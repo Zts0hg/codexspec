@@ -2,7 +2,7 @@
 
 ## Exécution et sources des commandes
 
-La CLI Python de `src/codexspec/` installe les modèles complets de commandes de `templates/commands/`, les modèles de documents et les critères de revue partagés. Claude Code reçoit des commandes slash ; Codex reçoit des skills natives générées à partir des mêmes sources. Les 27 commandes publiques suivent les mêmes règles de workflow dans les deux environnements.
+La CLI Python de `src/codexspec/` installe les modèles complets de commandes de `templates/commands/`, les modèles de documents et les critères de revue partagés. Claude Code reçoit des commandes slash ; Codex reçoit des skills natives générées à partir des mêmes sources. Les 28 commandes publiques suivent les mêmes règles de workflow dans les deux environnements.
 
 ## Installation et contexte du projet
 
@@ -13,6 +13,8 @@ L’initialisation met à jour les blocs gérés par CodexSpec dans les fichiers
 ## Scripts auxiliaires par plateforme
 
 Les projets Unix reçoivent les scripts Bash de `scripts/bash/` ; ceux sous Windows, les scripts PowerShell de `scripts/powershell/`. La création de fonctionnalités et les contrôles des prérequis identifient la fonctionnalité sélectionnée et renvoient un contexte lisible par machine. `common.sh` et `common.ps1` regroupent les utilitaires communs à chaque plateforme ; `review-context` aide à recueillir les informations sur la cible de revue. Sur les deux plateformes, le runtime autonome de commit est copié de `src/codexspec/commit_runtime.py` vers `.codexspec/scripts/commit-staged-helper.py`.
+
+Sur les deux plateformes, l’initialisation copie `src/codexspec/cleanup_runtime.py` vers `.codexspec/scripts/cleanup-helper.py`. Le plugin Claude fournit ce même fichier dans le répertoire des commandes. Les revues s’en servent pour gérer les copies temporaires hors du dépôt. La commande de nettoyage l’utilise pour vérifier chaque cible avant d’agir.
 
 ## Identité des fonctionnalités et compatibilité des artefacts
 

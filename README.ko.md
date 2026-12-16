@@ -28,7 +28,7 @@ CodexSpec은 확정된 요구사항을 바탕으로 명세서, 설계, 계획, �
 
 Claude Code의 슬래시 명령어, Codex 스킬 또는 두 가지를 함께 사용할 수 있습니다.
 일반적인 기능 개발에는 기본적으로 별도의 Git worktree를 사용합니다.
-공유 블루프린트를 사용하면 확정된 요구사항의 대기열을 에이전트가 자율적으로 개발하도록 할 수도 있습니다.
+공유 블루프린트를 사용하면 에이전트가 확정된 요구사항을 대기열 순서대로 자율적으로 구현하도록 할 수도 있습니다.
 
 [📖 문서](https://zts0hg.github.io/codexspec/) | [中文文档](https://zts0hg.github.io/codexspec/zh/) | [日本語ドキュメント](https://zts0hg.github.io/codexspec/ja/) | [한국어 문서](https://zts0hg.github.io/codexspec/ko/) | [Documentación](https://zts0hg.github.io/codexspec/es/) | [Documentation](https://zts0hg.github.io/codexspec/fr/) | [Dokumentation](https://zts0hg.github.io/codexspec/de/) | [Documentação](https://zts0hg.github.io/codexspec/pt-BR/)
 
@@ -201,6 +201,8 @@ uvx codexspec init . --ai codex
 worktree 작업 위치 선택, blueprint/auto-dev, 수동 프로파일 리뷰는 여전히 CodexSpec CLI를 호출합니다.
 이 워크플로우를 사용하려면 CLI도 사용할 수 있도록 준비하세요.
 
+`cleanup`을 제공하는 버전에서는 프로젝트 초기화와 Claude 플러그인 설치 모두에 도우미가 포함됩니다. Python 3.11 이상과 Git만 있으면 CodexSpec CLI를 계속 설치해 두지 않아도 이 명령어를 실행할 수 있습니다.
+
 #### 개발 버전
 
 ```bash
@@ -272,6 +274,16 @@ worktree 작업 위치 선택, blueprint/auto-dev, 수동 프로파일 리뷰에
 
 자세한 설정 방법은 [설치](docs/en/getting-started/installation.md)를 참고하세요.
 
+### 여러 프로젝트 검색 및 업그레이드
+
+```bash
+codexspec scan ~/code                  # Offline inventory
+codexspec scan ~/code --upgrade        # Choose projects interactively
+codexspec scan ~/code --upgrade --yes  # Upgrade all eligible projects
+```
+
+업그레이드 모드에서는 전역 CLI를 교체하지 않고 최신 안정 버전의 도구 모음을 가져옵니다. 대상 파일에 로컬 변경 사항이 있거나 Git 정보가 불충분한 프로젝트는 건너뛰고 이유를 알립니다. `--yes`를 지정해도 모든 안전 검사를 수행합니다. 기존 설정과 프로젝트에서 직접 작성한 내용은 그대로 보존합니다. 검색할 때는 기록된 버전과 실제 설치된 내용을 별도로 확인합니다. 업데이트에는 기록된 관리 대상 파일 목록을 사용합니다. 설치 메타데이터가 없거나 유효하지 않은 프로젝트는 변경하지 않고 결과에 표시합니다. 작업 트리 그룹화, 건너뛴 이유, 메타데이터 및 종료 코드는 [CLI 참조](docs/en/reference/cli.md#discover-and-upgrade-installed-projects)를 확인하세요.
+
 ## 핵심 워크플로우
 
 표준 기능 개발 워크플로우에서는 각 산출물에 출처를 연결하며 다음 순서로 진행합니다.
@@ -300,6 +312,10 @@ Codex에서는 명령어 이름과 인수는 그대로 두고 `$codexspec:`을 �
 
 `<feature-dir>`를 요구사항 논의 중 반환된 기능 디렉터리로 바꾸세요.
 해당 worktree에서 작업을 이어가거나 경로를 명시적으로 전달하면, 명령어나 세션이 바뀌어도 같은 기능으로 처리됩니다.
+
+기능 디렉터리의 `implementation.md`에는 주요 변경 사항, 수정 내역, 검증 결과와 남은 위험을 기록합니다. `review-code.md`에는 매번 진행한 정식 리뷰의 보고서와 판정을 보관하고, 캐시 없이도 결과를 이해하는 데 필요한 근거를 덧붙입니다. 기계가 읽을 수 있는 결과 전체는 외부 리뷰 저장소에 둡니다. 두 파일 모두 시작 부분에 현재 상태를 표시하며, 발견한 문제를 수정 내역 및 후속 검증과 연결합니다. 작업을 재개할 때는 기존 이력을 이어 가므로 완료한 작업을 반복하지 않습니다.
+
+구현 중에는 작업을 재개할 수 있을 정도의 짧은 메모면 충분합니다. 결과물을 전달하기 전에 `implement-tasks`가 두 파일을 모두 읽고 경과를 정리하면서 중복을 제거합니다. 그런 다음 정리한 기록을 근거와 대조하고 구조, 설명의 명확성, 링크를 확인합니다. 코드 리뷰에 통과하더라도 기록이 불완전하면 결과물을 전달할 수 없습니다. 새로운 리뷰어에게는 두 이력을 제외하고 선택한 파일을 모두 제공합니다. 실제 리뷰 결과만 기록하고 다른 근거가 바뀌지 않았다면 코드 리뷰를 다시 받을 필요가 없습니다.
 
 ### specify, clarify, analyze
 
@@ -330,7 +346,7 @@ Codex에서는 명령어 이름과 인수는 그대로 두고 `$codexspec:`을 �
 
 ## 공유 블루프린트와 자율 개발
 
-개발 전에 확정된 요구사항을 여러 개 준비하려면 `blueprint`를, 그 대기열을 개발하려면 `auto-dev`를 사용하세요.
+개발 전에 확정된 요구사항을 여러 개 준비하려면 `blueprint`를, 대기열에 있는 요구사항을 차례로 구현하려면 `auto-dev`를 사용하세요.
 
 ```text
 /codexspec:blueprint Add a confirmed requirement for task reminders
@@ -387,7 +403,7 @@ worktree 생성에 실패하더라도 main 체크아웃에 쓰는 방식으로 �
 초기화와 설치 업데이트는 사용자가 명시적으로 선택한 체크아웃에서 수행합니다.
 완료된 worktree는 보존하며, 작업 완료 시 자동으로 병합하거나 삭제하지 않습니다.
 
-[worktree 개발](docs/en/user-guide/workflow.md#worktree-development)과 [설정](docs/en/reference/configuration.md#workflowworktrees)을 참고하세요.
+[worktree 개발](docs/en/user-guide/workflow.md#worktree-development)과 [설정](docs/en/reference/configuration.md#workflow-and-review-settings)을 참고하세요.
 
 ## 기존 코드 작업
 
@@ -446,7 +462,7 @@ Reverse-spec에는 세 가지 모드가 있습니다.
 인정된 P0–P3 결함이 하나도 남지 않아야 합니다. 근거가 있는 유지보수 제안은 별도로 보고합니다.
 
 `workflow.auto_maintenance`의 기본값은 **true**입니다.
-수정을 수행하는 호출자가 검증되었으며 호환성을 유지하는 유지보수 개선도 적용할지 이 설정으로 제어합니다.
+이 설정은 수정을 담당하는 워크플로우가 검증을 거치고 호환성도 확인된 유지보수 개선안을 함께 적용할지 결정합니다.
 꺼도 제안은 계속 보고하며, 결함 수정이나 필수 검사가 면제되지는 않습니다.
 단계 자동 진행과는 별개이며 `implement-tasks`의 인수가 아닙니다.
 
@@ -545,6 +561,7 @@ Debug는 조사 → 패턴 분석 → 단일 가설 검증 → 실패하는 테�
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
@@ -559,6 +576,7 @@ Debug는 조사 → 패턴 분석 → 단일 가설 검증 → 실패하는 테�
 - **release-notes**는 Git 이력에서 Keep a Changelog 항목과 릴리스 본문을 작성합니다.
   기본 섹션은 `[Unreleased]`이며, `--version`을 지정하면 제공한 라벨을 사용합니다.
   스테이징, 커밋, 버전 변경, 태그, 게시, 릴리스 생성을 수행하지 않습니다.
+- **cleanup** 명령은 먼저 로컬 리뷰 캐시, 기능 브랜치, 작업 트리를 읽기 전용으로 조사합니다. 사용자는 보관하거나 통합하거나 삭제할 항목을 선택합니다. 매 라운드에서 복사본을 사용하는 모든 작업이 끝나고 검증 근거가 제대로 전달됐음을 확인하면 CodexSpec이 해당 라운드 전용 임시 복사본만 자동으로 삭제합니다. 기능 개발이 끝나도 브랜치와 작업 트리는 그대로 남습니다.
 - **tasks-to-issues**는 기존 태스크에서 의존성과 수용 기준을 포함한 GitHub 이슈를 생성합니다.
   인증된 GitHub CLI가 필요합니다. 이슈 리포지토리가 설정된 원격과 일치하는지도 검증합니다.
 
@@ -570,7 +588,7 @@ fast-forward는 커밋을 만들지 않습니다.
 
 ## 사용 가능한 명령어
 
-CLI에는 여섯 가지 공개 명령어가 있습니다. 에이전트 연동에서는 27개 명령어를 배포합니다.
+CLI에는 일곱 가지 공개 명령어가 있습니다. 에이전트 연동에서는 28개 명령어를 배포합니다.
 Claude에서는 `/codexspec:<name>`, Codex에서는 `$codexspec:<name>`으로 호출합니다.
 아래 표는 읽기 쉽도록 Claude 표기로 통일했습니다.
 
@@ -579,6 +597,7 @@ Claude에서는 `/codexspec:<name>`, Codex에서는 `$codexspec:<name>`으로 �
 | 명령어 | 목적 |
 |---------|---------|
 | `codexspec init` | Claude, Codex 또는 둘 모두에 맞게 프로젝트 초기화·갱신 |
+| `codexspec scan <path>` | 설치된 프로젝트를 찾고 필요한 경우 안전하게 업그레이드 |
 | `codexspec check` | 설치된 도구와 의존성 확인 |
 | `codexspec version` | 버전과 시스템 정보 표시 |
 | `codexspec config` | 프로젝트 설정 조회·수정 |
@@ -633,6 +652,7 @@ Claude에서는 `/codexspec:<name>`, Codex에서는 `$codexspec:<name>`으로 �
 |---------|---------|
 | `/codexspec:commit-staged` | 스테이징된 변경에서 메시지를 생성하고 미리 보거나 승인된 커밋 실행 |
 | `/codexspec:pr` | 구조화된 PR/MR 설명 생성 |
+| `/codexspec:cleanup` | 리뷰 캐시와 기능별 작업 트리를 확인하고 보관하거나 삭제할 항목 선택 |
 | `/codexspec:release-notes` | 변경 이력 항목을 유지하고 Git 이력에서 릴리스 본문 생성 |
 | `/codexspec:review-code` | 선택한 변경을 결함 게이트로 리뷰. 경로 품질 평가에는 `--audit` 사용 |
 
@@ -790,7 +810,7 @@ my-project/
 │   │       ├── review-*.md
 │   │       └── checklists/       # When requested
 │   ├── templates/docs/
-│   └── scripts/                 # Platform helpers and commit runtime
+│   └── scripts/                 # Platform helpers and standalone runtimes
 ├── .claude/commands/codexspec/   # --ai claude or both
 ├── .agents/skills/              # --ai codex or both
 ├── CLAUDE.md                    # Claude project context

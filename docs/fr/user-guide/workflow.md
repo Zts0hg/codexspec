@@ -33,6 +33,10 @@ la définition des exigences. Poursuivez dans son worktree ou fournissez son
 chemin explicite pour conserver la même identité de fonctionnalité d'une
 commande ou d'une session à l'autre.
 
+Dans le répertoire de la fonctionnalité, `implementation.md` décrit les changements importants, les corrections, les vérifications et les risques qui subsistent. Le fichier `review-code.md` conserve le rapport destiné à l’équipe et le verdict de chaque revue formelle, avec les éléments de preuve nécessaires pour comprendre le résultat sans le cache. Les résultats complets lisibles par machine restent dans l’espace de stockage externe des revues. Les deux fichiers présentent d’abord l’état actuel et relient les constats aux corrections et aux vérifications ultérieures. À la reprise, vous poursuivez le même historique sans refaire le travail terminé.
+
+Pendant l’implémentation, quelques notes suffisent pour reprendre le travail. Avant la livraison, `implement-tasks` lit intégralement les deux fichiers, organise le récit et supprime les répétitions. Il confronte ensuite les documents remaniés aux éléments de preuve et vérifie leur structure, leur clarté et leurs liens. Des documents incomplets bloquent la livraison même si la revue de code a abouti à un verdict favorable. Les nouveaux évaluateurs reçoivent tous les autres fichiers sélectionnés, mais jamais ces deux historiques. Consigner les seuls résultats effectifs de la revue ne nécessite aucune nouvelle revue de code si les autres éléments de preuve restent inchangés.
+
 <a id="specify-clarify-and-analyze"></a>
 
 ### specify, clarify et analyze
@@ -67,7 +71,7 @@ leurs propres règles d'achèvement, décrites plus loin.
 ## Blueprint partagé et développement autonome
 
 Utilisez `blueprint` pour préparer plusieurs exigences confirmées avant le
-développement, puis `auto-dev` pour développer cette file :
+développement, puis `auto-dev` pour les mettre en œuvre dans l’ordre de la file.
 
 ```text
 /codexspec:blueprint Add a confirmed requirement for task reminders
@@ -75,7 +79,7 @@ développement, puis `auto-dev` pour développer cette file :
 ```
 
 Avant qu'une exigence soit ajoutée à la file du blueprint, les orientations,
-les choix et les contraintes qui relèvent de l'utilisateur sont résolus.
+les choix et les contraintes qui relèvent de l'utilisateur sont précisés.
 Le fichier partagé `.codexspec/blueprint.md` utilise les états `pending`,
 `in_progress` et `completed`. Vous pouvez ajouter, remplacer, supprimer ou
 réordonner les exigences en attente. Lors de la maintenance du blueprint,
@@ -83,8 +87,8 @@ les entrées en cours et terminées restent en lecture seule.
 
 Auto-dev développe les exigences dans l'ordre du document. Il reprend la
 fonctionnalité en cours avant d'en commencer une autre et relit la file après
-chaque achèvement, ce qui permet aux nouvelles exigences en attente de rejoindre
-l'exécution. Il réalise les étapes SDD, l'implémentation, la vérification, la
+chaque fonctionnalité terminée, pour traiter aussi les exigences ajoutées
+en cours de route. Il réalise les étapes SDD, l'implémentation, la vérification, la
 revue et les corrections dans le cadre des exigences confirmées. L'appel à
 `auto-dev` active son automatisation indépendamment de `workflow.auto_next`,
 sans modifier ce paramètre.
@@ -371,12 +375,14 @@ Actualisez les installations des projets existants pour recevoir ces consignes.
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
 - **commit-staged** analyse exactement l'index et génère un message Conventional Commits ; `-p` affiche un aperçu sans créer de commit. Le flux qui l'appelle choisit et indexe les fichiers. L'exécution autorisée utilise un environnement protégé qui vérifie à nouveau que le contenu committé correspond à l'analyse. Les consignes de commit destinées à l'agent s'appliquent dans les conversations courantes et les flux SDD, blueprint et auto-dev ; la disponibilité de la commande ne vaut ni invocation ni autorisation de commit.
 - **pr** génère une description structurée de PR GitHub ou de MR GitLab à partir du diff. `--spec` peut ajouter le contexte de la fonctionnalité depuis le chemin d'un fichier `spec.md`, ou depuis un nom ou préfixe de dossier de fonctionnalité résolu vers ce fichier. La sortie par défaut est du texte à utiliser sur la plateforme d'hébergement.
 - **release-notes** produit à partir de l'historique Git une entrée Keep a Changelog et le texte d'une publication. La section par défaut est `[Unreleased]` ; `--version` utilise le libellé fourni. La commande n'indexe rien, ne crée pas de commit, n'incrémente pas les versions, ne crée pas de tag, ne publie rien et ne crée pas de release.
+- **cleanup** commence par dresser, en lecture seule, l’inventaire du cache des revues, des branches de fonctionnalité et des arbres de travail locaux. Vous choisissez ce qu’il faut conserver, intégrer ou supprimer. À la fin de chaque revue, CodexSpec ne supprime automatiquement que les copies temporaires réservées à cette revue, une fois que tous les processus ont cessé de les utiliser et que la transmission des éléments de preuve a été vérifiée. La branche et l’arbre de travail restent en place une fois la fonctionnalité terminée.
 - **tasks-to-issues** crée des issues GitHub à partir des tâches existantes, avec leurs dépendances et leurs critères d'acceptation. Elle nécessite une CLI GitHub authentifiée et vérifie que le dépôt des issues correspond au dépôt distant configuré.
 
 La prévisualisation directe des commits et les commits autorisés dans le dossier
@@ -389,11 +395,11 @@ et les parents ; les avances rapides ne créent aucun commit.
 
 ## Traçabilité et reprise
 
-Le fichier `requirements.md` confirmé fait autorité sur l’intention de la fonctionnalité ; la chaîne en aval est `spec.md` → `design.md` → `plan.md` → `tasks.md`, interprétée avec les principes applicables du projet et les faits vérifiés du dépôt. Les exigences ont des ID stables, les éléments de spécification citent `Sources` et les travaux en aval citent `Covers`. Un artefact en aval ne peut pas redéfinir silencieusement une décision en amont. Un conflit entre sources faisant autorité ou une nouvelle décision produit doit être résolu par l’utilisateur. Les anciennes fonctionnalités sans exigences signalent l’absence de confirmation initiale ; celles sans conception utilisent le repli documenté.
+Le fichier `requirements.md` confirmé fait autorité sur l’intention de la fonctionnalité ; la chaîne en aval est `spec.md` → `design.md` → `plan.md` → `tasks.md`, interprétée avec les principes applicables du projet et les faits vérifiés du dépôt. Les exigences ont des ID stables, les éléments de spécification citent `Sources` et les travaux en aval citent `Covers`. Un artefact en aval ne peut pas redéfinir silencieusement une décision en amont. En cas de contradiction entre les sources de référence ou de nouvelle décision à prendre sur le produit, l’utilisateur doit trancher. Les anciennes fonctionnalités sans exigences signalent l’absence de confirmation initiale ; celles sans conception utilisent le repli documenté.
 
 Indiquez un chemin de fonctionnalité explicite si la sélection est ambiguë ; les commandes ne choisissent pas silencieusement le répertoire le plus récent. Le parent des worktrees est déterminé à partir du dépôt principal, même depuis un sous-répertoire ou un autre worktree lié. Pour un dépôt bare, il s’agit d’un répertoire voisin nommé `<bare-repository-name>-codexspec-worktrees`. La maintenance indépendante utilise la branche `codexspec/maintenance`.
 
-Une préparation de worktree échouée conserve son identité pour permettre la reprise. Les fusions de bases divergentes doivent réussir les contrôles du projet avant l’écriture des exigences ou le début du développement. L’inspection en lecture seule conserve sa source ; les rapports utilisent le checkout de sortie résolu. L’exécution d’un commit conserve l’index sélectionné et ne transfère jamais les changements indexés de main vers un autre worktree. Si un nouveau worktree ne dispose pas des ressources installées nécessaires, initialisez cette destination avant de poursuivre.
+Si la préparation d’un worktree échoue, son identifiant est conservé pour permettre la reprise. Les fusions de bases divergentes doivent réussir les contrôles du projet avant l’écriture des exigences ou le début du développement. L’inspection en lecture seule conserve sa source ; les rapports utilisent le checkout de sortie résolu. L’exécution d’un commit conserve l’index sélectionné et ne transfère jamais les changements indexés de main vers un autre worktree. Si un nouveau worktree ne dispose pas des ressources installées nécessaires, initialisez cette destination avant de poursuivre.
 
 ## Modèle de revue
 
@@ -407,7 +413,7 @@ Chaque défaut doit identifier sa preuve, son emplacement, la non-concordance, s
 
 Le statut de revue est :
 
-- `PASS` : aucun défaut critique, avertissement ou mineur.
+- `PASS` : aucun défaut, qu’il soit critique, de niveau avertissement ou mineur.
 - `PASS_WITH_WARNINGS` : seuls des défauts mineurs subsistent.
 - `NEEDS_REVISION` : un ou plusieurs avertissements subsistent.
 - `BLOCKED` : un conflit critique empêche toute poursuite fiable.
@@ -416,11 +422,11 @@ Le score de compatibilité est dérivé des mêmes constats classés plutôt que
 
 ## Revue auto bornée
 
-Les commandes de génération lancent automatiquement la revue correspondante. C'est la discipline de **revue fondée sur des preuves** en action : elles ne peuvent réparer que les défauts étayés par des preuves et reprendre la revue pendant deux tours au maximum. Elles s'arrêtent plus tôt sur `PASS`, et s'interrompent pour une entrée utilisateur lorsque :
+Les commandes de génération lancent automatiquement la revue correspondante. Cette **revue fondée sur des preuves** ne permet de corriger que les défauts avérés, dans la limite de deux cycles de correction et de revue. Les commandes s’arrêtent dès qu’elles obtiennent `PASS`. Elles sollicitent l’utilisateur dans les cas suivants.
 
 - une source faisant autorité entre en conflit avec une autre source ;
 - une correction modifierait une intention confirmée ;
 - l'élément restant est consultatif plutôt qu'un défaut ;
 - deux tours de réparation ont déjà été utilisés.
 
-Les commandes manuelles `/codexspec:review-*` peuvent être lancées à tout moment pour obtenir un rapport neuf.
+Les commandes manuelles `/codexspec:review-*` peuvent être lancées à tout moment pour obtenir un nouveau rapport.

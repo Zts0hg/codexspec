@@ -80,6 +80,8 @@ uvx codexspec init . --ai codex
 
 一次性初始化会安装项目命令和可独立运行的提交辅助程序。不过，worktree 路由、蓝图/auto-dev 和手动审阅项目知识仍需要调用 CodexSpec CLI；使用这些工作流时，请确保 CLI 可用。
 
+在提供 `cleanup` 的版本中，项目初始化和 Claude 插件都会附带清理辅助程序。只需 Python 3.11+ 和 Git 就能运行该命令，无需长期安装 CodexSpec CLI。
+
 <a id="development-versions"></a>
 
 ### 开发版本

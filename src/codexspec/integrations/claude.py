@@ -1,8 +1,14 @@
 """Claude Code integration."""
 
+from __future__ import annotations
+
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from codexspec.commands.installer import COMMANDS_SUBDIR, install_commands_to_subdir
+
+if TYPE_CHECKING:
+    from codexspec.installations.upgrade import CleanupInstall
 
 
 class ClaudeIntegration:
@@ -20,6 +26,16 @@ class ClaudeIntegration:
         """Return the Claude command destination."""
         return target_dir / ".claude" / "commands" / COMMANDS_SUBDIR
 
-    def install(self, target_dir: Path, templates_dir: Path, *, force: bool = False, language: str = "en") -> int:
+    def install(
+        self,
+        target_dir: Path,
+        templates_dir: Path,
+        *,
+        force: bool = False,
+        language: str = "en",
+        cleanup: CleanupInstall | None = None,
+    ) -> int:
         """Install Claude slash command templates."""
-        return install_commands_to_subdir(self.commands_dir(target_dir), templates_dir, force=force, language=language)
+        return install_commands_to_subdir(
+            self.commands_dir(target_dir), templates_dir, force=force, language=language, cleanup=cleanup
+        )

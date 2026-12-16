@@ -80,7 +80,7 @@ Idea → Confirmed Requirements →     Spec    →     Design    →     Plan  
   <img alt="CodexSpec：需求优先开发流程、阶段审查与经验迭代循环" src="assets/workflow/workflow-zh-CN-light.png">
 </picture>
 
-查看大图: [☀️](assets/workflow/workflow-zh-CN-light.png) · [🌙](assets/workflow/workflow-zh-CN-dark.png)
+查看大图：[☀️](assets/workflow/workflow-zh-CN-light.png) · [🌙](assets/workflow/workflow-zh-CN-dark.png)
 <!-- workflow-diagram:end -->
 
 ## 30 秒快速入门
@@ -185,6 +185,8 @@ uvx codexspec init . --ai codex
 
 一次性初始化会安装项目命令和可独立运行的提交辅助程序。不过，worktree 路由、蓝图/auto-dev 和手动审阅项目知识仍需要调用 CodexSpec CLI；使用这些工作流时，请确保 CLI 可用。
 
+在提供 `cleanup` 的版本中，项目初始化和 Claude 插件都会附带清理辅助程序。只需 Python 3.11+ 和 Git 就能运行该命令，无需长期安装 CodexSpec CLI。
+
 #### 开发版本
 
 ```bash
@@ -245,6 +247,16 @@ Claude Code 可以通过插件市场安装：
 
 详细设置见[安装指南](docs/en/getting-started/installation.md)。
 
+### 查找并升级多个项目
+
+```bash
+codexspec scan ~/code                  # Offline inventory
+codexspec scan ~/code --upgrade        # Choose projects interactively
+codexspec scan ~/code --upgrade --yes  # Upgrade all eligible projects
+```
+
+升级模式会获取最新稳定版工具包，保留全局 CLI。如果待更新文件有本地改动，或者 Git 提供的信息不足以判断能否安全升级，工具会跳过该项目并说明原因。`--yes` 会保留所有安全检查。现有配置和项目自行编写的内容都会保留。扫描时会分别核对实际安装内容和记录的版本。升级依据安装时记录的受管文件清单。安装元数据缺失或无效时，项目会保持原样，扫描结果会列出原因。工作树分组、跳过原因、元数据和退出码详见 [CLI 参考](docs/en/reference/cli.md#discover-and-upgrade-installed-projects)。
+
 ## 核心工作流
 
 标准功能开发会依次生成以下产物，每一步都保留对前序依据的引用：
@@ -271,6 +283,10 @@ Claude Code 可以通过插件市场安装：
 | 实现 | `/codexspec:implement-tasks <feature-dir>` | 执行任务、验证结果，并修复经独立核实的审查问题 |
 
 将 `<feature-dir>` 替换为需求讨论阶段返回的功能目录。后续操作应在对应的 worktree 中执行，或明确传入该目录的路径，这样更换命令或会话后仍会处理同一个功能。
+
+功能目录中的 `implementation.md` 记录重要改动、修复、验证和剩余风险。`review-code.md` 保存每轮正式评审中供人阅读的报告和结论，并补充必要证据，让你在没有评审缓存时也能了解结果。完整的机器可读结果保存在外部评审存储中。两个文件都在开头说明当前状态，并将发现的问题与修复和后续验证关联起来。恢复工作时沿用原有记录，不重复已完成的工作。
+
+实现期间只需留下足以恢复工作的简短记录。交付前，`implement-tasks` 会通读两个文件，梳理经过，删去重复内容，再对照证据核实整理后的记录，并检查结构、表述和链接。即使代码评审通过，记录不完整也会阻止交付。新一轮独立评审会看到其余所有选中的文件，但不会看到这两份历史记录。如果只归档真实的评审结果，其他证据都没变，就无需再次评审代码。
 
 ### specify、clarify 与 analyze
 
@@ -332,7 +348,7 @@ projects/
 
 `workflow.worktrees` 默认为 **true**。只有将 YAML 值明确设为 `false`，才会关闭常规功能和维护工作的工作区隔离。蓝图/auto-dev 不受这一设置影响，始终使用固定的共享 worktree。初始化和安装更新会直接作用于你明确选择的 checkout。功能完成后，worktree 会保留，不会自动合并或删除。
 
-见 [Worktree 开发](docs/en/user-guide/workflow.md#worktree-development)和[配置说明](docs/en/reference/configuration.md#workflowworktrees)。
+见 [Worktree 开发](docs/en/user-guide/workflow.md#worktree-development)和[配置说明](docs/en/reference/configuration.md#workflow-and-review-settings)。
 
 ## 处理现有代码
 
@@ -452,25 +468,28 @@ Debug 先调查问题，再对照已有模式分析原因，验证一个明确�
 /codexspec:commit-staged -p
 /codexspec:pr --spec <feature-dir>/spec.md
 /codexspec:release-notes --from <ref> --to HEAD
+/codexspec:cleanup --cache
 /codexspec:tasks-to-issues <feature-dir>
 ```
 
 - **commit-staged** 只分析当前暂存内容，并据此生成 Conventional Commits 提交信息；`-p` 只预览，不提交。文件由调用它的工作流选择并暂存。执行已获授权的提交时，提交辅助程序会再次检查实际提交内容是否与分析一致。智能体提交指引适用于普通对话、SDD、蓝图和 auto-dev 工作流；命令已安装不等于已经调用，也不代表用户授权了提交。
 - **pr** 根据 diff 生成结构化的 GitHub PR 或 GitLab MR 说明。可通过 `--spec` 附加功能背景：既可以传入 `spec.md` 的路径，也可以传入能定位到该文件的功能目录名或前缀。默认输出可直接用于代码托管平台。
 - **release-notes** 根据 Git 历史编写 Keep a Changelog 条目和发布说明正文。默认写入 `[Unreleased]` 章节；传入 `--version` 时使用指定的标签。该命令只编写说明，不会暂存、提交、修改版本号、打标签、发布或创建 release。
+- **cleanup** 先以只读方式列出本地评审缓存、功能分支和工作树。你可以选择保留、合入或删除哪些内容。每轮评审结束后，只有等到所有使用方都已退出、证据交接也核验完毕，CodexSpec 才会自动清理本轮独占的临时副本。功能开发完成后，分支和工作树仍会保留。
 - **tasks-to-issues** 根据已有任务创建 GitHub issues，并附上任务依赖和验收标准。需要已经登录的 GitHub CLI；创建前会检查目标仓库是否与配置的远端一致。
 
 预览提交，或在当前工作区执行已获授权的提交，需要 Python 3.11+ 和 Git。提交运行时随 CLI 项目安装，也内置于 Claude 插件。智能体创建包含内容变更的合并提交时，同样须先分析暂存内容。仅用于连接提交历史的合并会保留 Git 的默认提交信息，并检查提交树和父提交；快进合并不创建新提交。
 
 ## 可用命令
 
-CLI 提供六个公共命令；助手集成提供 27 个命令，Claude 中使用 `/codexspec:<name>`，Codex 中使用 `$codexspec:<name>`。为便于阅读，下表统一使用 Claude 的调用方式。
+CLI 提供七个公共命令；助手集成提供 28 个命令，Claude 中使用 `/codexspec:<name>`，Codex 中使用 `$codexspec:<name>`。为便于阅读，下表统一使用 Claude 的调用方式。
 
 ### CLI 命令
 
 | 命令 | 用途 |
 |---------|---------|
 | `codexspec init` | 为 Claude、Codex 或两者初始化或刷新项目 |
+| `codexspec scan <path>` | 查找已安装 CodexSpec 的项目，并可选择安全升级 |
 | `codexspec check` | 检查已安装的工具和依赖 |
 | `codexspec version` | 显示版本和系统信息 |
 | `codexspec config` | 查看或修改项目配置 |
@@ -517,7 +536,7 @@ CLI 提供六个公共命令；助手集成提供 27 个命令，Claude 中使�
 |---------|---------|
 | `/codexspec:distill` | 提炼可复用知识，或在本地界面中审阅候选记录 |
 | `/codexspec:evolve` | 将已认可的知识整理为向上游贡献的草案 |
-| `/codexspec:onboard` | 初始化候选惯例和有证据支持的约束 |
+| `/codexspec:onboard` | 从现有代码中提取候选惯例和有证据支持的约束 |
 
 ### Git 与代码审查命令
 
@@ -525,6 +544,7 @@ CLI 提供六个公共命令；助手集成提供 27 个命令，Claude 中使�
 |---------|---------|
 | `/codexspec:commit-staged` | 根据暂存变更生成信息；预览或执行获授权的提交 |
 | `/codexspec:pr` | 生成结构化 PR/MR 描述 |
+| `/codexspec:cleanup` | 查看评审缓存和功能工作树，选择要保留或清理的内容 |
 | `/codexspec:release-notes` | 维护 changelog 条目，并生成发布正文 |
 | `/codexspec:review-code` | 以缺陷门禁审查所选变更；使用 `--audit` 评估路径质量 |
 
@@ -670,7 +690,7 @@ my-project/
 │   │       ├── review-*.md
 │   │       └── checklists/       # When requested
 │   ├── templates/docs/
-│   └── scripts/                 # Platform helpers and commit runtime
+│   └── scripts/                 # Platform helpers and standalone runtimes
 ├── .claude/commands/codexspec/   # --ai claude or both
 ├── .agents/skills/              # --ai codex or both
 ├── CLAUDE.md                    # Claude project context

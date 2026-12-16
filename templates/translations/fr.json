@@ -180,6 +180,10 @@
     "description": "Générer un message uniquement à partir des changements dans l’index et exécuter le commit autorisé ; -p affiche un aperçu sans commit.",
     "argument-hint": "[-p] Utilisez -p pour seulement prévisualiser le message sans commettre"
   },
+  "cleanup": {
+    "description": "Examine les caches de revue, les branches de fonctionnalité et leurs arbres de travail, puis effectue le nettoyage autorisé.",
+    "argument-hint": "[--feature <nom-complet>] [--cache | --branches]"
+  },
   "pr": {
     "description": "Rédiger les titres, descriptions et indications de vérification de PR GitHub ou MR GitLab à partir des différences entre branches."
   },

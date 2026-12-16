@@ -107,6 +107,15 @@ configuração que você não definir explicitamente também são mantidas.
 O comando de planejamento é `design-to-plan`. As atualizações da instalação
 removem a entrada antiga `spec-to-plan`, sem manter um alias.
 
+Para adicionar a limpeza, execute `codexspec scan <path> --upgrade`. Não é preciso atualizar a CLI antes. Se sua equipe personalizou estes arquivos do CodexSpec, confira o conteúdo primeiro.
+
+- `.codexspec/scripts/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup-helper.py`
+- `.claude/commands/codexspec/cleanup.md`
+- `.agents/skills/codexspec-cleanup/SKILL.md`
+
+Uma CLI antiga pode substituir um arquivo personalizado nesses caminhos se ele tiver sido registrado no Git e permanecer sem alterações desde então. É possível recuperar o original pelo Git. Alterações locais nos arquivos afetados ou um estado incerto do Git continuam impedindo a atualização do projeto. A CLI fornecida com a limpeza também protege arquivos com conteúdo diferente que não constam no inventário da instalação anterior. Comandos em outros locais, como `.claude/commands/cleanup.md`, permanecem intactos.
+
 <details>
 <summary>Opções de inicialização da CLI</summary>
 

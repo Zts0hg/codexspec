@@ -126,9 +126,9 @@ def test_t05_s01_success_publishes_metadata_last(repo, monkeypatch):
     events = []
     original = upgrade.atomic_write
 
-    def write(path, data, mode=None):
+    def write(path, data, mode=None, **kwargs):
         events.append(path.relative_to(repo).as_posix())
-        original(path, data, mode)
+        original(path, data, mode, **kwargs)
 
     monkeypatch.setattr(upgrade, "atomic_write", write)
     apply_plan(plan(repo))
@@ -150,10 +150,10 @@ def test_t05_s03_failure_does_not_publish_metadata(repo, monkeypatch):
 
     original = upgrade.atomic_write
 
-    def write(path, data, mode=None):
+    def write(path, data, mode=None, **kwargs):
         if path.name == "extra.sh":
             raise OSError("disk full")
-        return original(path, data, mode)
+        return original(path, data, mode, **kwargs)
 
     monkeypatch.setattr(upgrade, "atomic_write", write)
     p = prepare_plan(
