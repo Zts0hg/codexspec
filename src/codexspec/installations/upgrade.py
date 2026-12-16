@@ -155,14 +155,21 @@ def _verify_missing(paths: list[Path]) -> None:
         known = _indexed_or_staged(repository, names)
         if not known:
             continue
-        spellings = {unicodedata.normalize("NFD", name).casefold() for name in names}
+        # A parent pathspec can also return a differently cased sibling.
+        # Match aliases only where the destination lookup ignores case.
+        exact = set(names)
+        aliases = {
+            unicodedata.normalize("NFD", name).casefold()
+            for name in exact
+            if not _case_sensitive_destination(repository, name)
+        }
         for entry in known.split(b"\0"):
             deleted = os.fsdecode(entry)
-            if unicodedata.normalize("NFD", deleted).casefold() in spellings:
+            if deleted in exact or unicodedata.normalize("NFD", deleted).casefold() in aliases:
                 raise ValueError(f"locally deleted affected file: {deleted}")
 
 
-def _destination_pathspec(repository: Path, name: str) -> str:
+def _case_sensitive_destination(repository: Path, name: str) -> bool:
     """Use the volume's case behavior even when the deletion removed its parent."""
     from codexspec.cleanup_runtime import distinct_case
 
@@ -173,7 +180,11 @@ def _destination_pathspec(repository: Path, name: str) -> str:
         witness = witness.parent
     if witness == repository:
         witness = repository / ".git"
-    flags = "literal" if distinct_case(witness.parent, witness) else "icase,literal"
+    return distinct_case(witness.parent, witness)
+
+
+def _destination_pathspec(repository: Path, name: str) -> str:
+    flags = "literal" if _case_sensitive_destination(repository, name) else "icase,literal"
     return f":({flags}){name}"
 
 

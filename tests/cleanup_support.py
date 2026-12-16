@@ -54,6 +54,14 @@ def workspace(repo, feature=FEATURE):
     return path, entry
 
 
+def rewrite_gitfile(marker: Path, pointer: str) -> None:
+    # Git for Windows hides .git. Update the existing file without opening
+    # it in create mode, which Windows refuses for hidden files.
+    with marker.open("r+b") as stream:
+        stream.write(pointer.encode("utf-8"))
+        stream.truncate()
+
+
 def link(source, target):
     import pytest
 

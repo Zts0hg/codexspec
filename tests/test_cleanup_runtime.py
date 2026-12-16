@@ -7,11 +7,28 @@ from pathlib import Path
 
 import pytest
 
-from tests.cleanup_support import FEATURE, OTHER, approval, git, inspect, invoke, link, setup_repo, workspace
+from tests.cleanup_support import (
+    FEATURE,
+    OTHER,
+    approval,
+    git,
+    inspect,
+    invoke,
+    link,
+    rewrite_gitfile,
+    setup_repo,
+    workspace,
+)
 
 
 @pytest.fixture
-def repo(tmp_path, monkeypatch):
+def repo(tmp_path, monkeypatch, isolated_git_config):
+    if os.name == "nt":
+        # The pytest worker prefix plus the two hashed cache components can
+        # exceed Git for Windows' default path limit before the test starts.
+        config = tmp_path / "gitconfig"
+        config.write_bytes(isolated_git_config.read_bytes() + b"[core]\n\tlongpaths = true\n")
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
     return setup_repo(tmp_path, monkeypatch)
 
 
@@ -530,18 +547,25 @@ def test_s13a_history_retry_preserves_identity_until_payload_is_gone(repo, monke
     # Force the unlucky ordering in the original unsorted recursive traversal.
     class ProofFirst:
         def __init__(self, path):
-            self.entries = real_scan(path)
+            with real_scan(path) as entries:
+                self.entries = iter(
+                    sorted(
+                        entries,
+                        key=lambda e: (e.name not in {".git", "config", "HEAD", "envelope.json", "report.md"}, e.name),
+                    )
+                )
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            return next(self.entries)
 
         def __enter__(self):
-            return iter(
-                sorted(
-                    self.entries,
-                    key=lambda e: (e.name not in {".git", "config", "HEAD", "envelope.json", "report.md"}, e.name),
-                )
-            )
+            return self
 
         def __exit__(self, *args):
-            self.entries.close()
+            pass
 
     with monkeypatch.context() as patch:
         patch.setattr(os, "scandir", ProofFirst)
@@ -1250,7 +1274,7 @@ def test_s5a_s7_relative_git_pointers_preserve_verified_identity(repo, monkeypat
     admin = Path(git(source, "rev-parse", "--absolute-git-dir").stdout.strip())
     marker = source / ".git"
     mirror = legacy_clone(repo, source)
-    assert git(mirror, "config", "remote.origin.url").stdout.strip() == str(source)
+    assert Path(git(mirror, "config", "remote.origin.url").stdout.strip()).as_posix() == source.as_posix()
     result = review_result(repo)
     envelope = result / "envelope.json"
     data = json.loads(envelope.read_bytes())
@@ -1273,7 +1297,7 @@ def test_s5a_s7_relative_git_pointers_preserve_verified_identity(repo, monkeypat
         (admin / "gitdir").write_text(str(repo.parent / "other" / ".git") + "\n")
     elif variant == "absolute-common":
         (admin / "commondir").write_text(str(repo / ".git") + "\n")
-    marker.write_text("gitdir: " + os.path.relpath(target, source) + "\n")
+    rewrite_gitfile(marker, "gitdir: " + Path(os.path.relpath(target, source)).as_posix() + "\n")
     valid = variant in {"relative", "absolute-common"}
     if valid:
         facts = git(
@@ -2084,7 +2108,7 @@ def test_s5a_s5b_s13a_visible_objects_need_local_history(repo, monkeypatch, reso
         if source == "unreferenced":
             git(repo, "fetch", "--no-write-fetch-head", "--no-tags", str(former), tip)
         else:
-            (repo / ".git/objects/info/alternates").write_text(str(former / ".git/objects") + "\n")
+            (repo / ".git/objects/info/alternates").write_bytes((former / ".git/objects").as_posix().encode() + b"\n")
             if source == "ref":
                 git(repo, "update-ref", "refs/heads/retained", tip)
 

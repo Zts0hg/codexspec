@@ -6,7 +6,18 @@ from pathlib import Path
 
 import pytest
 
-from tests.cleanup_support import FEATURE, OTHER, approval, git, inspect, invoke, link, setup_repo, workspace
+from tests.cleanup_support import (
+    FEATURE,
+    OTHER,
+    approval,
+    git,
+    inspect,
+    invoke,
+    link,
+    rewrite_gitfile,
+    setup_repo,
+    workspace,
+)
 
 
 @pytest.fixture
@@ -208,10 +219,10 @@ def test_s14b_bare_primary_and_displaced_git_metadata(repo):
     git(bare, "worktree", "add", "-b", FEATURE, str(path), "main")
     commit_change(path, f".codexspec/specs/{FEATURE}/requirements.md", "# Test\n")
     assert selected(bare)["operation"] == "remove-worktree"
-    pointer = (path / ".git").read_text()
-    (path / ".git").write_text("gitdir: " + str(repo / ".git") + "\n")
+    pointer = (path / ".git").read_text(encoding="utf-8")
+    rewrite_gitfile(path / ".git", f"gitdir: {(repo / '.git').as_posix()}\n")
     assert not selected(bare)["operation"]
-    (path / ".git").write_text(pointer)
+    rewrite_gitfile(path / ".git", pointer)
     invoke(bare, "apply", approval(selected(bare)))
     assert bare.exists() and (repo / "README.md").exists()
 
@@ -2756,7 +2767,7 @@ def test_s7_s12b_admin_reader_with_unusable_inner_marker(repo, location, kind):
         outer.mkdir()
         admin = admin.rename(outer / ".git")
         if location == "receiving":
-            (viewer / ".git").write_text(f"gitdir: {admin / 'worktrees' / viewer.name}\n")
+            rewrite_gitfile(viewer / ".git", f"gitdir: {(admin / 'worktrees' / viewer.name).as_posix()}\n")
         git(repo, "remote", "set-url", "origin", str(outer))
     operation, packet = _selection(repo, request)
     (admin / ".git").mkdir()
