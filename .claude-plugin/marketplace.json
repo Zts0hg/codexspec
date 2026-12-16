@@ -12,9 +12,9 @@
       "source": {
         "source": "github",
         "repo": "Zts0hg/codexspec",
-        "ref": "v0.7.33"
+        "ref": "v0.7.34"
       },
-      "version": "0.7.33",
+      "version": "0.7.34",
       "author": {
         "name": "Zts0hg"
       },
@@ -39,6 +39,7 @@
         "./.claude/commands/codexspec/blueprint.md",
         "./.claude/commands/codexspec/checklist.md",
         "./.claude/commands/codexspec/clarify.md",
+        "./.claude/commands/codexspec/cleanup.md",
         "./.claude/commands/codexspec/commit-staged.md",
         "./.claude/commands/codexspec/config.md",
         "./.claude/commands/codexspec/constitution.md",
