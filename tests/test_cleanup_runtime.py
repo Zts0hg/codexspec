@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -21,14 +22,22 @@ from tests.cleanup_support import (
 )
 
 
+@pytest.fixture(scope="module")
+def windows_cache_root():
+    # Git init and clone need room for their own files below both full
+    # cache hashes. The default pytest worker and test names can use 110
+    # characters before the cache even starts.
+    if os.name != "nt":
+        yield None
+        return
+    with tempfile.TemporaryDirectory(dir=os.getenv("RUNNER_TEMP"), prefix="cs-") as root:
+        yield root
+
+
 @pytest.fixture
-def repo(tmp_path, monkeypatch, isolated_git_config):
-    if os.name == "nt":
-        # The pytest worker prefix plus the two hashed cache components can
-        # exceed Git for Windows' default path limit before the test starts.
-        config = tmp_path / "gitconfig"
-        config.write_bytes(isolated_git_config.read_bytes() + b"[core]\n\tlongpaths = true\n")
-        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+def repo(tmp_path, monkeypatch, windows_cache_root):
+    if windows_cache_root is not None:
+        tmp_path = Path(tempfile.mkdtemp(dir=windows_cache_root, prefix=""))
     return setup_repo(tmp_path, monkeypatch)
 
 
