@@ -25,6 +25,13 @@ matching helper/runtime must also compile under the reference job's supported
 Python. Compilation disables inherited flags and does not execute tag-owned
 imports or statements; it is distinct from proving runtime behavior.
 
+Each reference check reads the tagged review index and validates the mode and
+type of every required, indexed and distributed review resource. It reads the
+remaining distinct review blobs together with `git cat-file --batch`, checking
+object IDs, sizes, content hashes and framing. The check runs again after source
+proof without sharing results. Missing or malformed data prevents reuse and
+fails the independent reference check.
+
 Reuse additionally requires successful full source CI from the same repository,
 workflow path, push-to-main event and exact tag commit. Lint, all six matrix jobs,
 native Windows steps and actual build/archive/Twine steps must have executed and

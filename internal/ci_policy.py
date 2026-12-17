@@ -5,18 +5,20 @@ from __future__ import annotations
 import argparse
 import ast
 import copy
+import hashlib
 import json
 import math
 import os
 import re
 import shlex
 import subprocess
+import tempfile
 import tomllib
 import urllib.parse
 import urllib.request
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, BinaryIO, Callable
 
 INTERNAL_CLAUDE_COMMANDS = frozenset(
     {"check-i18n-semantics.md", "translate-docs.md", "update-workflow-diagrams.md", "release.md"}
@@ -73,6 +75,27 @@ def strict_json(raw: bytes | str) -> Any:
     return json.loads(raw, object_pairs_hook=pairs, parse_constant=constant, parse_float=finite)
 
 
+def verify_blob_batch(stream: BinaryIO, expected: list[bytes]) -> None:
+    """Check git cat-file --batch framing, object identities and all payload bytes."""
+    for oid in expected:
+        header = stream.readline(128)
+        match = re.fullmatch(rb"([0-9a-f]{40}|[0-9a-f]{64}) blob (0|[1-9][0-9]*)\n", header)
+        if not match or match[1] != oid:
+            raise PolicyError("Missing or unexpected review blob")
+        size = int(match[2])
+        digest = hashlib.new("sha1" if len(oid) == 40 else "sha256", b"blob " + match[2] + b"\0")
+        while size:
+            chunk = stream.read(min(size, 65536))
+            if not chunk:
+                raise PolicyError("Truncated review blob")
+            digest.update(chunk)
+            size -= len(chunk)
+        if stream.read(1) != b"\n" or digest.hexdigest().encode() != oid:
+            raise PolicyError("Invalid review blob content or separator")
+    if stream.read(1):
+        raise PolicyError("Unexpected trailing data in review blob batch")
+
+
 class Objects:
     def __init__(self, root: Path):
         self.root = root
@@ -89,15 +112,17 @@ class Objects:
         for key in discovered.stdout.decode().split():
             self.env.pop(key, None)
 
-    def git(self, *args: str) -> bytes:
+    def git(self, *args: str, data: bytes | None = None, output: BinaryIO | None = None) -> bytes:
         result = subprocess.run(
             ["git", "--no-replace-objects", "-C", str(self.root), *args],
             env=self.env,
-            capture_output=True,
+            input=data,
+            stdout=subprocess.PIPE if output is None else output,
+            stderr=subprocess.PIPE,
             check=True,
             timeout=60,
         )
-        return result.stdout
+        return result.stdout or b""
 
     def commit(self, value: str) -> str:
         if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", value):
@@ -113,11 +138,43 @@ class Objects:
                 result[name] = mode, kind, oid
         return result
 
-    def file(self, inventory, path: str) -> bytes:
+    @staticmethod
+    def blob_id(inventory, path: str) -> bytes:
         mode, kind, oid = inventory.get(path.encode(), (None, None, None))
         if mode not in {b"100644", b"100755"} or kind != b"blob":
             raise PolicyError("Missing regular resource: " + path)
-        return self.git("cat-file", "blob", oid.decode())
+        if not isinstance(oid, bytes) or not re.fullmatch(rb"[0-9a-f]{40}|[0-9a-f]{64}", oid):
+            raise PolicyError("Invalid resource object ID: " + path)
+        return oid
+
+    def file(self, inventory, path: str) -> bytes:
+        return self.git("cat-file", "blob", self.blob_id(inventory, path).decode())
+
+    def verify_review_resources(self, target: dict) -> None:
+        """Read the tagged index and verify every referenced or distributed resource."""
+        prefix = "templates/review-code/"
+        index_path = prefix + "index.md"
+        index = self.file(target, index_path).decode()
+        indexed = re.findall(r"(?m)^\|[^|]+\|\s*([^|]+?\.md)\s*\|", index)
+        if not indexed:
+            raise PolicyError("Review resource index is empty")
+        paths = {
+            prefix + "common.md",
+            prefix + "change-review.md",
+            "scripts/bash/review-context.sh",
+            "scripts/powershell/review-context.ps1",
+        }
+        paths.update(prefix + path.strip() for path in indexed)
+        paths.update(name.decode() for name in target if name.startswith(prefix.encode()))
+        # Validate every path before deduplicating immutable blobs in this check.
+        ids = {self.blob_id(target, path) for path in paths}
+        ids.discard(self.blob_id(target, index_path))
+        expected = sorted(ids)
+        # Spool binary output so large resources need only bounded memory.
+        with tempfile.TemporaryFile() as stream:
+            self.git("cat-file", "--batch", data=b"".join(oid + b"\n" for oid in expected), output=stream)
+            stream.seek(0)
+            verify_blob_batch(stream, expected)
 
 
 def entry_from(raw):
@@ -296,25 +353,7 @@ def reference(objects: Objects, head: str, repository: str) -> dict:
     if entry["hooks"] != "./.claude/commands/codexspec/hooks/hooks.json" or entry["strict"] is not False:
         raise PolicyError("Invalid root plugin hooks/layout")
     validate_startup_hook(objects.file(target, entry["hooks"].removeprefix("./")))
-    for path in (
-        "templates/review-code/index.md",
-        "templates/review-code/common.md",
-        "templates/review-code/change-review.md",
-        "scripts/bash/review-context.sh",
-        "scripts/powershell/review-context.ps1",
-    ):
-        objects.file(target, path)
-    # Validate the referenced release's resource graph. Unreleased current files
-    # do not change that contract; narrow reuse separately requires inventory equality.
-    index = objects.file(target, "templates/review-code/index.md").decode()
-    indexed = re.findall(r"(?m)^\|[^|]+\|\s*([^|]+?\.md)\s*\|", index)
-    if not indexed:
-        raise PolicyError("Review resource index is empty")
-    for path in indexed:
-        objects.file(target, "templates/review-code/" + path.strip())
-    for name in target:
-        if name.startswith(b"templates/review-code/"):
-            objects.file(target, name.decode())
+    objects.verify_review_resources(target)
     return {"tag": tag, "tag_commit": commit}
 
 
