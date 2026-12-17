@@ -411,6 +411,69 @@ def test_s12b_no_project_programs_during_remote_observation(repo, monkeypatch, k
         runtime.remote(runtime.Repository(), {"requested": True, "remote": "origin", "feature": FEATURE})
 
 
+@pytest.mark.parametrize("option,scope", [("vCs", "local"), ("receivePack", "worktree"), ("uploadPack", "global")])
+@pytest.mark.parametrize("value", ["", "fixture-only"])
+def test_s12b_endpoint_options_block_even_empty_values(tmp_path, monkeypatch, option, scope, value):
+    from codexspec import cleanup_runtime as runtime
+
+    # Exercise real includes, mixed-case keys and exact dotted remote names.
+    repo = tmp_path.resolve() / "repo"
+    git(tmp_path, "init", str(repo))
+    config = repo.parent / "transport.config"
+    config.write_text(f'[Remote "Team.One"]\n\t{option} = {value}\n', encoding="utf-8")
+    if scope == "global":
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    else:
+        if scope == "worktree":
+            git(repo, "config", "extensions.worktreeConfig", "true")
+        git(repo, "config", "--" + scope, "include.path", config.as_posix())
+    monkeypatch.chdir(repo)
+    current = runtime.Repository()
+    url = "ssh://example.invalid/fixture"
+    runtime.check_transport(current, "team.one", url)
+    with pytest.raises(runtime.BlockedError, match="custom endpoint transport"):
+        runtime.check_transport(current, "Team.One", url)
+
+
+@pytest.mark.parametrize("output", [b"local\0remote.origin.vcs", b"local\0", b"global\0\0"])
+def test_s12b_unknown_transport_configuration_blocks(tmp_path, monkeypatch, output):
+    from unittest.mock import Mock
+
+    from codexspec import cleanup_runtime as runtime
+
+    monkeypatch.setattr(runtime, "git", Mock(return_value=Mock(stdout=output)))
+    with pytest.raises(runtime.BlockedError, match="unknown transport configuration"):
+        runtime.check_transport(Mock(cwd=tmp_path), "origin", "ssh://example.invalid/fixture")
+
+
+def test_s12b_transport_options_rechecked_after_remote_observation(repo, monkeypatch):
+    from codexspec import cleanup_runtime as runtime
+
+    bare, target, tip = remote_setup(repo, merged=True)
+    packet = deletion(target, invoke(repo, "remote", target))
+    original = runtime.git
+    checks = []
+    blocked = {"remote.origin.vcs", "remote.origin.receivepack", "remote.origin.uploadpack"}
+
+    def change_after_listing(cwd, *args, **kwargs):
+        if args[0] == "push":
+            pytest.fail("changed transport reached push")
+        if args[0] == "config" and ("--name-only" in args or args[-1] in blocked):
+            checks.append(args)
+        result = original(cwd, *args, **kwargs)
+        if args[0] == "ls-remote":
+            git(repo, "config", "remote.origin.uploadpack", "")
+        return result
+
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(runtime, "git", change_after_listing)
+    with pytest.raises(runtime.BlockedError, match="custom endpoint transport"):
+        runtime.remote(runtime.Repository(), packet)
+    assert len(checks) == 2 and all("--name-only" in args for args in checks)
+    assert git(bare, "rev-parse", FEATURE).stdout.strip() == tip
+    assert git(repo, "rev-parse", "refs/remotes/origin/" + FEATURE).stdout.strip() == tip
+
+
 @pytest.mark.parametrize("alias", ["outbound", "incoming", "dangling"])
 def test_s12b_tracking_alias_cannot_delete_or_break_other_refs(repo, alias):
     bare, target, tip = remote_setup(repo, merged=True)
