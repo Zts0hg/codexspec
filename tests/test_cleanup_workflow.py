@@ -510,7 +510,7 @@ def test_s15b_legacy_cleanup_command_is_never_adopted(tmp_path, monkeypatch, leg
 
 
 @pytest.mark.parametrize("mode", ["codex", "claude", "both"])
-def test_s15b_nonforced_refresh_protects_edited_shared_helper(tmp_path, monkeypatch, mode):
+def test_s15b_nonforced_refresh_protects_edited_shared_helper(tmp_path, monkeypatch, initial_install, mode):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -519,7 +519,7 @@ def test_s15b_nonforced_refresh_protects_edited_shared_helper(tmp_path, monkeypa
     monkeypatch.chdir(project)
     runner = CliRunner()
     args = ["init", ".", "--no-git", "--ai", mode, "--lang", "en"]
-    assert runner.invoke(app, [*args, "--force"]).exit_code == 0
+    initial_install(project, runner, [*args, "--force"])
     helper = project / SCRIPTS
     helper.write_bytes(b"my uncommitted changes")
     # Refusal has to precede any other installation write.
@@ -625,7 +625,9 @@ def test_s15b_previous_caller_keeps_one_step_upgrade_and_checks_git(tmp_path, mo
         ("codex", SCRIPTS, True, -1),
     ],
 )
-def test_s15b_nonforced_refresh_checks_git_newlines(tmp_path, monkeypatch, mode, helper, conversion, count):
+def test_s15b_nonforced_refresh_checks_git_newlines(
+    tmp_path, monkeypatch, initial_install, mode, helper, conversion, count
+):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -635,7 +637,7 @@ def test_s15b_nonforced_refresh_checks_git_newlines(tmp_path, monkeypatch, mode,
     monkeypatch.chdir(project)
     runner = CliRunner()
     args = ["init", ".", "--no-git", "--ai", mode, "--lang", "en"]
-    assert runner.invoke(app, [*args, "--force"]).exit_code == 0
+    initial_install(project, runner, [*args, "--force"])
     git(project, "config", "core.autocrlf", "false")
     name = helper.as_posix()
     policy = "text eol=crlf" if conversion else "-text"
@@ -736,6 +738,39 @@ def initial_install(tmp_path_factory):
         seeds[key] = seed
 
     return prepare
+
+
+def test_s15b_initial_install_copies_only_pristine_outputs(tmp_path, monkeypatch, initial_install):
+    from typer.testing import CliRunner
+
+    args = ["init", ".", "--no-git", "--ai", "both", "--lang", "en", "--force"]
+    runner = CliRunner()
+
+    def project(name):
+        folder = tmp_path / name
+        folder.mkdir()
+        root = setup_repo(folder, monkeypatch)
+        monkeypatch.chdir(root)
+        (root / "README.md").write_text(name)
+        git(root, "config", "test.owner", name)
+        return root
+
+    first = project("first")
+    initial_install(first, runner, args)
+    helper = (first / SCRIPTS).read_bytes()
+    configuration = (first / ".codexspec/config.yml").read_bytes()
+    (first / SCRIPTS).write_bytes(b"local edit")
+    (first / ".codexspec/config.yml").unlink()
+
+    second = project("second")
+    monkeypatch.setattr(runner, "invoke", lambda *a, **kw: pytest.fail("unexpected second init"))
+    initial_install(second, runner, args)
+    assert (second / SCRIPTS).read_bytes() == helper
+    assert (second / ".codexspec/config.yml").read_bytes() == configuration
+    assert (second / "README.md").read_text() == "second"
+    assert git(second, "config", "test.owner").stdout.strip() == "second"
+    assert (first / SCRIPTS).read_bytes() == b"local edit"
+    assert not (first / ".codexspec/config.yml").exists()
 
 
 @pytest.mark.parametrize("staged", [False, True])
@@ -875,7 +910,7 @@ def test_s15b_fresh_install_with_unborn_head(tmp_path, monkeypatch):
     assert all((project / path).is_file() for path in (SCRIPTS, PLUGIN, PLUGIN.with_name("cleanup.md"), CLEANUP_SKILL))
 
 
-def test_s15b_explicit_force_reinstalls_removed_claude_directory(tmp_path, monkeypatch):
+def test_s15b_explicit_force_reinstalls_removed_claude_directory(tmp_path, monkeypatch, initial_install):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -884,7 +919,7 @@ def test_s15b_explicit_force_reinstalls_removed_claude_directory(tmp_path, monke
     monkeypatch.chdir(project)
     cli = CliRunner()
     args = ["init", ".", "--no-git", "--ai", "claude", "--lang", "en", "--force"]
-    assert cli.invoke(app, args).exit_code == 0
+    initial_install(project, cli, args)
     folder = PLUGIN.parent.as_posix()
     git(project, "add", "-f", "--", folder)
     git(project, "commit", "-m", "test: track entire command directory")
@@ -900,7 +935,7 @@ def test_s15b_explicit_force_reinstalls_removed_claude_directory(tmp_path, monke
 @pytest.mark.parametrize(
     "variant", ["body", "header", "crlf", "empty-description", "empty-hint", "quoted", "block", "alias", "ordinary"]
 )
-def test_s15b_language_change_preserves_every_unrelated_command_byte(tmp_path, monkeypatch, variant):
+def test_s15b_language_change_preserves_every_unrelated_command_byte(tmp_path, monkeypatch, initial_install, variant):
     import yaml
     from typer.testing import CliRunner
 
@@ -910,7 +945,7 @@ def test_s15b_language_change_preserves_every_unrelated_command_byte(tmp_path, m
     project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     runner = CliRunner()
-    assert runner.invoke(app, ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"]).exit_code == 0
+    initial_install(project, runner, ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"])
     write_worktrees(project / ".codexspec/config.yml", False)
     path = project / PLUGIN.with_name("cleanup.md")
     name = path.relative_to(project).as_posix()
@@ -1128,7 +1163,7 @@ def test_s15b_scan_keeps_inventory_authority_through_confirmation(tmp_path, monk
     "variant",
     ["custom", "folder", "claude", "codex", "scripts", "skill-parent", "language", "metadata", "direct", "ordinary"],
 )
-def test_s15b_mounted_installation_paths_rejected_before_writes(tmp_path, monkeypatch, variant):
+def test_s15b_mounted_installation_paths_rejected_before_writes(tmp_path, monkeypatch, initial_install, variant):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -1150,7 +1185,7 @@ def test_s15b_mounted_installation_paths_rejected_before_writes(tmp_path, monkey
     if custom:
         path.parent.mkdir(parents=True)
     else:
-        assert runner.invoke(app, args).exit_code == 0
+        initial_install(project, runner, args)
         write_worktrees(project / ".codexspec/config.yml", False)
     original = b"---\ndescription: local\nargument-hint: local\n---\nprivate\n"
     path.write_bytes(original)
@@ -1277,7 +1312,7 @@ def test_s15b_nested_existing_helper_checks_its_own_index(tmp_path, monkeypatch,
 
 
 @pytest.mark.parametrize("change", ["created", "modified", "deleted", "manifest", "stable"])
-def test_s15b_init_revalidates_cleanup_after_command_confirmation(tmp_path, monkeypatch, change):
+def test_s15b_init_revalidates_cleanup_after_command_confirmation(tmp_path, monkeypatch, initial_install, change):
     from typer.testing import CliRunner
 
     from codexspec import Confirm, app
@@ -1287,7 +1322,7 @@ def test_s15b_init_revalidates_cleanup_after_command_confirmation(tmp_path, monk
     monkeypatch.chdir(project)
     runner = CliRunner()
     args = ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"]
-    assert runner.invoke(app, args).exit_code == 0
+    initial_install(project, runner, args)
     manifest = project / METADATA
     command = project / PLUGIN.with_name("cleanup.md")
     helper = project / PLUGIN
@@ -1325,7 +1360,7 @@ def test_s15b_init_revalidates_cleanup_after_command_confirmation(tmp_path, monk
 
 
 @pytest.mark.parametrize("change", ["body", "header", "stage-only", "unaltered-version"])
-def test_s15b_reinit_keeps_existing_local_cleanup_command(tmp_path, monkeypatch, change):
+def test_s15b_reinit_keeps_existing_local_cleanup_command(tmp_path, monkeypatch, initial_install, change):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -1335,7 +1370,7 @@ def test_s15b_reinit_keeps_existing_local_cleanup_command(tmp_path, monkeypatch,
     monkeypatch.chdir(project)
     runner = CliRunner()
     args = ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"]
-    assert runner.invoke(app, args).exit_code == 0
+    initial_install(project, runner, args)
     path = project / PLUGIN.with_name("cleanup.md")
     name = path.relative_to(project).as_posix()
     current = path.read_bytes()
@@ -1616,7 +1651,7 @@ def test_s15b_language_preserves_yaml_header_notes(tmp_path, style, command):
         "separate",
     ],
 )
-def test_s15b_language_checks_every_physical_command_output(tmp_path, monkeypatch, case):
+def test_s15b_language_checks_every_physical_command_output(tmp_path, monkeypatch, initial_install, case):
     from typer.testing import CliRunner
 
     from codexspec import app, cleanup_runtime
@@ -1628,7 +1663,7 @@ def test_s15b_language_checks_every_physical_command_output(tmp_path, monkeypatc
     project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     runner = CliRunner()
-    assert runner.invoke(app, ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"]).exit_code == 0
+    initial_install(project, runner, ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"])
     write_worktrees(project / ".codexspec/config.yml", False)
     folder = (project / PLUGIN).parent
     target = folder / "cleanup.md"
@@ -1814,7 +1849,7 @@ def test_s15b_recheck_shared_helper_after_previous_script(tmp_path, monkeypatch,
 
 @pytest.mark.parametrize("caller", ["standard", "custom", "approved"])
 @pytest.mark.parametrize("change", ["edit", "create", "remove", "stable"])
-def test_s15b_recheck_plugin_helper_after_retirement(tmp_path, monkeypatch, caller, change):
+def test_s15b_recheck_plugin_helper_after_retirement(tmp_path, monkeypatch, initial_install, caller, change):
     from typer.testing import CliRunner
 
     from codexspec import Confirm, app
@@ -1830,7 +1865,7 @@ def test_s15b_recheck_plugin_helper_after_retirement(tmp_path, monkeypatch, call
     args = ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"]
     metadata = project / METADATA
     if caller == "approved":
-        assert runner.invoke(app, args).exit_code == 0
+        initial_install(project, runner, args)
         if change == "create":
             path.unlink()
             record = json.loads(metadata.read_bytes())
@@ -1867,7 +1902,7 @@ def test_s15b_recheck_plugin_helper_after_retirement(tmp_path, monkeypatch, call
 @pytest.mark.parametrize("host", ["claude", "codex"])
 @pytest.mark.parametrize("caller", ["direct", "approved"])
 @pytest.mark.parametrize("change", ["edit", "remove", "stable", "ownership"])
-def test_s15b_keep_command_saved_after_retirement(tmp_path, monkeypatch, host, caller, change):
+def test_s15b_keep_command_saved_after_retirement(tmp_path, monkeypatch, initial_install, host, caller, change):
     from typer.testing import CliRunner
 
     from codexspec import Confirm, app
@@ -1881,7 +1916,7 @@ def test_s15b_keep_command_saved_after_retirement(tmp_path, monkeypatch, host, c
     templates = ROOT / "templates/commands"
     runner = CliRunner()
     args = ["init", ".", "--no-git", "--ai", host, "--lang", "en"]
-    assert runner.invoke(app, args).exit_code == 0
+    initial_install(project, runner, args)
     claude = host == "claude"
     name = PLUGIN.with_name("cleanup.md") if claude else CLEANUP_SKILL
     path = project / name
@@ -1919,7 +1954,7 @@ def test_s15b_keep_command_saved_after_retirement(tmp_path, monkeypatch, host, c
 
 
 @pytest.mark.parametrize("name", [SCRIPTS, PLUGIN, PLUGIN.with_name("cleanup.md"), CLEANUP_SKILL])
-def test_s15b_install_keeps_save_while_preparing_replacement(tmp_path, monkeypatch, name):
+def test_s15b_install_keeps_save_while_preparing_replacement(tmp_path, monkeypatch, initial_install, name):
     from typer.testing import CliRunner
 
     from codexspec import app, cleanup_runtime
@@ -1937,7 +1972,7 @@ def test_s15b_install_keeps_save_while_preparing_replacement(tmp_path, monkeypat
     if name.suffix == ".py":
         from codexspec.installations.metadata import digest
 
-        assert runner.invoke(app, args).exit_code == 0
+        initial_install(project, runner, args)
         target.write_bytes(b"# prior version\n")
         prior = json.loads(metadata.read_bytes())
         prior["files"][name.as_posix()] = digest(name.as_posix(), target.read_bytes())
@@ -2110,7 +2145,7 @@ def test_s15b_installation_explains_redirect_before_writing(tmp_path, monkeypatc
 
 @pytest.mark.parametrize("entry", ["config", "direct"])
 @pytest.mark.parametrize("change", ["edits", "remove", "permissions", "inventory", "sibling", "replacement", "stable"])
-def test_s15b_translation_publication_preserves_late_edits(tmp_path, monkeypatch, entry, change):
+def test_s15b_translation_publication_preserves_late_edits(tmp_path, monkeypatch, initial_install, entry, change):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -2121,7 +2156,7 @@ def test_s15b_translation_publication_preserves_late_edits(tmp_path, monkeypatch
     project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     cli = CliRunner()
-    assert cli.invoke(app, ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"]).exit_code == 0
+    initial_install(project, cli, ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"])
     write_worktrees(project / ".codexspec/config.yml", False)
     folder = (project / PLUGIN).parent
     target = folder / ("review-code.md" if change == "sibling" else "cleanup.md")
@@ -2299,7 +2334,7 @@ def test_s15b_tracked_deletion_by_physical_spelling(tmp_path, monkeypatch, name,
 
 @pytest.mark.parametrize("entry", ["init", "claude", "codex", "custom"])
 @pytest.mark.parametrize("staged", [False, True])
-def test_s15b_real_installer_honors_alias_deletions(tmp_path, monkeypatch, entry, staged):
+def test_s15b_real_installer_honors_alias_deletions(tmp_path, monkeypatch, initial_install, entry, staged):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -2312,7 +2347,7 @@ def test_s15b_real_installer_honors_alias_deletions(tmp_path, monkeypatch, entry
     cli = CliRunner()
     args = ["init", ".", "--ai", "both", "--no-git", "--lang", "en"]
     if entry == "init":
-        assert cli.invoke(app, args).exit_code == 0
+        initial_install(repo, cli, args)
     name = {
         "init": SCRIPTS,
         "claude": PLUGIN.with_name("cleanup.md"),
