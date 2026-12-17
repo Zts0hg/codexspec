@@ -7,6 +7,7 @@ import shlex
 import sys
 import tomllib
 from pathlib import Path
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -92,6 +93,18 @@ def client_for(run, jobs):
     return get
 
 
+def runs_query(sha):
+    return f"/repos/Zts0hg/codexspec/actions/workflows/ci.yml/runs?event=push&head_sha={sha}&page=1&per_page=100"
+
+
+def assert_full_fallback(result, *, error=None):
+    assert result["mode"] == "full" and result["marketplace_changed"] and result["proof"] is None
+    if error is None:
+        assert result["reason"] == "unproved-inputs"
+    else:
+        assert result["reason"] == "evidence-error" and result["error"] == error.__name__
+
+
 def test_closed_pointer_update_records_full_source_proof(release_repo):
     repo, base, head, version = release_repo
     run, jobs = evidence(base)
@@ -139,7 +152,10 @@ def test_untrusted_run_falls_back(release_repo, field, value):
     repo, base, head, _ = release_repo
     run, jobs = evidence(base)
     run[field] = value
-    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+    api = Mock(wraps=client_for(run, jobs))
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", api)
+    api.assert_called_once_with(runs_query(base))
+    assert_full_fallback(result)
 
 
 @pytest.mark.parametrize(
@@ -183,7 +199,13 @@ def test_incomplete_full_evidence_falls_back(release_repo, defect):
         step = next(step for job in candidates for step in job["steps"] if step["name"] == wanted)
         assert step["status"] == "completed" and step["conclusion"] == "success"
         step["conclusion"] = "skipped"
-    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+    api = Mock(wraps=client_for(run, jobs))
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", api)
+    assert api.call_args_list == [
+        call(runs_query(base)),
+        call("/repos/Zts0hg/codexspec/actions/runs/123/jobs?filter=latest&page=1&per_page=100"),
+    ]
+    assert_full_fallback(result, error=TypeError if defect == "malformed" else None)
 
 
 @pytest.mark.parametrize(
@@ -237,11 +259,10 @@ def test_reference_contract_rejects_invalid_target(release_repo, defect):
 def test_api_unavailable_is_full_not_pass(release_repo, error):
     repo, base, head, _ = release_repo
 
-    def unavailable(_):
-        raise error(b"API unavailable")
-
+    unavailable = Mock(side_effect=error(b"API unavailable"))
     result = policy.assess(repo, base, head, "Zts0hg/codexspec", unavailable)
-    assert result["mode"] == "full" and result["marketplace_changed"]
+    unavailable.assert_called_once_with(runs_query(base))
+    assert_full_fallback(result, error=error)
 
 
 def test_pagination_must_complete():

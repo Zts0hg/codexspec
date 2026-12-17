@@ -141,12 +141,17 @@ def test_merge_option_parsing_matches_git(tmp_path, options):
         git(work, "reset", "--hard", before)
     marker.unlink(missing_ok=True)
     prepared = git(work, "merge", "--no-edit", "--no-commit", target, check=False)
-    if prepared.returncode:
-        # Invalid native strategy arguments fail before finalization in both paths.
-        assert native.returncode and native_args is None
+    if options == "--strategy-option --signoff":
+        # This is the only case where Git consumes --signoff as a strategy argument.
+        assert native.returncode and prepared.returncode and native_args is None
+        assert "--signoff" in native.stderr and "--signoff" in prepared.stderr
+        assert git(work, "rev-parse", "--verify", target + "^{commit}").stdout.strip() == target
         return
+    assert prepared.returncode == 0, prepared.stderr
     analyzed = snapshot(work)
+    assert analyzed["merge_heads"] == [target]
     if native.returncode:
+        assert native_args is not None, native.stderr
         with pytest.raises(AutomationError, match="failed to sign"):
             commit_snapshot(work, analyzed, "chore: integrate", merge_hook=True)
     else:

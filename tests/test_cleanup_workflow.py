@@ -2856,12 +2856,13 @@ def test_s15b_language_respects_a_key_without_a_value_indicator(
     if form in ("two-keys", "trailing"):
         assert data == original
     else:
-        assert current[other] and current[other] != "original"
+        translated = json.loads((ROOT / "templates/translations/zh-CN.json").read_text(encoding="utf-8"))["cleanup"]
+        assert current[other] and current[other] == translated[other] != "original"
         if form in ("key-only", "note"):
             assert (first.replace("\n", newline) + newline).encode() in data
             assert current[key] is None
         else:
-            assert current[key] and current[key] != "original"
+            assert current[key] and current[key] == translated[key] != "original"
             assert ("  # local" + newline).encode() in data
 
 

@@ -2154,12 +2154,14 @@ def _selection(repo, request):
     return "apply", approval(selected(repo))
 
 
-def _expect_source(repo, request, packet):
+def _expect_source(repo, request, packet, *, reason="source"):
     if request:
-        invoke(repo, "remote", request, error="source")
-        invoke(repo, "remote", packet, error="source")
+        invoke(repo, "remote", request, error=reason)
+        invoke(repo, "remote", packet, error=reason)
     else:
-        assert not selected(repo)["operation"]
+        item = selected(repo)
+        assert not item["operation"]
+        assert item["reason"].endswith(reason), item
         invoke(repo, "apply", packet, error="changed")
 
 
@@ -2252,7 +2254,7 @@ def test_s7_s12b_positive_fetch_requires_its_exact_source(repo, location, varian
     if variant in {"wildcard", "other"}:
         assert invoke(repo, operation, packet)["status"] == "removed"
     else:
-        _expect_source(repo, request, packet)
+        _expect_source(repo, request, packet, reason="configured merge or fetch source")
         assert git(source, "rev-parse", "--verify", ref).returncode == 0
     git(viewer, "fetch", "--no-tags", "alias")
 
@@ -2281,7 +2283,7 @@ def test_s7_s12b_configured_push_reads_its_local_source(repo, location, variant)
     if variant in {"other", "oid", "wildcard"}:
         assert invoke(repo, operation, packet)["status"] == "removed"
     else:
-        _expect_source(repo, request, packet)
+        _expect_source(repo, request, packet, reason="configured push source")
         assert git(source, "rev-parse", "--verify", ref).returncode == 0
     git(viewer, "push", "--dry-run", "export")
     assert not git(target, "for-each-ref").stdout
@@ -2308,7 +2310,7 @@ def test_s7_s12b_configured_source_of_an_unborn_reader(repo, location, style):
     if style == "other":
         assert invoke(repo, operation, packet)["status"] == "removed"
     else:
-        _expect_source(repo, request, packet)
+        _expect_source(repo, request, packet, reason="configured merge or fetch source")
     assert fetch_selected(viewer)
 
 
@@ -3066,9 +3068,21 @@ def _file_endpoint(repo, bare, *, destination="origin", option="pushurl", retain
         record.write_text(record.read_text() + f"Pull: +refs/heads/*:refs/remotes/{destination}/*\n")
     actual = git(repo, "remote", "get-url", "--", "origin", check=False)
     if actual.returncode or actual.stdout.strip() != str(bare):
-        # Git builds without file transports cannot reach this endpoint.
+        # Broken setup must not look like a Git build that ignores .git/remotes.
+        git(repo, "config", "--list", "--null")
+        assert not retain_url and (actual.returncode or actual.stdout.strip() == "origin"), actual
         assert git(repo, "ls-remote", "origin", check=False).returncode
-        return None
+        probe = repo.parent / "probe"
+        git(repo, "init", str(probe))
+        git(probe, "remote", "add", "control", str(bare))
+        assert git(probe, "remote", "get-url", "control").stdout.strip() == str(bare)
+        assert git(probe, "ls-remote", "control", "HEAD").stdout.strip()
+        remotes = probe / ".git/remotes"
+        remotes.mkdir(exist_ok=True)
+        (remotes / "legacy").write_text(f"URL: {bare}\n", encoding="utf-8")
+        assert git(probe, "remote", "get-url", "legacy", check=False).returncode, actual
+        assert git(probe, "ls-remote", "legacy", check=False).returncode, actual
+        pytest.skip("Git ignores legacy .git/remotes files in a clean repository")
     assert git(repo, "remote", "get-url", "--push", "--", "origin").stdout.strip() == str(bare)
     return record
 
@@ -3106,10 +3120,9 @@ def test_s12b_file_endpoint_pruning_disclosed_before_approval(repo, case):
         retain_url=case in {"override", "same-url"},
         retain_fetch=case in {"combined", "same-default"},
     )
-    if not file:
-        return
     if case == "crlf":
-        file.write_bytes(file.read_bytes().replace(b"\n", b"\r\n"))
+        file.write_text(file.read_text(), newline="\r\n")
+        assert b"\r\r\n" not in file.read_bytes()
     if case == "with-push":
         file.write_text(file.read_text() + "Push: refs/heads/main:refs/heads/main\n")
     ref = f"refs/remotes/{destination}/{FEATURE}"
@@ -3154,8 +3167,7 @@ def test_s12b_file_endpoint_pruning_disclosed_before_approval(repo, case):
 def test_s12b_file_endpoint_readers_on_both_sides(repo, server, case):
     bare, request, tip = remote_setup(repo, merged=True)
     ref = "refs/remotes/origin/" + FEATURE
-    if not _file_endpoint(repo, bare, destination="" if case == "unmapped" else "origin"):
-        return
+    _file_endpoint(repo, bare, destination="" if case == "unmapped" else "origin")
     viewer = add_reader(bare if server else repo)
     owner = repo if case != "independent" else _other_source(repo, repo, ref)
     packet = deletion(request, invoke(repo, "remote", request))
@@ -3188,8 +3200,6 @@ def test_s12b_file_endpoint_first_upstream_of_unborn_checkout(repo, case):
     bare, request, tip = remote_setup(repo, merged=True)
     base = "refs/remotes/origin/"
     file = _file_endpoint(repo, bare, destination="" if case in {"unmapped", "late"} else "origin")
-    if not file:
-        return
     viewer = add_reader(repo)
     other = repo.parent / "provider.git"
     git(repo, "clone", "--bare", "--no-local", str(repo), str(other))
