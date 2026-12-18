@@ -2232,6 +2232,30 @@ def _other_source(repo, source, ref):
     return other
 
 
+def _check_reader_cleanup(repo, request, selection, *, removable, reason):
+    operation, packet = selection
+    # The reader may use an independent clone. Inspect the actual deletion targets.
+    branch = "refs/heads/" + FEATURE
+    if request:
+        targets = [(repo.parent / "server.git", branch), (repo, "refs/remotes/origin/" + FEATURE)]
+    else:
+        targets = [(repo, branch)]
+
+    def tips():
+        return {(path, ref): git(path, "show-ref", "--verify", "--hash", ref).stdout.strip() for path, ref in targets}
+
+    before = tips()
+    assert all(before.values()) and len(set(before.values())) == 1, before
+    if removable:
+        assert invoke(repo, operation, packet)["status"] == "removed"
+        for path, ref in targets:
+            result = git(path, "show-ref", "--verify", "--quiet", ref, check=False)
+            assert result.returncode == 1, (path, ref, result)
+    else:
+        _expect_source(repo, request, packet, reason=reason)
+        assert tips() == before
+
+
 @pytest.mark.parametrize(
     "location", ["branch", "tracking", "receiving", "client-reads-receiver", "receiver-reads-client"]
 )
@@ -2240,7 +2264,7 @@ def test_s7_s12b_positive_fetch_requires_its_exact_source(repo, location, varian
     source, ref, request, viewer = _git_reader(repo, location)
     if variant == "other":
         source = _other_source(repo, source, ref)
-    operation, packet = _selection(repo, request)
+    selection = _selection(repo, request)
     if variant in {"extra", "no-destination"}:
         configure_source(viewer, str(source), "refs/heads/main", fetch="+refs/heads/main:refs/catalog/main")
     else:
@@ -2251,21 +2275,19 @@ def test_s7_s12b_positive_fetch_requires_its_exact_source(repo, location, varian
     )
     git(viewer, "config", "--worktree", "--add", "remote.alias.fetch", mapping)
     git(viewer, "fetch", "--no-tags", "alias")
-    if variant in {"wildcard", "other"}:
-        assert invoke(repo, operation, packet)["status"] == "removed"
-    else:
-        _expect_source(repo, request, packet, reason="configured merge or fetch source")
-        assert git(source, "rev-parse", "--verify", ref).returncode == 0
+    _check_reader_cleanup(
+        repo, request, selection, removable=variant in {"wildcard", "other"}, reason="configured merge or fetch source"
+    )
     git(viewer, "fetch", "--no-tags", "alias")
 
 
 @pytest.mark.parametrize("location", ["branch", "tracking", "receiving"])
 @pytest.mark.parametrize("variant", ["exact", "short", "same", "typed", "ancestor", "wildcard", "oid", "other"])
 def test_s7_s12b_configured_push_reads_its_local_source(repo, location, variant):
-    source, ref, request, viewer = _git_reader(repo, location)
+    _, ref, request, viewer = _git_reader(repo, location)
     target = repo.parent / "publish.git"
     git(repo, "init", "--bare", str(target))
-    operation, packet = _selection(repo, request)
+    selection = _selection(repo, request)
     git(viewer, "config", "--worktree", "remote.export.url", str(target))
     short = ref.removeprefix("refs/heads/").removeprefix("refs/remotes/")
     if variant == "other":
@@ -2280,11 +2302,9 @@ def test_s7_s12b_configured_push_reads_its_local_source(repo, location, variant)
     rule = {"same": ref, "wildcard": "refs/heads/*:refs/heads/*"}.get(variant, "+" + name + ":refs/heads/export")
     git(viewer, "config", "--worktree", "remote.export.push", rule)
     git(viewer, "push", "--dry-run", "export")
-    if variant in {"other", "oid", "wildcard"}:
-        assert invoke(repo, operation, packet)["status"] == "removed"
-    else:
-        _expect_source(repo, request, packet, reason="configured push source")
-        assert git(source, "rev-parse", "--verify", ref).returncode == 0
+    _check_reader_cleanup(
+        repo, request, selection, removable=variant in {"other", "oid", "wildcard"}, reason="configured push source"
+    )
     git(viewer, "push", "--dry-run", "export")
     assert not git(target, "for-each-ref").stdout
 
@@ -2297,7 +2317,7 @@ def test_s7_s12b_configured_source_of_an_unborn_reader(repo, location, style):
     source, ref, request, viewer = _git_reader(repo, location)
     if style == "other":
         source = _other_source(repo, source, ref)
-    operation, packet = _selection(repo, request)
+    selection = _selection(repo, request)
     git(viewer, "symbolic-ref", "HEAD", "refs/heads/pending")
     assert git(viewer, "rev-parse", "--verify", "HEAD", check=False).returncode
     git(viewer, "config", "--worktree", "remote.seed.url", str(source))
@@ -2307,10 +2327,9 @@ def test_s7_s12b_configured_source_of_an_unborn_reader(repo, location, style):
         git(viewer, "config", "--worktree", "--add", "branch.pending.merge", "refs/heads/main")
     git(viewer, "config", "--worktree", "--add", "branch.pending.merge", ref)
     assert fetch_selected(viewer)
-    if style == "other":
-        assert invoke(repo, operation, packet)["status"] == "removed"
-    else:
-        _expect_source(repo, request, packet, reason="configured merge or fetch source")
+    _check_reader_cleanup(
+        repo, request, selection, removable=style == "other", reason="configured merge or fetch source"
+    )
     assert fetch_selected(viewer)
 
 

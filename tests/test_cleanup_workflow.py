@@ -2718,6 +2718,7 @@ def _additional_owner(project, owner):
         ("before", "authority", "current"),
         ("before", "script", "retire"),
         ("before", "script", "add"),
+        ("confirm", "script", "script"),
         ("after", "authority", "helper"),
         ("after", "authority", "drop-helper"),
         ("after", "authority", "script"),
@@ -2740,7 +2741,7 @@ def test_s15b_scan_protects_the_actual_indices_of_all_pending_files(tmp_path, mo
     from typer.testing import CliRunner
 
     from codexspec import app
-    from codexspec.installations import upgrade
+    from codexspec.installations import cli, upgrade
     from codexspec.installations.metadata import METADATA, metadata_bytes
 
     outer = setup_repo(tmp_path, monkeypatch)
@@ -2793,7 +2794,19 @@ def test_s15b_scan_protects_the_actual_indices_of_all_pending_files(tmp_path, mo
             change_index()
 
     monkeypatch.setattr(upgrade, "atomic_write", intervene)
-    outcome = CliRunner().invoke(app, ["scan", ".", "--upgrade", "--yes"])
+    command = ["scan", ".", "--upgrade"]
+    if when == "confirm":
+        # Change only the later file's index after the plan is shown. No file should be written.
+        def confirm(*_args, **_kwargs):
+            assert not calls
+            change_index()
+            return "y"
+
+        monkeypatch.setattr(cli, "is_interactive", lambda: True)
+        monkeypatch.setattr(cli.Prompt, "ask", confirm)
+    else:
+        command.append("--yes")
+    outcome = CliRunner().invoke(app, command)
     safe = subject in ("other", "none")
     if when != "stable":
         assert git(owner, "show", ":" + relative).stdout.encode() == staged
@@ -2806,6 +2819,12 @@ def test_s15b_scan_protects_the_actual_indices_of_all_pending_files(tmp_path, mo
         assert ("partial" in outcome.output.lower()) == (when == "after")
         assert calls == ([project / first] if when == "after" else [])
         assert (project / METADATA).read_bytes() == old
+        if subject == "script" and action == "add":
+            reason = f"locally deleted affected file: {relative}"
+        else:
+            reason = f"staged local modification: {name}"
+        # Rich can wrap the affected path across lines.
+        assert "".join(reason.split()) in "".join(outcome.output.split()), outcome.output
         expected = {**initial, first: proposed[first]} if when == "after" else initial
     for key in (first, later, helper):
         target = project / key
