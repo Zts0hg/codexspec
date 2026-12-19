@@ -14,11 +14,15 @@ FEATURE = "2026-1214-0053ab-feature"
 OTHER = "2026-1214-0053bc-other"
 
 
-def setup_repo(tmp_path, monkeypatch):
+def project_path(tmp_path, monkeypatch):
     tmp_path = tmp_path.resolve()
     for key in ("XDG_CACHE_HOME", "LOCALAPPDATA"):
         monkeypatch.setenv(key, str(tmp_path / "cache"))
-    return make_repo(tmp_path / "project with spaces")
+    return tmp_path / "project with spaces"
+
+
+def setup_repo(tmp_path, monkeypatch):
+    return make_repo(project_path(tmp_path, monkeypatch))
 
 
 def invoke(repo, operation, data=None, *, error=None, helper=HELPER, env=None):
@@ -38,20 +42,45 @@ def invoke(repo, operation, data=None, *, error=None, helper=HELPER, env=None):
     return value
 
 
-def workspace(repo, feature=FEATURE):
-    path = Path(str(repo) + "-codexspec-worktrees") / feature
-    git(repo, "worktree", "add", "-b", feature, str(path))
+def _record_workspace(repo, feature, path, tip):
     entry = repo / ".git/codexspec-workspaces" / (feature + ".json")
     entry.parent.mkdir(exist_ok=True)
     data = {
         "workspace": str(path),
         "branch": feature,
-        "baselines": [git(repo, "rev-parse", "HEAD").stdout.strip()],
+        "baselines": [tip],
         "status": "ready",
         "warnings": [],
     }
     entry.write_text(json.dumps(data), encoding="utf-8")
-    return path, entry
+    return entry
+
+
+def workspace(repo, feature=FEATURE):
+    path = Path(str(repo) + "-codexspec-worktrees") / feature
+    git(repo, "worktree", "add", "-b", feature, str(path))
+    tip = git(repo, "rev-parse", "HEAD").stdout.strip()
+    return path, _record_workspace(repo, feature, path, tip)
+
+
+def inactive_workspaces(repo, names, *, retired):
+    """Prepare records for already removed checkouts without populating each tree."""
+    tip = git(repo, "rev-parse", "HEAD").stdout.strip()
+    commands = "".join(f"create refs/heads/{name} {tip}\n" for name in names)
+    subprocess.run(
+        ["git", "-C", str(repo), "update-ref", "-m", "branch: Created from HEAD", "--stdin"],
+        input=commands.encode(),
+        check=True,
+        capture_output=True,
+        env=sanitized_git_env(),
+    )
+    if retired:
+        # Go through Git so the ref storage matches a real branch retirement.
+        git(repo, "branch", "-d", "--", *retired)
+    parent = Path(str(repo) + "-codexspec-worktrees")
+    parent.mkdir(exist_ok=True)
+    for name in names:
+        _record_workspace(repo, name, parent / name, tip)
 
 
 def rewrite_gitfile(marker: Path, pointer: str) -> None:
