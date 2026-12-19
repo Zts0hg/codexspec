@@ -194,6 +194,13 @@ def test_s7_do_not_remove_stale_index_or_rebase_target(repo):
     assert not selected(repo)["operation"]
 
 
+def assert_hidden_edit(repo, filename):
+    row = selected(repo)
+    assert row["changes"]["unstaged"] == [filename]
+    assert row["operation"] is None, row
+    assert "working files or index changes" in row["reason"], row
+
+
 def test_s6_crlf_policy_and_hidden_newline_edit(repo):
     git(repo, "config", "core.autocrlf", "false")
     (repo / "README.md").write_bytes(b"initial LF\n")
@@ -208,7 +215,7 @@ def test_s6_crlf_policy_and_hidden_newline_edit(repo):
     assert selected(repo)["operation"] == "remove-worktree"
     git(repo, "config", "core.autocrlf", "false")
     git(path, "update-index", "--skip-worktree", "README.md")
-    assert selected(repo)["changes"]["unstaged"] == ["README.md"]
+    assert_hidden_edit(repo, "README.md")
 
 
 def test_s14b_bare_primary_and_displaced_git_metadata(repo):
@@ -583,10 +590,10 @@ def test_s6_explicit_text_honors_core_eol_but_never_masks_hidden_edits(repo, att
     assert selected(repo)["operation"] == "remove-worktree"
     git(path, "update-index", "--assume-unchanged", "line.txt")
     text.write_bytes(b"changed\r\nb\r\n")
-    assert selected(repo)["changes"]["unstaged"] == ["line.txt"]
+    assert_hidden_edit(repo, "line.txt")
     text.write_bytes(b"a\r\nb\r\n")
     git(repo, "config", "core.eol", "lf")
-    assert selected(repo)["changes"]["unstaged"] == ["line.txt"]
+    assert_hidden_edit(repo, "line.txt")
 
 
 def test_s6_core_symlinks_false_compares_raw_link_text_even_with_hidden_edits(repo):
@@ -603,7 +610,7 @@ def test_s6_core_symlinks_false_compares_raw_link_text_even_with_hidden_edits(re
     assert selected(repo)["operation"] == "remove-worktree"
     git(path, "update-index", "--skip-worktree", "link")
     plain.write_bytes(b"other target")
-    assert selected(repo)["changes"]["unstaged"] == ["link"]
+    assert_hidden_edit(repo, "link")
 
 
 def test_s7_locked_checkout_reports_unknown_bytes_but_branch_only_reports_zero(repo):
@@ -2090,10 +2097,13 @@ def test_s7_s8_branch_dependency_reads_are_scoped_to_one_inventory(repo, monkeyp
 def test_s12b_check_the_receivers_own_default_history(repo, boundary):
     source, request, tip = remote_setup(repo, merged=True)
     ref = "refs/heads/" + FEATURE
+    expected_default = tip
     if boundary != "same":
-        commit_change(repo, "after-merge.txt")
+        expected_default = commit_change(repo, "after-merge.txt")
+        assert expected_default != tip
         git(repo, "push", "origin", "main")
     default = git(source, "rev-parse", "main").stdout.strip()
+    assert default == expected_default
     receiver = repo.parent / "isolated.git"
     options = () if boundary in {"complete", "after"} else ("--depth", "1", "--no-single-branch")
     git(repo, "clone", "--bare", *options, source.as_uri(), str(receiver))
@@ -2107,7 +2117,9 @@ def test_s12b_check_the_receivers_own_default_history(repo, boundary):
         (receiver / "shallow").write_text(default + "\n")
         invoke(repo, "remote", previous, error="not merged")
     assert git(repo, "merge-base", "--is-ancestor", tip, default).returncode == 0
-    contained = git(receiver, "merge-base", "--is-ancestor", tip, default, check=False).returncode == 0
+    ancestry = git(receiver, "merge-base", "--is-ancestor", tip, default, check=False)
+    assert ancestry.returncode in (0, 1), ancestry
+    contained = ancestry.returncode == 0
     assert contained == (boundary in {"complete", "same"})
     row = invoke(repo, "remote", request)
     assert row["merged"] == contained
@@ -3362,8 +3374,16 @@ def test_s12b_push_default_current_input_in_feature_checkout(repo, case):
     assert not git(dest, "for-each-ref").stdout
 
 
-@pytest.mark.parametrize("count", [1, 4, 8])
-@pytest.mark.parametrize("layout", ["ordinary", "missing", "mixed"])
+@pytest.mark.parametrize(
+    "layout,count",
+    [
+        # A single mixed item has no odd index to remove and is identical to ordinary.
+        (layout, count)
+        for layout in ("ordinary", "mixed", "missing")
+        for count in (8, 4, 1)
+        if (layout, count) != ("mixed", 1)
+    ],
+)
 def test_s7_s8_registration_lookup_cost_and_renewal(repo, monkeypatch, count, layout):
     from collections import Counter
 
@@ -3416,32 +3436,67 @@ def test_s7_s8_registration_lookup_cost_and_renewal(repo, monkeypatch, count, la
         rows = runtime.branch_inventory(owner, name)
         return rows, observed.copy(), resolves.copy()
 
+    expected = {
+        name: "remove-worktree" if path.is_dir() else "remove-registration"
+        for name, path in zip(names, paths, strict=True)
+    }
     first, checks, locations = read()
-    assert len(first) == count and all(row["operation"] for row in first)
-    assert read() == (first, checks, locations)
+    assert len(first) == count
+    assert {row["id"]: row["operation"] for row in first} == expected
     assert checks == Counter(pointers)
     assert locations and max(locations.values()) == 1
+    assert read() == (first, checks, locations)
     scoped, individual, targets = read(names[0])
     assert individual == checks and max(targets.values()) == 1
-    assert scoped == [next(row for row in first if row["id"] == names[0])]
+    original_row = next(row for row in first if row["id"] == names[0])
+    assert scoped == [original_row]
+
+    marker = pointers[0]
+    duplicate = root / "additional"
+    # A marker alone is an incomplete registration. Keep the rest of the admin
+    # directory valid so the ambiguity, and unaffected siblings, are observable.
+    shutil.copytree(marker.parent, duplicate)
+    assert (duplicate / "gitdir").read_bytes() == marker.read_bytes()
+    assert runtime.git_pointer(duplicate / "commondir") == owner.common
+    duplicates, _, _ = read()
+    rows = {row["id"]: row for row in duplicates}
+    assert len(duplicates) == count and set(rows) == set(expected)
+    assert rows[names[0]]["operation"] is None and rows[names[0]]["reason"] == "ambiguous Git registration"
+    assert all(rows[name]["operation"] == expected[name] for name in names[1:])
+    shutil.rmtree(duplicate)
+
+    # After removing the duplicate, a fresh read must reach the pointer.
+    # A separate access failure blocks every target for exactly one inventory.
     fail = True
     blocked, failed, _ = read()
-    assert not any(row["operation"] for row in blocked) and failed[pointers[0]] == 1
+    assert len(blocked) == count and {row["id"] for row in blocked} == set(names)
+    assert all(row["operation"] is None and row["reason"] == "unsafe or unreadable state" for row in blocked)
+    assert failed[pointers[0]] == 1
     fail = False
     assert read() == (first, checks, locations)
-    duplicate = root / "additional"
-    duplicate.mkdir()
-    marker = pointers[0]
-    (duplicate / "gitdir").write_bytes(marker.read_bytes())
-    rows, _, _ = read()
-    assert not next(row for row in rows if row["id"] == names[0])["operation"]
-    (duplicate / "gitdir").unlink()
-    duplicate.rmdir()
-    assert read() == (first, checks, locations)
+
     marker.write_text(str(repo.parent / "different" / ".git") + "\n")
     with pytest.raises(runtime.BlockedError, match="changed"):
         runtime.apply(owner, approval(scoped[0]))
     assert marker.exists()
+
+
+def test_s7_s8_incomplete_registration_blocks_the_inventory(repo, monkeypatch):
+    from codexspec import cleanup_runtime as runtime
+
+    path, _ = workspace(repo)
+    peer, _ = workspace(repo, OTHER)
+    monkeypatch.chdir(repo)
+    owner = runtime.Repository()
+    duplicate = owner.common / "worktrees" / "additional"
+    duplicate.mkdir()
+    (duplicate / "gitdir").write_text(str(path / ".git") + "\n")
+    assert not (duplicate / "commondir").exists()
+    with pytest.raises(runtime.BlockedError, match="missing path"):
+        list(runtime.git_admins(owner.common))
+    (untouched,) = runtime.branch_inventory(owner, OTHER)
+    assert untouched["operation"] is None and untouched["reason"] == "missing path"
+    assert peer.is_dir() and path.is_dir()
 
 
 @pytest.mark.parametrize("state", ["staged", "committed", "sibling"])
