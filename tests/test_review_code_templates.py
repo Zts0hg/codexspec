@@ -655,6 +655,16 @@ def test_incremental_review_reuses_only_unchanged_unaffected_coverage() -> None:
     assert "carried coverage never suppresses an admitted finding" in incremental
 
 
+def test_incremental_scope_expansion_and_complete_fallback_have_distinct_handoffs() -> None:
+    _, body = split_template()
+    scope = _compact(section(body, "### Incremental Review", "### Stage 1:"))
+    assert "cannot bound the impact, use the complete fallback above" in scope
+    assert "a valid mapping reaches every entry, keep the round incremental" in scope
+    assert "incremental `PASS`" in scope and "fresh complete review" in scope
+    assert '"kind": "complete", "since": null' in scope
+    assert "non-blocking coverage gap whose scope is exactly `incremental baseline`" in scope
+
+
 def test_verification_mirror_output_and_topology_rules() -> None:
     """TS-9.1 - TS-9.5"""
     _, body = split_template()
@@ -723,3 +733,53 @@ def test_host_rule_allows_each_reviewers_listed_items() -> None:
     _, body = split_template()
     isolation = _compact(section(body, "### Reviewer Isolation", "### Instruction and Evidence Trust"))
     assert "contains only the items this section allows for that reviewer" in isolation
+
+
+def test_search_reconstructs_cases_independently_of_the_reported_trigger() -> None:
+    _, body = split_template()
+    stage = section(body, "### Stage 5: Verification Pass", "### Requirements Coverage")
+    for rule in (
+        "remove the original trigger",
+        "every forbidden pair",
+        "valid override",
+        "observable outcome",
+        "expected and actual",
+        "unverified",
+        "same faulty decision",
+        "one search",
+    ):
+        assert rule in " ".join(stage.split())
+    assert "`scope`, `methods`, `checked_locations` and `evidence` are arrays of strings" in body
+
+
+def test_repair_compares_proven_causes_before_editing() -> None:
+    source = ROOT / "internal/command_templates/sources/implement-tasks.md"
+    verify = section(source.read_text(encoding="utf-8"), "#### 7.3 Independently Verify Findings", "#### 7.3b")
+    verify = " ".join(verify.split())
+    for rule in (
+        "independently derive",
+        "compare with earlier rounds",
+        "different titles",
+        "different causes",
+        "Systematic Debugging Escalation",
+        "regression",
+        "each finding ID",
+    ):
+        assert rule in verify
+
+
+def test_incremental_scope_follows_behavior_across_file_boundaries() -> None:
+    _, body = split_template()
+    stage = section(body, "### Stage 2: System Contract Pass", "### Stage 3:")
+    scope = section(body, "### Incremental Review", "### Stage 1:")
+    assert "one owner can have many partitions" in " ".join(stage.split())
+    for rule in (
+        "both old and new",
+        "unchanged callers",
+        "outstanding",
+        "independence",
+        "same reviewer",
+        "why scope expanded",
+        "fresh and carried",
+    ):
+        assert rule in " ".join(scope.split())

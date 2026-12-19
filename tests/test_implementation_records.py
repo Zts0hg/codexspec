@@ -241,3 +241,29 @@ def test_s01_s11_init_installs_both_record_templates(tmp_path, ai, document_newl
         assert "Record Delivery Check" in content
         assert "Read both records in full" in content
         assert "Keep full JSON in the external review store" in content
+
+
+def test_formal_report_is_portable_at_the_source():
+    protocol = normalized(ROOT / "templates/review-code/change-review.md")
+    output = protocol.split("## Defect-Gate Output Contract", 1)[1].split("<review-code-result>", 1)[0]
+    assert "records path" not in output
+    assert "standalone and workflow" in output
+    assert "every section" in output and "review-cache paths or links" in output
+    assert "logical location" in output and "remaining obligations" in output
+    assert "temporary index" in protocol and "remove it" in protocol
+    audit = normalized(ROOT / "templates/review-code/quality-assessment.md")
+    assert "review-cache paths or links" in audit
+    assert "Reviewed version" in audit and "limitations" in audit
+
+
+def test_active_history_survives_handover_without_external_storage(implement):
+    capture = implement.split("## Continuous Feature Records", 1)[1].split("## Instructions", 1)[0]
+    gate = implement.split("#### 7.7 Record Delivery Check", 1)[1].split("### 8.", 1)[0]
+    assert "commit, pull request, pause or new conversation" in capture
+    assert "exploratory review" in capture
+    assert "remove only the locator" in capture
+    assert "external review storage unavailable" in gate
+    assert "missing final result" in gate and "even one cache reference" in gate
+    assert "all documents in the active feature" in gate
+    for name in ("implementation-template.md", "review-code-template.md"):
+        assert "review-cache paths or links" in normalized(DOCS / name)

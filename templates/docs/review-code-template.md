@@ -3,6 +3,9 @@
 <!--
 Use language.document, falling back to language.output then English.
 Preserve each formal report and the evidence needed to understand it without a cache.
+Keep review-cache paths or links out of every section. Preserve the reviewed
+version, outcome, checks, evidence, limitations and remaining obligations directly.
+Verify continuity through the final result without external storage.
 Withhold both records from fresh primary and specialist reviewers. Before delivery,
 read both records in full. Consolidate repeated commentary outside formal reports,
 then recheck source fidelity, completeness, structure, readability and links.
