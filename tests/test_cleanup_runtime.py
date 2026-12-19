@@ -291,6 +291,49 @@ def test_s5b_unrecognized_result_schema_is_retained(repo):
     assert not item["operation"] and result.exists()
 
 
+@pytest.mark.parametrize("unsafe", [False, True], ids=["regular", "externally-linked"])
+def test_s14a_lock_created_after_the_initial_probe(tmp_path, monkeypatch, unsafe):
+    from codexspec import cleanup_runtime as runtime
+
+    folder = tmp_path.resolve()
+    lock = folder / "cleanup.lock"
+    private = folder / "separate"
+    original_open = Path.open
+    expected = b"competing process"
+    events = []
+    if unsafe:
+        private.write_bytes(expected)
+
+    def open_after_competitor(path, mode="r", *args, **kwargs):
+        if path == lock:
+            events.append(mode)
+            if mode == "x+b":
+                assert not path.exists()
+                if unsafe:
+                    os.link(private, lock)
+                else:
+                    with original_open(lock, "xb") as stream:
+                        stream.write(expected)
+        return original_open(path, mode, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "open", open_after_competitor)
+        if unsafe:
+            with pytest.raises(runtime.BlockedError, match="unsafe control file"):
+                with runtime.locked(lock):
+                    pytest.fail("An externally linked file must not guard cleanup")
+            assert events == ["x+b"]
+        else:
+            with runtime.locked(lock):
+                assert events == ["x+b", "r+b"]
+            with runtime.locked(lock):
+                assert events == ["x+b", "r+b", "r+b"]
+    assert lock.read_bytes() == expected
+    if unsafe:
+        assert private.samefile(lock)
+        assert private.read_bytes() == expected
+
+
 def test_s14a_windows_lock_compares_same_source_identities(tmp_path, monkeypatch):
     import sys
     from types import SimpleNamespace

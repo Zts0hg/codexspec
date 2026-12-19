@@ -9,6 +9,7 @@ from io import StringIO
 from unittest.mock import patch
 
 import pytest
+import yaml
 from rich.console import Console
 
 from codexspec.i18n import normalize_locale
@@ -113,95 +114,41 @@ class TestPromptLanguageSelection:
                 assert result == "zh-CN"
 
 
+def _init_with_terminal(project, *, tty=True, force=False, **languages):
+    """Exercise the real stdin check and require init to complete successfully."""
+    from codexspec import init
+
+    with patch("sys.stdin.isatty", return_value=tty):
+        init(project_name=str(project), here=False, force=force, no_git=True, debug=False, **languages)
+    return yaml.safe_load(_config(project))["language"]
+
+
 class TestInitTTYDetection:
     """Tests for init() function's TTY detection logic."""
 
-    @pytest.fixture
-    def mock_console(self):
-        """Create a mock console for testing."""
-        return Console(file=StringIO(), force_terminal=True)
+    def test_tty_env_calls_prompt(self, tmp_path) -> None:
+        with patch("codexspec.prompt_language_selection", return_value="zh-CN") as prompt:
+            language = _init_with_terminal(tmp_path / "test-project")
+        prompt.assert_called_once()
+        assert language["output"] == "zh-CN"
 
-    def test_tty_env_calls_prompt(self, mock_console, tmp_path) -> None:
-        """TTY 环境下未传 --lang 应调用 prompt_language_selection()。"""
-        from codexspec import init
+    def test_non_tty_env_uses_default_en(self, tmp_path) -> None:
+        with patch("codexspec.prompt_language_selection") as prompt:
+            language = _init_with_terminal(tmp_path / "test-project", tty=False)
+        prompt.assert_not_called()
+        assert language["output"] == "en"
 
-        # Create a test project directory
-        test_dir = tmp_path / "test-project"
+    def test_explicit_lang_skips_prompt(self, tmp_path) -> None:
+        with patch("codexspec.prompt_language_selection") as prompt:
+            language = _init_with_terminal(tmp_path / "test-project", lang="zh-CN")
+        prompt.assert_not_called()
+        assert language["output"] == "zh-CN"
 
-        with patch("codexspec.console", mock_console):
-            with patch("sys.stdin.isatty", return_value=True):
-                with patch("codexspec.prompt_language_selection", return_value="zh-CN") as mock_prompt:
-                    with patch("typer.Exit"):
-                        # Call init without --lang (lang=None)
-                        try:
-                            init(
-                                project_name=str(test_dir), here=False, lang=None, force=False, no_git=True, debug=False
-                            )
-                        except Exception:
-                            pass  # May fail due to other reasons, but we just check prompt was called
-
-                        mock_prompt.assert_called_once()
-
-    def test_non_tty_env_uses_default_en(self, mock_console, tmp_path) -> None:
-        """非 TTY 环境下未传 --lang 应使用默认 'en'。"""
-        from codexspec import init
-
-        test_dir = tmp_path / "test-project"
-
-        with patch("codexspec.console", mock_console):
-            with patch("sys.stdin.isatty", return_value=False):
-                with patch("codexspec.prompt_language_selection") as mock_prompt:
-                    # Should not call prompt in non-TTY
-                    try:
-                        init(project_name=str(test_dir), here=False, lang=None, force=False, no_git=True, debug=False)
-                    except Exception:
-                        pass
-
-                    # prompt_language_selection should NOT be called
-                    mock_prompt.assert_not_called()
-
-    def test_explicit_lang_skips_prompt(self, mock_console, tmp_path) -> None:
-        """传入 --lang 应跳过交互。"""
-        from codexspec import init
-
-        test_dir = tmp_path / "test-project"
-
-        with patch("codexspec.console", mock_console):
-            with patch("sys.stdin.isatty", return_value=True):
-                with patch("codexspec.prompt_language_selection") as mock_prompt:
-                    try:
-                        init(
-                            project_name=str(test_dir), here=False, lang="zh-CN", force=False, no_git=True, debug=False
-                        )
-                    except Exception:
-                        pass
-
-                    # prompt_language_selection should NOT be called when lang is explicit
-                    mock_prompt.assert_not_called()
-
-    def test_ctrl_c_uses_default_language(self, mock_console, tmp_path) -> None:
-        """Ctrl+C 时应使用默认语言继续。"""
-        from codexspec import init
-
-        test_dir = tmp_path / "test-project"
-
-        with patch("codexspec.console", mock_console):
-            with patch("sys.stdin.isatty", return_value=True):
-                with patch("codexspec.prompt_language_selection", side_effect=KeyboardInterrupt):
-                    with patch("typer.Exit"):
-                        try:
-                            init(
-                                project_name=str(test_dir), here=False, lang=None, force=False, no_git=True, debug=False
-                            )
-                        except Exception:
-                            pass
-
-                        # Should continue with "en" after Ctrl+C
-                        # Check that config was created with "en"
-                        config_file = test_dir / ".codexspec" / "config.yml"
-                        if config_file.exists():
-                            content = config_file.read_text()
-                            assert 'output: "en"' in content
+    def test_ctrl_c_uses_default_language(self, tmp_path) -> None:
+        with patch("codexspec.prompt_language_selection", side_effect=KeyboardInterrupt) as prompt:
+            language = _init_with_terminal(tmp_path / "test-project")
+        prompt.assert_called_once()
+        assert language["output"] == "en"
 
 
 class TestLanguageChoicesDisplay:
@@ -427,78 +374,36 @@ class TestInitForceNonInteractive:
 class TestInitPromptGating:
     """REQ-006 / REQ-007: prompt only on first-time + base-undeterminable + TTY."""
 
-    @pytest.fixture
-    def mock_console(self):
-        return Console(file=StringIO(), force_terminal=True, width=100)
+    def test_existing_config_no_flag_does_not_prompt(self, tmp_path) -> None:
+        project = tmp_path / "p"
+        first = _init(project, "--lang", "zh-CN")
+        assert first.exit_code == 0, first.output
+        before = _config(project)
+        with patch("codexspec.prompt_language_selection") as prompt:
+            language = _init_with_terminal(project, force=True)
+        prompt.assert_not_called()
+        assert language["output"] == "zh-CN"
+        assert _config(project) == before
 
-    def test_existing_config_no_flag_does_not_prompt(self, mock_console, tmp_path) -> None:
-        """REQ-007: existing config.yml + no language flag → no prompt, keys preserved."""
-        from codexspec import init
+    def test_all_three_flags_skip_prompt_first_time(self, tmp_path) -> None:
+        with patch("codexspec.prompt_language_selection") as prompt:
+            language = _init_with_terminal(
+                tmp_path / "fresh", interaction_lang="en", document_lang="zh-CN", commit_lang="ja"
+            )
+        prompt.assert_not_called()
+        assert language["interaction"] == "en"
+        assert language["document"] == "zh-CN"
+        assert language["commit"] == "ja"
+        assert "output" not in language
 
-        proj = tmp_path / "p"
-        # First, create a project with a config.
-        _init(proj, "--lang", "zh-CN")
-        assert (proj / ".codexspec" / "config.yml").exists()
-
-        with patch("codexspec.console", mock_console):
-            with patch("sys.stdin.isatty", return_value=True):
-                with patch("codexspec.prompt_language_selection") as mock_prompt:
-                    with patch("typer.Exit"):
-                        try:
-                            # force=True passes the directory-exists gate; the point
-                            # under test is that NO language flag → no language prompt.
-                            init(project_name=str(proj), here=False, lang=None, force=True, no_git=True, debug=False)
-                        except Exception:
-                            pass
-                        mock_prompt.assert_not_called()
-
-    def test_all_three_flags_skip_prompt_first_time(self, mock_console, tmp_path) -> None:
-        """All three specific flags → base determinable → no prompt even first-time TTY."""
-        from codexspec import init
-
-        proj = tmp_path / "fresh"
-        with patch("codexspec.console", mock_console):
-            with patch("sys.stdin.isatty", return_value=True):
-                with patch("codexspec.prompt_language_selection") as mock_prompt:
-                    try:
-                        init(
-                            project_name=str(proj),
-                            here=False,
-                            lang=None,
-                            interaction_lang="en",
-                            document_lang="en",
-                            commit_lang="en",
-                            force=False,
-                            no_git=True,
-                            debug=False,
-                        )
-                    except Exception:
-                        pass
-                    mock_prompt.assert_not_called()
-
-    def test_partial_flags_still_prompt_first_time(self, mock_console, tmp_path) -> None:
-        """Only 2 of 3 flags + no --lang → base undeterminable → prompt (first-time TTY)."""
-        from codexspec import init
-
-        proj = tmp_path / "fresh"
-        with patch("codexspec.console", mock_console):
-            with patch("sys.stdin.isatty", return_value=True):
-                with patch("codexspec.prompt_language_selection", return_value="en") as mock_prompt:
-                    with patch("typer.Exit"):
-                        try:
-                            init(
-                                project_name=str(proj),
-                                here=False,
-                                lang=None,
-                                interaction_lang="en",
-                                document_lang="en",
-                                force=False,
-                                no_git=True,
-                                debug=False,
-                            )
-                        except Exception:
-                            pass
-                        mock_prompt.assert_called()
+    def test_partial_flags_still_prompt_first_time(self, tmp_path) -> None:
+        with patch("codexspec.prompt_language_selection", return_value="ja") as prompt:
+            language = _init_with_terminal(tmp_path / "fresh", interaction_lang="en", document_lang="zh-CN")
+        prompt.assert_called_once()
+        assert language["output"] == "ja"
+        assert language["interaction"] == "en"
+        assert language["document"] == "zh-CN"
+        assert "commit" not in language
 
 
 # ---------------------------------------------------------------------------

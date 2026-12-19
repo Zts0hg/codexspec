@@ -2746,12 +2746,13 @@ def apply_branch(repo: Repository, request: JsonObject) -> JsonObject:
         return {"status": "removed", "bytes_before": item["bytes"], "bytes_after": 0}
 
 
-def check_transport(repo: Repository, url: str) -> None:
+def check_transport(repo: Repository, name: str, url: str) -> None:
     # Never evaluate program settings supplied by this project. Include
     # worktree and included configuration without logging any keys or values.
     keys = git(repo.cwd, "config", "--includes", "--show-scope", "--name-only", "--list", "-z").stdout
-    parts = keys.removesuffix(b"\0").split(b"\0")
-    require(len(parts) % 2 == 0, "unknown transport configuration")
+    require(keys.endswith(b"\0"), "unknown transport configuration")
+    parts = keys[:-1].split(b"\0")
+    require(len(parts) % 2 == 0 and all(parts), "unknown transport configuration")
     if url.startswith("https://") and any(
         key.lower().startswith(b"http.") and key.lower().endswith(b".savecookies") for key in parts[1::2]
     ):
@@ -2760,7 +2761,11 @@ def check_transport(repo: Repository, url: str) -> None:
         settings = git(repo.cwd, "config", "--includes", "-z", "--bool", "--get-regexp", r"^http(\..*)?\.savecookies$")
         values = settings.stdout.removesuffix(b"\0").split(b"\0")
         require(all(v.endswith(b"\nfalse") for v in values), "unsafe transport cookie persistence")
+    # Git normalizes section and variable names, but the remote subsection
+    # is case-sensitive. Even empty overrides in inherited config are unsafe.
+    blocked = {f"remote.{name}.{option}".encode("ascii") for option in ("vcs", "receivepack", "uploadpack")}
     for scope, key in zip(parts[::2], parts[1::2]):
+        require(key not in blocked, "custom endpoint transport")
         if scope in {b"local", b"worktree"}:
             key = key.lower()
             program = key in {b"core.sshcommand", b"core.askpass", b"core.gitproxy"} or (
@@ -2903,16 +2908,11 @@ def endpoint(repo: Repository, name: str, feature: str) -> Endpoint:
     )
     mappings = endpoint_mappings(repo, name)
     fetch = line(repo.cwd, "remote", "get-url", "--all", name)
-    check_transport(repo, fetch)
     push = line(repo.cwd, "remote", "get-url", "--push", "--all", name)
     require(fetch and len(fetch.splitlines()) == 1 and fetch == push, "ambiguous remote endpoint")
-    prefix = "remote." + name + "."
-    mirror = line(repo.cwd, "config", "--bool", "--get", prefix + "mirror", codes=(0, 1))
+    mirror = line(repo.cwd, "config", "--bool", "--get", f"remote.{name}.mirror", codes=(0, 1))
     require(mirror != "true", "mirror endpoint")
-    for suffix in ("vcs", "receivepack", "uploadpack"):
-        require(
-            git(repo.cwd, "config", "--get", prefix + suffix, codes=(0, 1)).returncode == 1, "custom endpoint transport"
-        )
+    check_transport(repo, name, fetch)
     # Never return URLs or Git diagnostics to the caller.
     local = local_endpoint(repo, fetch)
     address = digest(encode([fetch, mappings, local[0] if local else None]))

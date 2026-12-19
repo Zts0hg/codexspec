@@ -1,12 +1,16 @@
 """Closed marketplace-source proof: real Git and adverse Actions evidence."""
 
 import copy
+import hashlib
 import http.client
+import io
 import json
 import shlex
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -92,6 +96,177 @@ def client_for(run, jobs):
     return get
 
 
+def runs_query(sha):
+    return f"/repos/Zts0hg/codexspec/actions/workflows/ci.yml/runs?event=push&head_sha={sha}&page=1&per_page=100"
+
+
+def assert_full_fallback(result, *, error=None):
+    assert result["mode"] == "full" and result["marketplace_changed"] and result["proof"] is None
+    if error is None:
+        assert result["reason"] == "unproved-inputs"
+    else:
+        assert result["reason"] == "evidence-error" and result["error"] == error.__name__
+
+
+def test_review_objects_read_once_per_reference_check(release_repo, monkeypatch):
+    repo, base, head, _ = release_repo
+    objects = policy.Objects(repo)
+    target = objects.inventory(base)
+    resources = {
+        oid
+        for name, (_, _, oid) in target.items()
+        if name.startswith(b"templates/review-code/") or name.endswith((b"review-context.sh", b"review-context.ps1"))
+    }
+    # Two paths, different executable modes, same object. Each path must still be checked.
+    alias = b"templates/review-code/another-name.md"
+    common = target[b"templates/review-code/common.md"][2]
+    target[alias] = (b"100755", b"blob", common)
+    inventory = objects.inventory
+    monkeypatch.setattr(objects, "inventory", lambda commit: target if commit == base else inventory(commit))
+    commands = Mock(wraps=objects.git)
+    monkeypatch.setattr(objects, "git", commands)
+
+    for _ in range(2):
+        commands.reset_mock()
+        assert policy.reference(objects, head, "Zts0hg/codexspec")["tag_commit"] == base
+        reads = [c for c in commands.call_args_list if c.args[0] == "cat-file"]
+        batches = [c for c in reads if c.args[1] == "--batch"]
+        assert len(batches) == 1
+        requested = batches[0].kwargs["data"].splitlines()
+        assert common in requested and len(requested) == len(set(requested))
+        direct = [c.args[2].encode() for c in reads if c.args[1] == "blob" and c.args[2].encode() in resources]
+        assert set(requested + direct) == resources and len(requested + direct) == len(resources)
+
+    target[alias] = (b"120000", b"blob", common)
+    with pytest.raises(policy.PolicyError, match="Missing regular resource"):
+        policy.reference(objects, head, "Zts0hg/codexspec")
+
+    target[alias] = (b"100644", b"blob", b"0" * len(common))
+    with pytest.raises(policy.PolicyError, match="Missing or unexpected review blob"):
+        objects.verify_review_resources(target)
+
+
+@pytest.mark.parametrize("invalid", [None, "abc", b"1" * 39, b"a" * 41, b"F" * 40, b"a" * 40 + b"\nb"])
+def test_batch_rejects_invalid_ids_before_querying_git(invalid):
+    target = {b"entry": (b"100644", b"blob", invalid)}
+    with pytest.raises(policy.PolicyError, match="Invalid resource object ID"):
+        policy.Objects.blob_id(target, "entry")
+
+
+def batch_record(data, algorithm="sha1"):
+    size = str(len(data)).encode()
+    oid = hashlib.new(algorithm, b"blob " + size + b"\0" + data).hexdigest().encode()
+    return oid, oid + b" blob " + size + b"\n" + data + b"\n"
+
+
+@pytest.mark.parametrize("algorithm", ["sha1", "sha256"])
+def test_batch_checks_empty_and_binary_blobs_in_bounded_reads(algorithm):
+    class BoundedReads(io.BytesIO):
+        def read(self, size=-1):
+            assert 0 <= size <= 65536
+            return super().read(size)
+
+    a, first = batch_record(b"", algorithm)
+    b, second = batch_record(b"x\n\x00y" * 65536, algorithm)
+    policy.verify_blob_batch(BoundedReads(first + second), [a, b])
+
+
+@pytest.mark.parametrize(
+    "defect",
+    [
+        "empty",
+        "missing",
+        "wrong-id",
+        "wrong-type",
+        "negative",
+        "non-numeric",
+        "non-canonical",
+        "oversized",
+        "truncated",
+        "separator",
+        "extra",
+        "changed",
+        "order",
+        "short-batch",
+        "trailing",
+    ],
+)
+def test_batch_rejects_incomplete_or_unrelated_data(defect):
+    first, record = batch_record(b"abc")
+    second, last = batch_record(b"\n\0")
+    payload = {
+        "empty": b"",
+        "missing": first + b" missing\n" + last,
+        "wrong-id": record.replace(first, second) + last,
+        "wrong-type": record.replace(b" blob ", b" tree ") + last,
+        "negative": record.replace(b" 3\n", b" -1\n") + last,
+        "non-numeric": record.replace(b" 3\n", b" x\n") + last,
+        "non-canonical": record.replace(b" 3\n", b" 03\n") + last,
+        "oversized": record.replace(b" 3\n", b" " + b"9" * 512 + b"\n") + last,
+        "truncated": record[:-2],
+        "separator": record[:-1] + b"X" + last,
+        "extra": record + b"\n" + last,
+        "changed": record.replace(b"abc", b"xyz") + last,
+        "order": last + record,
+        "short-batch": record,
+        "trailing": record + last + b"extra",
+    }[defect]
+    with pytest.raises(policy.PolicyError):
+        policy.verify_blob_batch(io.BytesIO(payload), [first, second])
+
+
+@pytest.mark.parametrize("fault", ["unavailable", "truncated"])
+def test_batch_failure_blocks_reference_and_prevents_reuse(release_repo, monkeypatch, fault):
+    repo, base, head, _ = release_repo
+    original = policy.Objects.git
+    batches = []
+
+    def fail_batch(self, *args, **kwargs):
+        if args == ("cat-file", "--batch"):
+            batches.append(args)
+            if fault == "unavailable":
+                raise subprocess.CalledProcessError(1, args)
+            kwargs["output"].write(b"incomplete")
+            return b""
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(policy.Objects, "git", fail_batch)
+    api = Mock(wraps=client_for(*evidence(base)))
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", api)
+    api.assert_not_called()
+    assert_full_fallback(result, error=subprocess.CalledProcessError if fault == "unavailable" else policy.PolicyError)
+    with pytest.raises(policy.PolicyError, match="Reference contract failed"):
+        policy.validate_reference(repo, head, "Zts0hg/codexspec")
+    assert len(batches) == 2
+
+
+@pytest.mark.parametrize(
+    ("index", "message"),
+    [
+        (b"no indexed rows", "Review resource index is empty"),
+        (b"| Rules | absent.md |\n", r"Missing regular resource: templates/review-code/absent\.md"),
+    ],
+)
+def test_batch_rejects_invalid_index_before_reading_other_blobs(tmp_path, monkeypatch, index, message):
+    objects = policy.Objects(tmp_path)
+    oid, _ = batch_record(index)
+    target = {
+        name: (b"100644", b"blob", b"f" * 40)
+        for name in (
+            b"templates/review-code/common.md",
+            b"templates/review-code/change-review.md",
+            b"scripts/bash/review-context.sh",
+            b"scripts/powershell/review-context.ps1",
+        )
+    }
+    target[b"templates/review-code/index.md"] = (b"100644", b"blob", oid)
+    commands = Mock(return_value=index)
+    monkeypatch.setattr(objects, "git", commands)
+    with pytest.raises(policy.PolicyError, match=message):
+        objects.verify_review_resources(target)
+    commands.assert_called_once_with("cat-file", "blob", oid.decode())
+
+
 def test_closed_pointer_update_records_full_source_proof(release_repo):
     repo, base, head, version = release_repo
     run, jobs = evidence(base)
@@ -139,7 +314,10 @@ def test_untrusted_run_falls_back(release_repo, field, value):
     repo, base, head, _ = release_repo
     run, jobs = evidence(base)
     run[field] = value
-    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+    api = Mock(wraps=client_for(run, jobs))
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", api)
+    api.assert_called_once_with(runs_query(base))
+    assert_full_fallback(result)
 
 
 @pytest.mark.parametrize(
@@ -183,7 +361,13 @@ def test_incomplete_full_evidence_falls_back(release_repo, defect):
         step = next(step for job in candidates for step in job["steps"] if step["name"] == wanted)
         assert step["status"] == "completed" and step["conclusion"] == "success"
         step["conclusion"] = "skipped"
-    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+    api = Mock(wraps=client_for(run, jobs))
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", api)
+    assert api.call_args_list == [
+        call(runs_query(base)),
+        call("/repos/Zts0hg/codexspec/actions/runs/123/jobs?filter=latest&page=1&per_page=100"),
+    ]
+    assert_full_fallback(result, error=TypeError if defect == "malformed" else None)
 
 
 @pytest.mark.parametrize(
@@ -237,11 +421,10 @@ def test_reference_contract_rejects_invalid_target(release_repo, defect):
 def test_api_unavailable_is_full_not_pass(release_repo, error):
     repo, base, head, _ = release_repo
 
-    def unavailable(_):
-        raise error(b"API unavailable")
-
+    unavailable = Mock(side_effect=error(b"API unavailable"))
     result = policy.assess(repo, base, head, "Zts0hg/codexspec", unavailable)
-    assert result["mode"] == "full" and result["marketplace_changed"]
+    unavailable.assert_called_once_with(runs_query(base))
+    assert_full_fallback(result, error=error)
 
 
 def test_pagination_must_complete():

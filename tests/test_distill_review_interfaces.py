@@ -4,7 +4,9 @@ import socket
 import threading
 import time
 import webbrowser
+from contextlib import ExitStack
 from pathlib import Path
+from queue import Queue
 
 import pytest
 from typer.testing import CliRunner
@@ -248,26 +250,43 @@ def test_server_deadline_covers_incomplete_request_headers(tmp_path: Path, monke
 
 
 def test_server_caps_concurrent_incomplete_requests(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(server_module, "REQUEST_READ_TIMEOUT", 0.25)
     monkeypatch.setattr(server_module, "MAX_CONCURRENT_REQUESTS", 2)
     root = make_profile(tmp_path)
     server = create_server(ReviewService.from_project(root), SessionStore(root), token="secret")
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    clients = [socket.create_connection(("127.0.0.1", server.server_port), timeout=1) for _ in range(3)]
-    try:
-        for client in clients:
+    started = Queue()
+    process = server.process_request_thread
+
+    def observe(sock, address):
+        started.put((address, threading.current_thread()))
+        process(sock, address)
+
+    monkeypatch.setattr(server, "process_request_thread", observe)
+    server.timeout = 3
+    threads = []
+    with server, ExitStack() as clients:
+        # Accept one connection at a time. The actual handlers run concurrently.
+        for count in (1, 2):
+            client = clients.enter_context(socket.create_connection(server.server_address, timeout=3))
             client.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Slow: ")
-        deadline = time.monotonic() + 0.2
-        while server.active_request_count < 2 and time.monotonic() < deadline:
-            time.sleep(0.01)
-        assert server.active_request_count <= 2
-    finally:
-        for client in clients:
-            client.close()
-        server.shutdown()
-        server.server_close()
+            server.handle_request()
+            address, thread = started.get(timeout=3)
+            assert address == client.getsockname()
+            threads.append(thread)
+            assert server.active_request_count == count
+
+        extra = clients.enter_context(socket.create_connection(server.server_address, timeout=3))
+        server.handle_request()
+        assert server.active_request_count == 2
+        try:
+            assert extra.recv(1) == b""
+        except ConnectionResetError:
+            pass  # A reset also closes the excess connection.
+
+    for thread in threads:
         thread.join(timeout=3)
+        assert not thread.is_alive()
+    assert started.empty()
+    assert server.active_request_count == 0
 
 
 def test_server_rolls_back_draft_when_persistence_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
