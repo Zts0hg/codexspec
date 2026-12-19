@@ -77,9 +77,16 @@ def _assert_removed_refs(repo, remote, *, server=None, retained=None):
 
 
 @pytest.fixture(scope="module")
-def _initial_states(tmp_path_factory):
+def _initial_states(tmp_path_factory, isolated_git_config):
     from functools import cache
     from tempfile import TemporaryDirectory
+
+    # Finish automatic maintenance before capturing the entire repository. Keep
+    # this override outside the seed so restored checkouts use normal settings.
+    config = tmp_path_factory.mktemp("cleanup-config") / "config"
+    config.write_bytes(
+        isolated_git_config.read_bytes() + b"\n[maintenance]\n\tautoDetach = false\n[gc]\n\tautoDetach = false\n"
+    )
 
     @cache
     def build(kind):
@@ -89,6 +96,7 @@ def _initial_states(tmp_path_factory):
             pytest.MonkeyPatch.context() as patch,
         ):
             root = Path(directory).resolve()
+            patch.setenv("GIT_CONFIG_GLOBAL", str(config))
             project = setup_repo(root, patch)
             tip = None
             if kind == "branch":
