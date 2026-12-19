@@ -65,6 +65,11 @@ discloses the boundary without claiming record delivery is complete.
 
 Review records live outside the repository so that large records stay out of the conversation and survive across rounds and context compaction. The store root is `${XDG_CACHE_HOME:-$HOME/.cache}/codexspec/review/<repo-id>/` on macOS and Linux and `%LOCALAPPDATA%\codexspec\review\<repo-id>\` on Windows, where `<repo-id>` is the SHA-256 of the absolute path of the repository's common Git directory, so every worktree of one repository shares a root. The runtime store is never inside the repository; never create runtime review-state files in the repository. The implementation caller's two human process records are separate archives under Process Record Boundary.
 
+The coordinator or caller resolves runtime locations outside the report using
+the store and reviewed fingerprint. If a temporary index is needed, keep it
+private in the external review area and out of commits. Its owner must remove it
+when no longer needed. Never remove retained results or evidence still in use.
+
 After finalization, write each result to `results/sha256-<hex>/` (the fingerprint with `:` replaced by `-`, valid on every platform):
 
 - `report.md` — the six-section human report;
@@ -94,12 +99,41 @@ With `--incremental-from <fingerprint>`, the coordinator loads that result's rec
 The coordinator, not the reviewer, computes the scope:
 
 1. The **delta** is every entry whose per-entry evidence digest is changed, added, removed, or renamed relative to the prior `inventory.json`.
-2. Every prior partition listed in any delta entry's `partition_ids` is an **affected partition**; the `contract_ids` of affected partitions are the **affected contracts**. Contract fields such as producers and entry surfaces are free text, so this path-addressable link is the mapping; it keeps scope computation mechanical.
-3. The scope is the delta, every entry of an affected partition, and the carried-over incoming follow-up obligations.
+2. Start with the linked partitions in both old and new evidence. Use the old
+   path for removals and renames. Map additions and new uses from the current
+   code even when no old entry names them. Seed an **affected partition** for
+   each changed behavior and for every outstanding finding, check, follow-up or
+   maintenance obligation. Include previously incomplete work. Use
+   `contract_ids` and dependency evidence to follow producers through shared
+   transformations to unchanged callers and observable consumers, including
+   paths outside the inventory. Repeat until no further behavior is affected.
+3. Review the delta, affected partitions and all outstanding obligations. Check
+   each entry of an affected partition. A shared file can serve independent
+   behaviors. Narrow its impact only with evidence about the changed portion
+   and all its uses. Assignment to the same reviewer creates no dependency.
+   If independence is uncertain, expand to the possibly affected paths and
+   explain why scope expanded. If prior mappings are unusable or the
+   coordinator cannot bound the impact, use the complete fallback above.
+   Start a fresh complete review with no reuse, report `since: null` and
+   explain why reuse was impossible in the `incremental baseline` gap.
+   Skip the incremental handoff and merge below. If a valid mapping reaches
+   every entry, keep the round incremental and explain the shared impact.
+4. Carry only previously completed work with unchanged evidence and established
+   independence, including unchanged dependencies and applicable requirements.
+   Check the underlying evidence for unchanged callers outside the delta too.
+   Record fresh and carried coverage separately with the reasons for reuse or
+   expansion. Reuse never reduces required verification.
 
 The fresh reviewer receives the scope entries, the affected contracts' statements, producers, propagation boundaries, consumers, entry surfaces, and scenarios as review obligations, the incoming follow-up obligations, and the full current evidence for tracing. It receives never prior coverage evidence, statuses, findings, or variant searches. It runs all five stages over the scope and may trace beyond it; it must report any finding it discovers anywhere, and carried coverage never suppresses an admitted finding.
 
-The coordinator then merges: every unchanged entry outside the affected partitions keeps its prior disposition and `partition_ids` and is marked `carried`; every other entry and all coverage records take the fresh result. In the envelope, `review_scope` is `{"kind": "incremental", "since": <prior fingerprint>}`; the target block still describes the complete selected target; `review_coverage` lists only this round's contracts, partitions, and variant searches, while carried records stay in the review state store. Inventory accounting and requirements coverage are evaluated over the merged carried-plus-fresh records, so every other envelope rule holds unchanged. An incremental `PASS` is target-limited and never terminal: final acceptance always requires a fresh complete review.
+The coordinator then merges the complete inventory. Reconcile new dependencies
+found during inspection before carrying anything. An independent unchanged
+entry outside the affected partitions keeps its prior disposition and
+`partition_ids` and is marked `carried`. Record fresh disposition and current
+links for all other entries. Keep independently reusable partition evidence
+alongside fresh work in the store, retaining origins and resolving ID collisions
+without changing original records. Retire obsolete links and account for
+removals. Preserve the Process Record Boundary. In the envelope, `review_scope` is `{"kind": "incremental", "since": <prior fingerprint>}`; the target block still describes the complete selected target; `review_coverage` lists only this round's contracts, partitions, and variant searches, while carried records stay in the review state store. Inventory accounting and requirements coverage are evaluated over the merged carried-plus-fresh records, so every other envelope rule holds unchanged. An incremental `PASS` is target-limited and never terminal: final acceptance always requires a fresh complete review.
 
 ### Stage 1: Scope Pass
 
@@ -124,6 +158,15 @@ For each applicable contract, create one stable review-local identifier and reco
 
 Refine the preliminary review work into explicit contract or behavior partitions. Every partition records a stable identifier, semantic scope, owner (`primary` or `specialist:<activated-profile>`), applicable contract IDs, evidence, and a terminal state (`complete | incomplete | failed | uninspectable`). A file inventory disposition is a separate completeness control and does not establish contract or behavior coverage. For every inventory entry, record the IDs of the partitions whose work covered it (`partition_ids`); the review state store keeps them so a later incremental review can map changed entries to affected partitions.
 
+Partition by independently changeable behavior, even on a small target.
+Reviewer assignment is separate, so one owner can have many partitions.
+For each partition, retain in its evidence the producer, relevant operation,
+dependencies and callers that connect it to the outcome. Map shared entries
+to every partition they serve. Include evidence for unchanged dependencies
+outside the inventory without adding them to the selected Git delta. Split
+unrelated behaviors before saving the baseline. Explain genuine coupling
+when only a broad partition is justified.
+
 Before handoff, the caller validates each neutral incoming obligation's `origin_fingerprint` and source IDs against the originating schema-v3 result, then supplies only the validated obligation record. Map each applicable obligation to the current contract or behavior partition as work to perform; never treat the prior record as current proof or require the fresh reviewer to receive that prior result.
 
 ### Stage 3: Behavior Pass
@@ -142,13 +185,34 @@ High-impact trust, authorization, command execution, injection, secrets, destruc
 
 Run applicable deterministic checks under Verification Safety. Validate each candidate finding's trigger, selected-change attribution, impact, location, and priority. Assign every admitted finding a stable review-local finding ID.
 
-For every admitted finding, assign a non-null `root-cause identifier` and create exactly one linked variant-search record. When the cause is potentially repeatable:
+For every admitted finding, assign a non-null `root-cause identifier`. Link findings
+with the same faulty decision, state transition or data flow to one search.
+Explain the mechanism in code. A title, symptom or shared location cannot establish
+cause. Separate different mechanisms even when they produce the same output.
 
-1. describe the concrete cause;
-2. derive a reasonably `bounded sibling search scope` from the cause and selected change;
-3. inspect equivalent callers, implementations, adapters, entry surfaces, and symmetric paths as applicable;
-4. record search methods, checked locations, evidence, and every qualifying finding ID; and
-5. send newly discovered candidates through the same finding validation and repeat only inside the bounded scope until no new qualifying occurrence remains.
+For each potentially repeatable cause, build a `bounded sibling search scope`
+from two independent views of the affected behavior.
+
+1. From the governing rule, identify the inputs, alternatives, states and allowed
+   exceptions. Vary order and combinations where they affect the result. Also
+   remove the original trigger and try to violate the rule again. For a small
+   exclusive set, check every forbidden pair, including pairs that omit the
+   reported input. For precedence, test a valid override as a control. Apply only
+   rules supported by the project.
+2. From actual producers and consumers, enumerate equivalent callers,
+   implementations, adapters, entry surfaces and symmetric paths. Trace each
+   relevant case through transformations and precedence decisions to the
+   observable outcome, including displayed results. A matching name or a check
+   at an intermediate layer cannot establish the outcome.
+3. Reconcile the two views. Exercise missing combinations on relevant paths or
+   justify equivalence or unreachability from code. Record each case or proven
+   equivalent group, expected and actual results, method, location and evidence.
+   Separate failures, controls and unverified cases. Explain the search boundary.
+4. Validate newly discovered candidates by the same admission rules. Expand the
+   search for new paths and causes within the affected behavior until no new
+   qualifying occurrence remains. Preserve every qualifying finding ID. A
+   material unverified case makes the search incomplete even if all cases in
+   the original list were checked.
 
 When no meaningful sibling scope exists, record `status: not_applicable` and a concrete reason; do not expand into an unrelated whole-repository audit. A required search with `status: incomplete` records its reason and makes the result `INCONCLUSIVE` unless an attributable admitted defect already requires `FAIL`.
 
@@ -286,7 +350,17 @@ A pure maintenance suggestion need not prove a functional failure, but needs act
 
 The human report has exactly the six sections below, in this order, followed immediately by exactly one defect result envelope and exactly one maintenance companion (see Maintenance Suggestions and Companion). Do not add preambles, scores, strengths, recommendation catalogs, follow-up commands, or trailing prose.
 
-Write the full inventory, coverage records, and verification logs to the review state store; the conversation carries only the six-section human report and the envelope. Scope reports counts and the records path, never the per-entry inventory.
+Return only the six-section human report and the envelope with its required
+maintenance companion. Summarize inventory counts without listing every entry.
+
+For standalone and workflow reviews, make the human report readable without
+the store, machine or conversation. Omit review-cache paths or links from
+every section, including reproduced commands, excerpts, error text and gaps.
+Use project-relative references and a logical location such as “isolated
+verification copy” for temporary execution. Preserve the operation, relevant
+arguments, evidence, outcome and limitations. The fingerprint identifies the
+version and cannot replace evidence. Keep full inventories, receipts, coverage
+records and raw verification logs in the review state store.
 
 ````markdown
 ## Verdict
@@ -295,8 +369,8 @@ Write the full inventory, coverage records, and verification logs to the review 
 ## Scope
 - Target selector, refs/SHAs, inventory counts and dispositions
 - Feature context, target fingerprint and completeness, activated profiles and triggers
-- Review scope (complete, or incremental since a prior fingerprint), resolved decision mode, and review records path
-- Contract and semantic-partition coverage summary
+- Review scope (complete, or incremental since a prior fingerprint) and resolved decision mode
+- Contract and semantic-partition coverage summary, including what was checked afresh, what was reused and why scope changed
 - Reviewer topology and context
 - Every dimension applicability disposition and selected standards/sections, rationale, affected scope, completion and key evidence
 
@@ -317,6 +391,7 @@ Write the full inventory, coverage records, and verification logs to the review 
 ## Coverage Gaps
 - Each non-finding evidence gap and effect on confidence
 - Each pending scenario decision with its trigger, impact, and context basis
+- Any remaining obligations with their origin, required evidence and effect on acceptance
 - `None.` when there are no gaps
 
 <review-code-result>
@@ -398,7 +473,7 @@ Result-envelope rules:
 
 - Every listed top-level member is required and the top-level object permits no additional members. Fixed enums are: `schema_version = 3`; `mode = defect`; `verdict = PASS | FAIL | INCONCLUSIVE`; `review_scope.kind = complete | incremental`; `decided_by = reviewer | ask`; scenario-decision status `pending`; target selector `default | committed | uncommitted | commit`; requirements status `complete | partial | not_evaluated`; verification status `complete | incomplete`; contract status `complete | incomplete | not_applicable`; partition status `complete | incomplete | failed | uninspectable`; variant-search status `complete | incomplete | not_applicable`; incoming follow-up status `verified | unresolved | superseded`; outgoing follow-up status `open`; `review_context = isolated | shared`; reviewer state `complete | incomplete | failed | not_required | not_run`. Activated risk profiles remain in the human Scope section; do not add an `activated_profiles` envelope extension.
 - `specialists` is an array of objects with `profile`, `state`, and optional `reason`; use an empty array only when none is required.
-- Every finding has unique `id`, `priority`, `location`, `summary`, `trigger`, `impact`, and non-null `root_cause_id`. Every admitted finding has a non-null `root_cause_id` linked to exactly one variant-search record; a non-repeatable finding uses a `not_applicable` search with a concrete reason. Every contract has unique `id`, `statement`, `sources`, `producers`, `propagation`, `consumers`, `entry_surfaces`, `scenarios`, `evidence`, and `status`. Every partition has unique `id`, `scope`, `owner`, `contract_ids`, `evidence`, and `status`. Every variant search has unique `root_cause_id`, `finding_ids`, `cause`, `scope`, `methods`, `checked_locations`, `evidence`, nullable `reason`, and `status`.
+- Every finding has unique `id`, `priority`, `location`, `summary`, `trigger`, `impact`, and non-null `root_cause_id`. Every admitted finding has a non-null `root_cause_id` linked to exactly one variant-search record; a non-repeatable finding uses a `not_applicable` search with a concrete reason. Every contract has unique `id`, `statement`, `sources`, `producers`, `propagation`, `consumers`, `entry_surfaces`, `scenarios`, `evidence`, and `status`. Every partition has unique `id`, `scope`, `owner`, `contract_ids`, `evidence`, and `status`. Every variant search has unique `root_cause_id`, `finding_ids`, `cause`, `scope`, `methods`, `checked_locations`, `evidence`, nullable `reason`, and `status`. For a variant search, `scope`, `methods`, `checked_locations` and `evidence` are arrays of strings. A complete search requires all four nonempty and `reason` null. Partition `scope` remains a string.
 - Every `follow_up.received` or `follow_up.required` record has unique `id`, `origin_fingerprint`, `source_ids`, objective `statement`, `status`, and `evidence`. Required outgoing records use `open` and state only behavior or evidence to re-establish; they never assert that a repair is correct. Every coverage gap has unique `id`, `scope`, `impact`, and boolean `blocking`.
 - `review_scope` has exactly `kind` and `since`: `since` is a fingerprint string exactly when `kind` is `incremental` and null when it is `complete`. `decided_by` is the resolved decision mode. `scenario_decisions` is an array of records with unique `id`, `location`, `summary`, `trigger`, `impact`, `context_basis`, and `status: pending`; `scenario_decisions` is empty when `decided_by` is `reviewer`. Every pending scenario decision has a blocking coverage gap whose scope is exactly `scenario decision <id>`, and its blocking coverage gap is an outgoing follow-up source. A result with a pending scenario decision is never `PASS`.
 - Target requires `selector`, `fingerprint`, `complete_feature`, `empty`, `base_ref`, `merge_base_sha`, `commit_sha`, `parent_sha`, and `inventory_count` with known types. `empty` agrees with inventory count. When fingerprint is non-null, selectors `default` and `committed` require non-null `base_ref` and `merge_base_sha` and null commit-only SHA fields; selector `uncommitted` requires all base and commit identity fields to be null; selector `commit` requires non-null `commit_sha` and `parent_sha` and null base identity fields. When fingerprint is null, the result is non-PASS, `complete_feature` is false, a blocking gap has scope exactly `target identity`, best available ref/SHA facts may be null, and normal successful-selector identity combinations do not apply. Selectors `uncommitted` and `commit` cannot claim `complete_feature`. Complete or partial requirements coverage requires a non-null feature, `not_evaluated` requires a null feature, complete requirements coverage requires a complete-feature target, and a complete feature target requires complete requirements coverage. A non-empty target has at least one contract and review partition.
