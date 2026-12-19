@@ -12,7 +12,9 @@ You are the **Chief Architect** for this audit. Conduct a broad review for idiom
 
 Before returning the scorecard, complete the standalone round handoff.
 Check that examples, evidence and recommendations remain usable after
-release. Report any retained temporary data separately.
+release. Keep the scorecard self-contained. Give the scope, version, observations,
+checks, results, limitations and follow-up directly. Omit review-cache paths or links
+throughout, including tool details. Report any retained temporary data separately.
 
 ### Audit File Resolution
 
@@ -252,6 +254,7 @@ Before scoring, apply these rubrics to ensure consistent, transparent evaluation
 
 ## Meta Information
 - **Target**: {paths}
+- **Reviewed version**: {revision and local change identity or content fingerprint}
 - **Detected Language(s)**: {language(s)}
 - **Review Date**: {date}
 - **Reviewer Role**: Chief Architect
