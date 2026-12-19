@@ -3720,12 +3720,21 @@ def test_s12b_configured_push_requires_effective_symbolic_input(scenario, case):
     expected = "refs/remotes/origin/" + target
     args = ("rev-parse", "--verify", "--quiet", "--symbolic-full-name", "--end-of-options", selected_ref)
     assert git(here, *args).stdout.strip() == expected
+    reason = "dependent tracking ref or checkout: configured push source"
     if case in {"file", "file-shared"}:
         # A shared file remote is also considered in the primary checkout.
         with pytest.MonkeyPatch.context() as git_env:
             git_env.setenv("LC_ALL", "C")
             git_env.setenv("LANGUAGE", "C")
             resolved = git(repo, *args, check=False)
+            if case == "file" and resolved.returncode == 1:
+                # Newer Git honors --quiet for a missing upstream. Verify why
+                # lookup failed before expecting the linked checkout to block.
+                assert not resolved.stdout and not resolved.stderr, resolved
+                resolved = git(repo, *(arg for arg in args if arg != "--quiet"), check=False)
+            elif case == "file":
+                # Older Git reports a fatal error before the linked checkout is read.
+                reason = "unverified configured push source"
         if case == "file":
             assert resolved.returncode == 128 and not resolved.stdout, resolved
             assert f"no upstream configured for branch '{branch}'" in resolved.stderr, resolved
@@ -3734,13 +3743,6 @@ def test_s12b_configured_push_requires_effective_symbolic_input(scenario, case):
     preview = _push_preview(here, "export", expr)
     assert preview is not None
     if expected == ref:
-        # A file remote is visible from the primary checkout as well.
-        # Worktree-only settings cannot resolve this expression there.
-        reason = (
-            "unverified configured push source"
-            if case == "file"
-            else "dependent tracking ref or checkout: configured push source"
-        )
         _expect_source(repo, request, packet, reason=reason)
         _assert_tip(source, ref, preview[1])
     else:
