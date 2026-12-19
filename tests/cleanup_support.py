@@ -25,6 +25,24 @@ def setup_repo(tmp_path, monkeypatch):
     return make_repo(project_path(tmp_path, monkeypatch))
 
 
+def pristine_repos(tmp_path_factory, isolated_git_config, *, parent=None):
+    """Give each test its own index, object store, working tree and cache."""
+    from tests.cleanup_git_seed import seed_factory
+
+    def build(root, patch):
+        setup_repo(root, patch)
+
+    initial = seed_factory(tmp_path_factory, isolated_git_config, build, parent=parent)
+
+    def restore(tmp_path, monkeypatch):
+        project = project_path(tmp_path, monkeypatch)
+        seed, _ = initial()
+        seed.restore(project.parent)
+        return project
+
+    return restore
+
+
 def invoke(repo, operation, data=None, *, error=None, helper=HELPER, env=None):
     result = subprocess.run(
         [sys.executable, "-I", "-S", str(helper), operation],

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.cleanup_git_seed import seed_factory
 from tests.cleanup_support import (
     FEATURE,
     OTHER,
@@ -16,6 +17,8 @@ from tests.cleanup_support import (
     inspect,
     invoke,
     link,
+    pristine_repos,
+    project_path,
     rewrite_gitfile,
     setup_repo,
     workspace,
@@ -34,11 +37,21 @@ def windows_cache_root():
         yield root
 
 
+@pytest.fixture(scope="module")
+def _projects(tmp_path_factory, isolated_git_config, windows_cache_root):
+    return pristine_repos(tmp_path_factory, isolated_git_config, parent=windows_cache_root)
+
+
 @pytest.fixture
-def repo(tmp_path, monkeypatch, windows_cache_root):
+def project_root(tmp_path, windows_cache_root):
     if windows_cache_root is not None:
-        tmp_path = Path(tempfile.mkdtemp(dir=windows_cache_root, prefix=""))
-    return setup_repo(tmp_path, monkeypatch)
+        return Path(tempfile.mkdtemp(dir=windows_cache_root, prefix=""))
+    return tmp_path
+
+
+@pytest.fixture
+def repo(project_root, monkeypatch, _projects):
+    return _projects(project_root, monkeypatch)
 
 
 def complete(start):
@@ -1952,6 +1965,8 @@ def _historical_comparison(repo, selector, *, manifest=True, recorded=None, **ch
     path = folder / "envelope.json"
     data = json.loads(path.read_bytes())
     target = data["target"]
+    # review_result recorded HEAD before the case substitutes its comparison base.
+    head = target["merge_base_sha"]
     target.update(selector=selector, **changes)
     path.write_text(json.dumps(data))
     if manifest:
@@ -1964,7 +1979,7 @@ def _historical_comparison(repo, selector, *, manifest=True, recorded=None, **ch
                     "status": "ok",
                     "mode": "defect",
                     "selector": selector,
-                    "repository": {"root": str(repo), "head_sha": git(repo, "rev-parse", "HEAD").stdout.strip()},
+                    "repository": {"root": str(repo), "head_sha": head},
                     "target": comparison,
                 }
             )
@@ -1972,17 +1987,69 @@ def _historical_comparison(repo, selector, *, manifest=True, recorded=None, **ch
     return folder
 
 
-def _assert_comparison(repo, folder, *, eligible):
+def _comparison_cases(cases):
+    return pytest.mark.parametrize("case,blocked_by", [pytest.param(case, reason, id=case) for case, reason in cases])
+
+
+def _assert_comparison(repo, folder, *, blocked_by):
     (item,) = inspect(repo)
-    if eligible:
+    assert item["path"] == str(folder)
+    if blocked_by is None:
         assert item["operation"] == "remove-result"
         assert inspect(repo, feature=FEATURE) == [item]
         assert invoke(repo, "apply", approval(item, delete_result=item["fingerprint"]))["status"] == "removed"
         assert not folder.exists()
+        return
+
+    # The CLI intentionally hides the cause. Observe it during the second,
+    # feature-scoped inspection so an unrelated error cannot satisfy the test.
+    from codexspec import cleanup_runtime as runtime
+
+    assert not item["operation"] and not item.get("snapshot")
+    assert item["reason"] == "unverified identity or use"
+    original = runtime.result_facts
+    failures = []
+
+    def observe(sources, path, proof):
+        assert path == folder
+        try:
+            return original(sources, path, proof)
+        except (runtime.BlockedError, TypeError) as exc:
+            failures.append(exc)
+            raise
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.chdir(repo)
+        patch.setattr(runtime, "result_facts", observe)
+        response = runtime.inspect(runtime.Repository(), {"scope": "cache", "feature": FEATURE})
+    assert response["status"] == "inspected" and "branches" not in response and response["cache"] == []
+    (failure,) = failures
+    if blocked_by is TypeError:
+        assert isinstance(failure, TypeError)
     else:
-        assert not item["operation"] and not item.get("snapshot")
-        assert not inspect(repo, feature=FEATURE)
-        assert (folder / "report.md").read_text() == "report"
+        assert isinstance(failure, runtime.BlockedError) and str(failure).startswith(blocked_by)
+    assert (folder / "report.md").read_text() == "report"
+
+
+@pytest.fixture(scope="module")
+def _histories(tmp_path_factory, isolated_git_config, windows_cache_root):
+    def build(root, patch, prepare, *args):
+        return prepare(setup_repo(root, patch), *args)
+
+    return seed_factory(tmp_path_factory, isolated_git_config, build, parent=windows_cache_root)
+
+
+@pytest.fixture
+def history(project_root, monkeypatch, _histories):
+    """Each case can change refs, objects and worktrees without touching its siblings."""
+
+    def restore(prepare, *args):
+        repo = project_path(project_root, monkeypatch)
+        seed, commits = _histories(prepare, *args)
+        seed.restore(repo.parent)
+        return repo, *commits
+
+    return restore
 
 
 def _empty_commit(repo, message):
@@ -1990,17 +2057,34 @@ def _empty_commit(repo, message):
     return git(repo, "rev-parse", "HEAD").stdout.strip()
 
 
-@pytest.mark.parametrize("selector", ["default", "committed"])
-@pytest.mark.parametrize("case", ["advanced", "linked", "missing", "blob", "wrong-base", "wrong-merge", "legacy"])
-def test_s5b_result_depends_on_the_recorded_divergent_base(repo, selector, case):
+def _divergent_history(repo):
     merge = git(repo, "rev-parse", "HEAD").stdout.strip()
     git(repo, "switch", "-c", "topic")
     tip = _empty_commit(repo, "topic only")
     git(repo, "switch", "main")
     base = _empty_commit(repo, "default only")
     git(repo, "switch", "topic")
+    return merge, tip, base
+
+
+@pytest.mark.parametrize("selector", ["default", "committed"])
+@_comparison_cases(
+    [
+        ("advanced", None),
+        ("linked", None),
+        ("missing", "historical commit unavailable"),
+        ("blob", "historical commit unavailable"),
+        ("wrong-base", "conflicting merge base"),
+        ("wrong-merge", "conflicting merge base"),
+        ("legacy", None),
+    ]
+)
+def test_s5b_result_depends_on_the_recorded_divergent_base(history, selector, case, blocked_by):
+    repo, merge, tip, base = history(_divergent_history)
     assert git(repo, "merge-base", tip, base).stdout.strip() == merge
-    other = {"blob": git(repo, "rev-parse", "HEAD:README.md").stdout.strip(), "wrong-base": tip}
+    other = {"wrong-base": tip}
+    if case == "blob":
+        other["blob"] = git(repo, "rev-parse", "HEAD:README.md").stdout.strip()
     folder = _historical_comparison(
         repo,
         selector,
@@ -2023,33 +2107,10 @@ def test_s5b_result_depends_on_the_recorded_divergent_base(repo, selector, case)
         git(repo, "switch", "topic")
     if case == "linked":
         caller, _ = workspace(repo)
-    _assert_comparison(caller, folder, eligible=case in {"advanced", "linked", "legacy"})
+    _assert_comparison(caller, folder, blocked_by=blocked_by)
 
 
-@pytest.mark.parametrize("algorithm", ["sha1", "sha256"])
-@pytest.mark.parametrize(
-    "case",
-    [
-        "root",
-        "root-envelope",
-        "child",
-        "child-envelope",
-        "merge-first",
-        "merge-second",
-        "merge-envelope",
-        "self",
-        "unrelated",
-        "wrong-index",
-        "invalid-index",
-        "false-root",
-        "shallow-boundary",
-        "root-index",
-        "root-successor",
-        "nonempty-tree",
-        "wrong-merge",
-    ],
-)
-def test_s5b_verify_the_commit_graph_in_the_repository_object_format(repo, algorithm, case):
+def _object_format_history(repo, algorithm):
     where = repo.parent / algorithm
     git(repo, "init", "-b", "main", "--object-format=" + algorithm, str(where))
     git(where, "config", "user.name", "History")
@@ -2065,9 +2126,38 @@ def test_s5b_verify_the_commit_graph_in_the_repository_object_format(repo, algor
     git(where, "switch", "-c", "side", root)
     side = _empty_commit(where, "side")
     git(where, "switch", "main")
+    return root, tree, child, side
+
+
+@pytest.mark.parametrize("algorithm", ["sha1", "sha256"])
+@_comparison_cases(
+    [
+        ("root", None),
+        ("root-envelope", None),
+        ("child", None),
+        ("child-envelope", None),
+        ("merge-first", None),
+        ("merge-second", None),
+        ("merge-envelope", None),
+        ("self", "conflicting comparison parent"),
+        ("unrelated", "conflicting comparison parent"),
+        ("wrong-index", "conflicting parent position"),
+        ("invalid-index", "conflicting parent position"),
+        ("false-root", "historical commit unavailable"),
+        ("shallow-boundary", "historical commit unavailable"),
+        ("root-index", "conflicting parent position"),
+        ("root-successor", "conflicting root comparison"),
+        ("nonempty-tree", "conflicting root comparison"),
+        ("wrong-merge", "conflicting merge base"),
+    ]
+)
+def test_s5b_verify_the_commit_graph_in_the_repository_object_format(history, algorithm, case, blocked_by):
+    repo, root, tree, child, side = history(_object_format_history, algorithm)
+    where = repo.parent / algorithm
+    assert git(where, "merge-base", "main", "side").stdout.strip() == root
     if case == "wrong-merge":
         folder = _historical_comparison(where, "default", recorded={"base_sha": side}, merge_base_sha=side)
-        _assert_comparison(where, folder, eligible=False)
+        _assert_comparison(where, folder, blocked_by=blocked_by)
         return
     commit, parent, number = child, root, 1
     if case.startswith("root") or case == "nonempty-tree":
@@ -2102,12 +2192,7 @@ def test_s5b_verify_the_commit_graph_in_the_repository_object_format(repo, algor
         parent_sha=parent,
         recorded={"parent_number": number},
     )
-    _assert_comparison(
-        where,
-        folder,
-        eligible=case
-        in {"root", "root-envelope", "child", "child-envelope", "merge-first", "merge-second", "merge-envelope"},
-    )
+    _assert_comparison(where, folder, blocked_by=blocked_by)
 
 
 @pytest.mark.parametrize("resource", ["result", "loose", "packed", "detached", "retry"])
@@ -2271,30 +2356,24 @@ def test_s1_s3_check_for_a_foreign_cache_owner_after_waiting(repo, monkeypatch, 
     assert _store_contents(cache_root(repo) / "rounds") == before
 
 
-@pytest.mark.parametrize(
-    "case",
+@_comparison_cases(
     [
-        "older-base",
-        "older-unrelated",
-        "empty-base",
-        "conflicting-base",
-        "committed-segment",
-        "staged-segment",
-        "uncommitted-segment",
-        "commit-segment",
-        "correct-segments",
-        "conflicting-index",
-        "extra-parent",
-        "extra-base",
-    ],
+        ("older-base", None),
+        ("older-unrelated", "conflicting comparison history"),
+        ("empty-base", "invalid historical commit"),
+        ("conflicting-base", "conflicting resolver comparison"),
+        ("committed-segment", "conflicting comparison segment"),
+        ("staged-segment", "conflicting comparison segment"),
+        ("uncommitted-segment", "conflicting comparison segment"),
+        ("commit-segment", "conflicting comparison segment"),
+        ("correct-segments", None),
+        ("conflicting-index", "conflicting resolver comparison"),
+        ("extra-parent", "unexpected comparison parent"),
+        ("extra-base", "unexpected comparison base"),
+    ]
 )
-def test_s5b_historical_selectors_agree_with_recorded_comparisons(repo, case):
-    initial = git(repo, "rev-parse", "HEAD").stdout.strip()
-    git(repo, "switch", "-c", "topic")
-    head = _empty_commit(repo, "subject")
-    git(repo, "switch", "main")
-    other = _empty_commit(repo, "other")
-    git(repo, "switch", "topic")
+def test_s5b_historical_selectors_agree_with_recorded_comparisons(history, case, blocked_by):
+    repo, initial, head, other = history(_divergent_history)
     if case in {"conflicting-index", "extra-base", "commit-segment"}:
         folder = _historical_comparison(
             repo,
@@ -2342,7 +2421,7 @@ def test_s5b_historical_selectors_agree_with_recorded_comparisons(repo, case):
         field = {"parent_number": 0} if case == "conflicting-index" else {"base_sha": head}
         value["target"].update(field)
         report.write_text(json.dumps(value))
-    _assert_comparison(repo, folder, eligible=case in {"older-base", "correct-segments"})
+    _assert_comparison(repo, folder, blocked_by=blocked_by)
 
 
 def _resolver_inputs(repo, selector, arguments, feature=None, **changes):
@@ -2356,44 +2435,7 @@ def _resolver_inputs(repo, selector, arguments, feature=None, **changes):
     return folder
 
 
-@pytest.mark.parametrize(
-    "case",
-    [
-        "first",
-        "second",
-        "default",
-        "omitted",
-        "legacy",
-        "no-position",
-        "wrong-position",
-        "position-omitted",
-        "null-second",
-        "string",
-        "bool",
-        "float",
-        "array",
-        "zero",
-        "out-of-range",
-        "wrong-commit",
-        "missing-commit",
-        "null-commit",
-        "bad-block",
-        "moving",
-        "head-then-advanced",
-        "wrong-head",
-        "abbreviated",
-        "uppercase",
-        "annotated-tag",
-        "wrong-tag",
-        "tree",
-        "root",
-        "root-explicit",
-        "root-zero",
-        "ordinary",
-        "ordinary-second",
-    ],
-)
-def test_s5b_recorded_resolver_parent_and_concrete_commit(repo, case):
+def _merge_history(repo):
     root = git(repo, "rev-parse", "HEAD").stdout.strip()
     first = _empty_commit(repo, "first")
     git(repo, "switch", "-c", "second", root)
@@ -2401,8 +2443,51 @@ def test_s5b_recorded_resolver_parent_and_concrete_commit(repo, case):
     git(repo, "switch", "main")
     git(repo, "merge", "--no-ff", "--no-edit", "second")
     merge = git(repo, "rev-parse", "HEAD").stdout.strip()
+    return root, first, second, merge
+
+
+@_comparison_cases(
+    [
+        ("first", None),
+        ("second", None),
+        ("default", None),
+        ("omitted", None),
+        ("legacy", None),
+        ("no-position", None),
+        ("wrong-position", "conflicting parent selection"),
+        ("position-omitted", "conflicting parent position"),
+        ("null-second", "conflicting parent selection"),
+        ("null-second-omitted", "conflicting parent position"),
+        ("string", "invalid selected parent"),
+        ("bool", "invalid selected parent"),
+        ("float", "invalid selected parent"),
+        ("array", "invalid selected parent"),
+        ("zero", "invalid selected parent"),
+        ("out-of-range", "conflicting parent selection"),
+        ("out-of-range-omitted", "conflicting parent position"),
+        ("wrong-commit", "conflicting historical object"),
+        ("missing-commit", None),
+        ("null-commit", "invalid recorded revision"),
+        ("bad-block", "invalid resolver metadata"),
+        ("moving", None),
+        ("head-then-advanced", None),
+        ("wrong-head", "conflicting historical object"),
+        ("abbreviated", None),
+        ("uppercase", None),
+        ("annotated-tag", None),
+        ("wrong-tag", "conflicting historical object"),
+        ("tree", "Git rev-parse failed"),
+        ("root", None),
+        ("root-explicit", "conflicting parent selection"),
+        ("root-zero", "invalid selected parent"),
+        ("ordinary", None),
+        ("ordinary-second", "conflicting parent selection"),
+    ]
+)
+def test_s5b_recorded_resolver_parent_and_concrete_commit(history, case, blocked_by):
+    repo, root, first, second, merge = history(_merge_history)
     assert git(repo, "rev-list", "--parents", "-1", merge).stdout.split() == [merge, first, second]
-    selected = 2 if case in {"second", "no-position", "omitted", "null-second"} else 1
+    selected = 2 if case in {"second", "no-position", "omitted", "null-second", "null-second-omitted"} else 1
     commit = merge
     parent = first if selected == 1 else second
     if case.startswith("root"):
@@ -2417,12 +2502,14 @@ def test_s5b_recorded_resolver_parent_and_concrete_commit(repo, case):
         "wrong-position": 2,
         "position-omitted": 2,
         "null-second": None,
+        "null-second-omitted": None,
         "string": "1",
         "bool": True,
         "float": 1.0,
         "array": [1],
         "zero": 0,
         "out-of-range": 3,
+        "out-of-range-omitted": 3,
         "root": None,
         "root-explicit": 1,
         "root-zero": 0,
@@ -2462,6 +2549,8 @@ def test_s5b_recorded_resolver_parent_and_concrete_commit(repo, case):
     if case in {"annotated-tag", "wrong-tag"}:
         git(repo, "tag", "-a", "reviewed", "-m", "comparison", first if case == "wrong-tag" else merge)
         arguments["commit"] = git(repo, "rev-parse", "refs/tags/reviewed").stdout.strip()
+    # Without parent_number, the selected edge must still match the real graph.
+    omit_position = case in {"legacy", "position-omitted", "no-position", "out-of-range-omitted", "null-second-omitted"}
     folder = _resolver_inputs(
         repo,
         "commit",
@@ -2470,51 +2559,30 @@ def test_s5b_recorded_resolver_parent_and_concrete_commit(repo, case):
         merge_base_sha=None,
         commit_sha=commit,
         parent_sha=parent,
-        recorded={} if case in {"legacy", "position-omitted", "no-position"} else {"parent_number": selected},
+        recorded={} if omit_position else {"parent_number": selected},
     )
     if case in {"moving", "head-then-advanced"}:
         _empty_commit(repo, "advance after review")
-    _assert_comparison(
-        repo,
-        folder,
-        eligible=case
-        in {
-            "first",
-            "second",
-            "default",
-            "omitted",
-            "legacy",
-            "no-position",
-            "missing-commit",
-            "moving",
-            "head-then-advanced",
-            "abbreviated",
-            "uppercase",
-            "annotated-tag",
-            "root",
-            "ordinary",
-        },
-    )
+    _assert_comparison(repo, folder, blocked_by=blocked_by)
 
 
-@pytest.mark.parametrize(
-    "case",
+@_comparison_cases(
     [
-        "agree",
-        "wrong-base",
-        "wrong-base-object",
-        "unexpected-parent",
-        "unexpected-commit",
-        "bad-override",
-        "uncommitted-base",
-        "commit-base",
-        "matching-base-object",
-        "implicit",
-        "bad-selector",
-        "rechecked",
-    ],
+        ("agree", None),
+        ("wrong-base", "conflicting selected base"),
+        ("wrong-base-object", "conflicting historical object"),
+        ("unexpected-parent", "unexpected selected commit"),
+        ("unexpected-commit", "unexpected selected commit"),
+        ("bad-override", "conflicting selected base"),
+        ("uncommitted-base", "conflicting selected base"),
+        ("commit-base", "conflicting selected base"),
+        ("matching-base-object", None),
+        ("implicit", None),
+        ("bad-selector", "invalid resolver metadata"),
+        ("rechecked", "unexpected selected commit"),
+    ]
 )
-def test_s5b_other_recorded_arguments_agree_with_selector(repo, case):
+def test_s5b_other_recorded_arguments_agree_with_selector(repo, case, blocked_by):
     root = git(repo, "rev-parse", "HEAD").stdout.strip()
     head = _empty_commit(repo, "next")
     args = {"parent": None, "commit": None, "base_override": "main"}
@@ -2549,51 +2617,51 @@ def test_s5b_other_recorded_arguments_agree_with_selector(repo, case):
         data["arguments"]["commit"] = head
         record.write_text(json.dumps(data))
         invoke(repo, "apply", approval(item, delete_result=item["fingerprint"]), error="changed")
-    _assert_comparison(repo, folder, eligible=case in {"agree", "implicit", "matching-base-object"})
+    _assert_comparison(repo, folder, blocked_by=blocked_by)
 
 
-@pytest.mark.parametrize(
-    "case",
+@_comparison_cases(
     [
-        "named",
-        "branch",
-        "branch-mismatch",
-        "branch-other-path",
-        "branch-no-head",
-        "branch-extra",
-        "no-status",
-        "path-only",
-        "short",
-        "relative",
-        "wrong-override",
-        "override-null",
-        "unresolved",
-        "null-path",
-        "unresolved-path",
-        "wrong-source",
-        "wrong-status",
-        "no-source",
-        "explicit-unresolved",
-        "both-null",
-        "unattributed",
-        "legacy",
-        "wrong-type",
-        "bad-status",
-        "source-without-name",
-        "missing-flag",
-        "linked-other",
-        "linked-override",
-        "rechecked",
-    ],
+        ("named", None),
+        ("branch", None),
+        ("branch-mismatch", "conflicting feature branch"),
+        ("branch-other-path", "foreign branch feature"),
+        ("branch-no-head", "conflicting feature branch"),
+        ("branch-extra", "unexpected explicit feature"),
+        ("no-status", None),
+        ("path-only", None),
+        ("short", None),
+        ("relative", None),
+        ("wrong-override", "conflicting explicit feature"),
+        ("missing-override", "missing path"),
+        ("override-null", "missing explicit feature"),
+        ("unresolved", "conflicting feature status"),
+        ("null-path", "conflicting result feature"),
+        ("unresolved-path", "conflicting result feature"),
+        ("wrong-source", "conflicting feature source"),
+        ("wrong-status", "conflicting feature status"),
+        ("no-source", None),
+        ("explicit-unresolved", "unexpected explicit feature"),
+        ("both-null", None),
+        ("unattributed", None),
+        ("legacy", None),
+        ("wrong-type", TypeError),
+        ("bad-status", "conflicting feature status"),
+        ("source-without-name", "conflicting feature source"),
+        ("missing-flag", None),
+        ("linked-other", "conflicting feature checkout"),
+        ("linked-override", "conflicting explicit feature"),
+        ("rechecked", "conflicting feature status"),
+    ]
 )
-def test_s4a_s5b_explicit_scope_and_resolver_source_agree(repo, case):
+def test_s4a_s5b_explicit_scope_and_resolver_source_agree(repo, case, blocked_by):
     path = repo / ".codexspec/specs" / FEATURE
     path.mkdir(parents=True)
     folder = review_result(repo)
     manifest = folder / "manifest.json"
     file = folder / "envelope.json"
     envelope = json.loads(file.read_bytes())
-    unscoped = case in {"both-null", "unattributed", "source-without-name"}
+    unscoped = case in {"both-null", "unattributed", "source-without-name", "explicit-unresolved", "unresolved-path"}
     if unscoped:
         envelope["requirements_coverage"]["feature"] = None
     elif case == "linked-other":
@@ -2628,7 +2696,9 @@ def test_s4a_s5b_explicit_scope_and_resolver_source_agree(repo, case):
         args = {}
     if case == "relative":
         args["feature_override"] = "./.codexspec/specs/" + FEATURE
-    if case == "wrong-override":
+    if case in {"wrong-override", "missing-override"}:
+        if case == "wrong-override":
+            (path.parent / OTHER).mkdir()
         args["feature_override"] = str(path.parent / OTHER)
     if case == "wrong-type":
         args["feature_override"] = [str(path)]
@@ -2638,7 +2708,7 @@ def test_s4a_s5b_explicit_scope_and_resolver_source_agree(repo, case):
         meta["status"] = "not_resolved" if case == "wrong-status" else "unknown"
     if case == "wrong-source":
         meta["source"] = "none"
-    if case == "no-status":
+    if case in {"no-status", "source-without-name"}:
         meta.pop("status")
     if case == "no-source":
         meta.pop("source")
@@ -2670,30 +2740,12 @@ def test_s4a_s5b_explicit_scope_and_resolver_source_agree(repo, case):
         args["feature_override"] = None
         manifest.write_text(json.dumps(data))
         invoke(repo, "apply", approval(row, delete_result=row["fingerprint"]), error="changed")
-    if unscoped:
+    if unscoped and blocked_by is None:
         (item,) = inspect(repo)
         assert not inspect(repo, feature=FEATURE)
-        if case == "source-without-name":
-            assert not item["operation"]
-        else:
-            assert invoke(repo, "apply", approval(item, delete_result=item["fingerprint"]))["status"] == "removed"
+        assert invoke(repo, "apply", approval(item, delete_result=item["fingerprint"]))["status"] == "removed"
     else:
-        _assert_comparison(
-            repo,
-            folder,
-            eligible=case
-            in {
-                "named",
-                "branch",
-                "no-status",
-                "path-only",
-                "short",
-                "relative",
-                "no-source",
-                "legacy",
-                "missing-flag",
-            },
-        )
+        _assert_comparison(repo, folder, blocked_by=blocked_by)
 
 
 @pytest.mark.parametrize("kind", ["full", "manifest", "maintenance", "plain", "loose", "packed", "detached", "nested"])
@@ -3041,19 +3093,21 @@ def test_s5b_contradictory_coverage(repo, status, named):
     data = json.loads(file.read_bytes())
     data["requirements_coverage"].update(status=status, feature=FEATURE if named else None)
     file.write_text(json.dumps(data))
-    _assert_comparison(repo, folder, eligible=False)
+    _assert_comparison(repo, folder, blocked_by="conflicting requirements coverage")
 
 
 def test_s5b_branch_checkout_origin(repo):
     linked, _ = workspace(repo)
     feature = linked / ".codexspec/specs" / FEATURE
     feature.mkdir(parents=True)
+    # Both paths must exist to reach the checkout identity comparison.
+    (repo / ".codexspec/specs" / FEATURE).mkdir(parents=True)
     folder = _resolver_inputs(repo, "default", {}, feature={"source": "branch", "path": FEATURE})
     path = folder / "envelope.json"
     result = json.loads(path.read_bytes())
     result["requirements_coverage"]["feature"] = str(feature)
     path.write_text(json.dumps(result))
-    _assert_comparison(repo, folder, eligible=False)
+    _assert_comparison(repo, folder, blocked_by="foreign branch feature")
 
 
 @pytest.mark.parametrize("value,eligible", [("parent^{commit}", False), ("HEAD~1", False), ("tip^0", True)])
@@ -3065,7 +3119,7 @@ def test_s5b_fixed_base_and_commit_inputs(repo, value, eligible):
         repo, "commit", {"commit": selection}, base_ref=None, merge_base_sha=None, commit_sha=tip, parent_sha=parent
     )
     _empty_commit(repo, "advance after review")
-    _assert_comparison(repo, folder, eligible=eligible)
+    _assert_comparison(repo, folder, blocked_by=None if eligible else "conflicting historical object")
 
 
 def test_s5b_fixed_base_without_manifest(repo):
@@ -3078,7 +3132,7 @@ def test_s5b_fixed_base_without_manifest(repo):
     previous = repo.rename(repo.parent / "previous")
     git(previous, "clone", "--no-local", "--single-branch", "-b", "main", str(previous), str(repo))
     assert git(repo, "cat-file", "-e", base, check=False).returncode
-    _assert_comparison(repo, folder, eligible=False)
+    _assert_comparison(repo, folder, blocked_by="Git rev-parse failed")
 
 
 def test_s5b_mounted_primary_log(repo, monkeypatch):
@@ -3109,4 +3163,4 @@ def test_s5b_limited_selector_coverage(repo, selector, whole):
     data = json.loads(path.read_bytes())
     data["requirements_coverage"]["status"] = "complete" if whole else "partial"
     path.write_text(json.dumps(data))
-    _assert_comparison(repo, folder, eligible=not whole)
+    _assert_comparison(repo, folder, blocked_by="conflicting review scope" if whole else None)

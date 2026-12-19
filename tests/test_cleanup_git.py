@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.cleanup_git_seed import GitSeed
+from tests.cleanup_git_seed import GitSeed, seed_factory
 from tests.cleanup_support import (
     FEATURE,
     OTHER,
@@ -78,37 +78,19 @@ def _assert_removed_refs(repo, remote, *, server=None, retained=None):
 
 @pytest.fixture(scope="module")
 def _initial_states(tmp_path_factory, isolated_git_config):
-    from functools import cache
-    from tempfile import TemporaryDirectory
+    def build(root, patch, kind):
+        project = setup_repo(root, patch)
+        tip = None
+        if kind == "branch":
+            checkout, _ = workspace(project)
+            git(project, "worktree", "remove", str(checkout))
+        elif kind in {"merged", "unmerged"}:
+            tip = _create_remote(project, merged=kind == "merged")
+        else:
+            assert kind == "plain"
+        return tip
 
-    # Finish automatic maintenance before capturing the entire repository. Keep
-    # this override outside the seed so restored checkouts use normal settings.
-    config = tmp_path_factory.mktemp("cleanup-config") / "config"
-    config.write_bytes(
-        isolated_git_config.read_bytes() + b"\n[maintenance]\n\tautoDetach = false\n[gc]\n\tautoDetach = false\n"
-    )
-
-    @cache
-    def build(kind):
-        # Build lazily, after the per-test Git identity has been isolated.
-        with (
-            TemporaryDirectory(dir=tmp_path_factory.getbasetemp(), prefix="cleanup-seed-") as directory,
-            pytest.MonkeyPatch.context() as patch,
-        ):
-            root = Path(directory).resolve()
-            patch.setenv("GIT_CONFIG_GLOBAL", str(config))
-            project = setup_repo(root, patch)
-            tip = None
-            if kind == "branch":
-                checkout, _ = workspace(project)
-                git(project, "worktree", "remove", str(checkout))
-            elif kind in {"merged", "unmerged"}:
-                tip = _create_remote(project, merged=kind == "merged")
-            else:
-                assert kind == "plain"
-            return GitSeed.capture(root), tip
-
-    return build
+    return seed_factory(tmp_path_factory, isolated_git_config, build)
 
 
 @pytest.fixture

@@ -1,10 +1,14 @@
-"""Copy only the known, pristine Git fixtures from test_cleanup_git."""
+"""Restore private copies of known, pristine Git test fixtures."""
 
 import os
 import stat
 from collections import Counter
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import pytest
 
 
 @dataclass(frozen=True)
@@ -82,3 +86,28 @@ class GitSeed:
                 flags = path.stat().st_file_attributes & ~stat.FILE_ATTRIBUTE_NORMAL
                 if not ctypes.windll.kernel32.SetFileAttributesW(str(path), flags | stat.FILE_ATTRIBUTE_HIDDEN):
                     raise ctypes.WinError()
+
+
+def seed_factory(tmp_path_factory, isolated_git_config, build, *, parent=None):
+    """Prepare a known layout once per worker, after per-test Git isolation."""
+    parent = parent or tmp_path_factory.getbasetemp()
+    # Finish automatic maintenance before taking a snapshot. Keep these
+    # settings outside the fixture so restored repositories use normal Git.
+    config = tmp_path_factory.mktemp("seed-config") / "config"
+    config.write_bytes(
+        isolated_git_config.read_bytes() + b"\n[maintenance]\n\tautoDetach = false\n[gc]\n\tautoDetach = false\n"
+    )
+
+    @cache
+    def prepare(*args):
+        with (
+            TemporaryDirectory(dir=parent, prefix="git-seed-") as directory,
+            pytest.MonkeyPatch.context() as patch,
+        ):
+            root = Path(directory).resolve()
+            patch.setenv("GIT_CONFIG_GLOBAL", str(config))
+            # Return only portable values such as object IDs, never live paths.
+            details = build(root, patch, *args)
+            return GitSeed.capture(root), details
+
+    return prepare
