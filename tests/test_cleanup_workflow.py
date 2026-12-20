@@ -2547,6 +2547,65 @@ def test_s15b_pending_ordinary_script_respects_new_index_changes(project, monkey
         assert git(project, "show", ":" + name).stdout.encode() == staged
 
 
+@pytest.fixture(scope="module")
+def _initial_renders():
+    return {}
+
+
+@pytest.fixture
+def fresh_project(project, monkeypatch, _initial_renders):
+    """Reuse only the first, pristine release preview in the writer tests."""
+    from codexspec.installations import render
+
+    original = render.render_installation
+    first = True
+
+    def preview(root, ai, language):
+        nonlocal first
+        if not first:
+            # The final inventory must see the files actually written by init.
+            return original(root, ai, language)
+        first = False
+        # CLAUDE.md embeds the project name. Existing context files or an
+        # ignore file would also affect the preview, so refuse any other layout.
+        assert root == project
+        assert {p.name for p in root.iterdir()} == {".git", "README.md"}
+        key = root.name, ai, language
+        if key not in _initial_renders:
+            _initial_renders[key] = original(root, ai, language)
+        return _initial_renders[key].copy()
+
+    monkeypatch.setattr(render, "render_installation", preview)
+    return project
+
+
+def test_s15b_preview_is_private_and_publication_rereads_the_project(fresh_project, _initial_renders):
+    from codexspec.installations.render import render_installation
+
+    preview = render_installation(fresh_project, "both", "en")
+    initial = _initial_renders[fresh_project.name, "both", "en"]
+    assert preview == initial
+    del preview["AGENTS.md"]
+    assert "AGENTS.md" in initial
+    (fresh_project / "AGENTS.md").write_bytes(b"local context after preview\n")
+    final = render_installation(fresh_project, "both", "en")
+    assert b"local context after preview" in final["AGENTS.md"]
+    assert b"local context after preview" not in initial["AGENTS.md"]
+
+
+def _assert_redirect_refused(message, destination, kind):
+    # Rich can wrap the diagnostic and the path across lines.
+    if kind in {"mount", "portable"}:
+        expected = "unsafe mounted installation path"
+    elif kind == "hardlink":
+        expected = f"shared hard link: {destination}"
+    else:
+        assert kind in {"symlink", "skip"}
+        reason = "reparse point" if os.name == "nt" else "symbolic link"
+        expected = f"{reason}: {destination}"
+    assert "".join(expected.split()) in "".join(message.split()), message
+
+
 def _redirect_later_output(monkeypatch, destination, published, kind):
     from codexspec import cleanup_runtime as runtime
     from tests.cleanup_support import link
@@ -2573,13 +2632,14 @@ def _redirect_later_output(monkeypatch, destination, published, kind):
 @pytest.mark.parametrize("entry", ["direct", "codex", "both"])
 @pytest.mark.parametrize("after", ["render", "section", "profile", "commit"])
 @pytest.mark.parametrize("kind", ["symlink", "hardlink", "mount", "portable", "unrelated"])
-def test_s15b_revalidate_every_context_writer(project, monkeypatch, entry, after, kind):
+def test_s15b_revalidate_every_context_writer(fresh_project, monkeypatch, entry, after, kind):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA
     from codexspec.integrations import codex
 
+    project = fresh_project
     monkeypatch.chdir(project)
     destination = project / "AGENTS.md"
     published = project / (CLEANUP_SKILL if entry == "direct" else SCRIPTS)
@@ -2605,18 +2665,19 @@ def test_s15b_revalidate_every_context_writer(project, monkeypatch, entry, after
     if entry == "direct":
         try:
             api().install(project, ROOT / "templates/commands", force=True)
-            code = 0
-        except (OSError, ValueError, RuntimeError):
-            code = 1
+            code, message = 0, ""
+        except (OSError, ValueError, RuntimeError) as exc:
+            code, message = 1, str(exc)
     else:
         result = CliRunner().invoke(app, ["init", ".", "--ai", entry, "--force", "--no-git", "--lang", "en"])
-        code = result.exit_code
+        code, message = result.exit_code, result.output
     assert seen == [(published.read_bytes(), published.stat().st_mode)]
     assert (project / METADATA).is_file() == (entry != "direct" and kind == "unrelated")
     if kind == "unrelated":
         assert code == 0 and "CODEXSPEC SPECS START" in destination.read_text(encoding="utf-8")
     else:
         assert code == 1
+        _assert_redirect_refused(message, destination, kind)
         if kind in ("mount", "portable"):
             assert destination.read_bytes() == b"project-owned\n"
         else:
@@ -2630,12 +2691,13 @@ def test_s15b_revalidate_every_context_writer(project, monkeypatch, entry, after
 @pytest.mark.parametrize(
     "kind", ["symlink", "hardlink", "mount", "portable", "unrelated", "skip", "existing", "edited"]
 )
-def test_s15b_revalidate_later_review_standard(project, monkeypatch, host, published, kind):
+def test_s15b_revalidate_later_review_standard(fresh_project, monkeypatch, host, published, kind):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA
 
+    project = fresh_project
     monkeypatch.chdir(project)
     area = project / ".codexspec/review-code"
     destination = area / "index.md"
@@ -2664,9 +2726,12 @@ def test_s15b_revalidate_later_review_standard(project, monkeypatch, host, publi
         assert destination.read_bytes() == (ROOT / "templates/review-code/index.md").read_bytes()
     elif kind == "edited":
         assert result.exit_code == 1 and not (project / METADATA).is_file()
+        reason = "installed content does not match expected release: .codexspec/review-code/index.md"
+        assert "".join(reason.split()) in "".join(result.output.split()), result.output
         assert destination.read_bytes() == b"edited\n"
     else:
         assert result.exit_code == 1 and not (project / METADATA).exists()
+        _assert_redirect_refused(result.output, destination, kind)
         if kind in ("mount", "portable"):
             assert destination.read_bytes() == b"project-owned\n"
         else:
@@ -3058,29 +3123,55 @@ def test_s15b_checked_membership_in_enclosing_checkout(repo, monkeypatch, size, 
     _additional_owner(child, child)
     saved = {name: upgrade.state(child, name) for name in names}
     original = upgrade.ReadOnlyGit.run
+    batch = upgrade.ReadOnlyGit.try_local_blobs
     queries = Counter()
+    runners = []
+    blobs = []
+
+    def count_batch(runner, where, ids, output):
+        runners.append(runner)
+        if where == parent:
+            queries["cat-file"] += 1
+            blobs.extend(ids)
+        return batch(runner, where, ids, output)
 
     def count(runner, where, *args, **kwargs):
+        runners.append(runner)
+        if where == parent and args[0] == "cat-file":
+            blobs.append(args[2])
         if where == parent:
             queries[args[0]] += 1
         return original(runner, where, *args, **kwargs)
 
     monkeypatch.setattr(upgrade.ReadOnlyGit, "run", count)
+    monkeypatch.setattr(upgrade.ReadOnlyGit, "try_local_blobs", count_batch)
     indexes = [location / ".git/index" for location in (child, parent)]
+    previous = None
 
     def check(blocked):
+        nonlocal previous
         before = [p.read_bytes() for p in indexes]
         queries.clear()
+        runners.clear()
+        blobs.clear()
         if blocked:
             with pytest.raises(ValueError, match="staged|untracked"):
                 upgrade._verify_destinations(child, saved)
         else:
             upgrade._verify_destinations(child, saved)
         assert before == [p.read_bytes() for p in indexes]
+        assert runners and all(runner is runners[0] for runner in runners)
+        assert runners[0] is not previous
+        previous = runners[0]
         return tuple(queries[k] for k in ("ls-files", "diff", "ls-tree", "cat-file"))
 
     initial = check(False)
-    assert check(False) == initial
+    expected = Counter(
+        row.split()[2]
+        for row in git(parent, "--literal-pathspecs", "ls-tree", "-r", "HEAD", "--", child.name).stdout.splitlines()
+    )
+    assert Counter(blobs) == expected
+    assert check(False) == initial and Counter(blobs) == expected
     target = paths[1 if kind in {"staged-new", "alias", "none"} else 0].relative_to(parent).as_posix()
     if kind == "staged-delete":
         git(parent, "update-index", "--force-remove", "--", target)
@@ -3097,12 +3188,14 @@ def test_s15b_checked_membership_in_enclosing_checkout(repo, monkeypatch, size, 
     if kind in {"staged-new", "modified", "staged-delete", "none", "alias"}:
         assert target in git(parent, "diff", "--cached", "--name-only").stdout.splitlines()
     blocked = kind in {"staged-new", "modified", "staged-delete", "none"} or (
-        kind == "alias" and bool(upgrade._indexed_or_staged(parent, [paths[1].relative_to(parent).as_posix()]))
+        kind == "alias"
+        and bool(upgrade._indexed_or_staged(parent, [paths[1].relative_to(parent).as_posix()], upgrade.ReadOnlyGit()))
     )
     later = check(blocked)
     assert later == check(blocked)
     owned = size if kind == "tracked" else 0 if kind == "none" else size // 2
-    assert initial == (1 + bool(owned), 1, int(bool(owned)), owned)
+    assert len(expected) == owned
+    assert initial == (1 + bool(owned), 1, int(bool(owned)), int(bool(owned)))
     if kind != "alias":
         assert later[:2] == (2, 1)
 

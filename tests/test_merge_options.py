@@ -13,30 +13,22 @@ from codexspec.automation import (
 )
 from codexspec.commit_runtime import commit_snapshot, snapshot
 from codexspec.worktrees import WorkspaceManager
-from tests.automation_test_support import git, make_bare_remote
+from tests.automation_test_support import git
 from tests.test_auto_dev_git import services
 from tests.test_merge_commit_analysis import diverge
-from tests.test_worktrees import FEATURE, configured, diverged, evidence
+from tests.test_worktrees import FEATURE, evidence, merge_repositories
 
 
 @pytest.mark.parametrize("flow", ["sync", "ordinary", "fixed"])
 @pytest.mark.parametrize("empty", [False, True])
 @pytest.mark.parametrize("option", ["--gpg-sign", "--gpg-sign=merge-key", "--no-gpg-sign", "--signoff"])
-def test_merge_options_match_native_finalization(tmp_path, flow, empty, option):
+def test_merge_options_match_native_finalization(tmp_path, restore_git_layout, flow, empty, option):
     if flow == "sync":
         repo, owner, service, token = services(tmp_path)
         work = service.workspace.path
         before = diverge(repo, work, empty=empty)
-    elif empty:
-        repo = configured(tmp_path / "repo")
-        remote = make_bare_remote(tmp_path / "remote.git", repo)
-        peer = tmp_path / "peer"
-        git(remote, "worktree", "add", str(peer), "main")
-        git(repo, "commit", "--allow-empty", "-m", "local history")
-        git(peer, "commit", "--allow-empty", "-m", "remote history")
-        before = git(repo, "rev-parse", "HEAD").stdout.strip()
     else:
-        repo, before, _ = diverged(tmp_path)
+        repo, before, _ = merge_repositories(tmp_path, restore_git_layout, empty=empty)
     if flow == "sync":
         assert service.sync_default(token)["state"] == "needs_verification"
     elif flow == "ordinary":

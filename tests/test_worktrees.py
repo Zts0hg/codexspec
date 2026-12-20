@@ -214,14 +214,51 @@ def test_s016_missing_baseline_stops(tmp_path):
     assert not (repo / ".codexspec/specs").exists()
 
 
-def diverged(tmp_path, conflict=False):
+def diverged(tmp_path, conflict=False, *, empty=False):
     repo = configured(tmp_path / "repo")
     remote = make_bare_remote(tmp_path / "remote.git", repo)
     peer = tmp_path / "peer"
     git(remote, "worktree", "add", str(peer), "main")
+    if empty:
+        assert not conflict
+        git(repo, "commit", "--allow-empty", "-m", "local history")
+        git(peer, "commit", "--allow-empty", "-m", "remote history")
+        return repo, git(repo, "rev-parse", "HEAD").stdout.strip(), git(peer, "rev-parse", "HEAD").stdout.strip()
     local = commit(repo, "README.md" if conflict else "local.txt", "local\n")
     other = commit(peer, "README.md" if conflict else "remote.txt", "remote\n")
     return repo, local, other
+
+
+def _merge_history(root, empty):
+    _, local, remote = diverged(root, empty=empty)
+    return local, remote
+
+
+def merge_repositories(tmp_path, restore_git_layout, *, empty=False):
+    """Start before any fetch, hook, merge, workspace preparation or authorization under test."""
+    local, remote = restore_git_layout(tmp_path, _merge_history, empty)
+    return tmp_path.resolve() / "repo", local, remote
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_merge_history_paths_and_hooks_are_private(tmp_path, tmp_path_factory, restore_git_layout, empty):
+    first, local, remote = merge_repositories(tmp_path, restore_git_layout, empty=empty)
+    hook = first / ".git/hooks/pre-merge-commit"
+    hook.write_text("exit 1\n")
+    git(first, "remote", "remove", "origin")
+    peer = tmp_path / "peer"
+    git(peer, "commit", "--allow-empty", "-m", "another tip")
+    other = tmp_path_factory.mktemp("other-merge").resolve()
+    repo, before, target = merge_repositories(other, restore_git_layout, empty=empty)
+    assert (local, remote) == (before, target)
+    assert not (repo / ".git/hooks/pre-merge-commit").exists()
+    assert Path(git(repo, "remote", "get-url", "origin").stdout.strip()).resolve() == other / "remote.git"
+    assert Path(git(other / "peer", "rev-parse", "--show-toplevel").stdout.strip()).resolve() == other / "peer"
+    assert git(repo, "rev-parse", "HEAD").stdout.strip() == local
+    assert git(other / "peer", "rev-parse", "HEAD").stdout.strip() == remote
+    assert git(peer, "rev-parse", "HEAD").stdout.strip() != remote
+    git(repo, "fetch", "origin")
+    assert git(repo, "rev-parse", "refs/remotes/origin/main").stdout.strip() == remote
 
 
 def evidence(work):

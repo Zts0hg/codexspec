@@ -6,6 +6,7 @@ import os
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import BinaryIO
 
 from codexspec.commit_runtime import AutomationError, GitRunner
 
@@ -20,16 +21,32 @@ class ReadOnlyGit:
             raise ValueError(f"Git inspection unavailable: {exc}") from exc
         self.env.update(GIT_OPTIONAL_LOCKS="0", GIT_LITERAL_PATHSPECS="1", GIT_TERMINAL_PROMPT="0")
 
-    def run(self, root: Path, *args: str, check: bool = True) -> bytes:
-        result = subprocess.run(
-            ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(root), *args],
-            env=self.env,
-            capture_output=True,
-            timeout=30,
-        )
+    @staticmethod
+    def _command(root: Path, *args: str) -> list[str]:
+        return ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(root), *args]
+
+    def run(self, root: Path, *args: str, check: bool = True, pathspec_magic: bool = False) -> bytes:
+        env = self.env
+        if pathspec_magic:
+            # Only this command supplies explicit :(literal) or :(icase,literal) arguments.
+            env = self.env.copy()
+            env.pop("GIT_LITERAL_PATHSPECS")
+        result = subprocess.run(self._command(root, *args), env=env, capture_output=True, timeout=30)
         if check and result.returncode:
             raise ValueError(result.stderr.decode("utf-8", errors="replace").strip() or "Git inspection failed")
         return result.stdout if result.returncode == 0 else b""
+
+    def try_local_blobs(self, root: Path, ids: list[str], output: BinaryIO) -> bool:
+        """Reading ahead must never fetch objects past the first local change."""
+        result = subprocess.run(
+            self._command(root, "cat-file", "--batch"),
+            env={**self.env, "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""},
+            input="".join(oid + "\n" for oid in ids).encode("ascii"),
+            stdout=output,
+            stderr=subprocess.PIPE,
+            timeout=30,
+        )
+        return result.returncode == 0
 
 
 @dataclass

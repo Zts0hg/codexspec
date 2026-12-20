@@ -5,14 +5,16 @@ import pytest
 
 from codexspec.installations.metadata import METADATA, inspect_installation, publish_metadata
 from codexspec.installations.upgrade import apply_plan, preflight, prepare_plan, project_options
+from tests.automation_test_support import sanitized_git_env
 
 
 def git(root, *args):
-    return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True).stdout
+    return subprocess.run(
+        ["git", "-C", str(root), *args], check=True, capture_output=True, env=sanitized_git_env()
+    ).stdout
 
 
-@pytest.fixture
-def repo(tmp_path):
+def _build_installed(tmp_path):
     root = tmp_path / "repo"
     root.mkdir()
     git(root, "init")
@@ -25,7 +27,12 @@ def repo(tmp_path):
     publish_metadata(root, "1.0", "claude", "en", {".codexspec/scripts/common.sh": b"old\n"})
     git(root, "add", ".")
     git(root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "initial")
-    return root
+
+
+@pytest.fixture
+def repo(tmp_path, restore_git_layout):
+    restore_git_layout(tmp_path, _build_installed)
+    return tmp_path / "repo"
 
 
 def plan(root):
@@ -62,16 +69,38 @@ def test_t04_s02_s03_s04_modified_paths_are_unchanged(repo, change):
     if change == "staged":
         git(repo, "add", str(file))
     before = snapshot(repo)
-    with pytest.raises(ValueError):
+    expected = {
+        "deleted": "locally deleted affected file",
+        "staged": "staged local modification",
+        "untracked": "untracked or ignored affected file",
+        "ignored": "untracked or ignored affected file",
+    }.get(change, "unstaged local modification")
+    with pytest.raises(ValueError) as blocked:
         preflight(plan(repo))
+    assert str(blocked.value) == f"{expected}: .codexspec/scripts/common.sh"
     assert snapshot(repo) == before
 
 
-def test_t04_s03_missing_git_is_not_permission(tmp_path):
+def test_t04_s03_missing_inventory_is_not_permission(tmp_path):
     (tmp_path / ".codexspec").mkdir()
-    with pytest.raises(ValueError):
-        preflight(plan(tmp_path))
+    with pytest.raises(ValueError, match="no managed-file inventory"):
+        plan(tmp_path)
     assert not (tmp_path / METADATA).exists()
+
+
+def test_t04_s03_missing_git_is_not_permission(tmp_path, monkeypatch):
+    name = ".codexspec/scripts/common.sh"
+    (tmp_path / name).parent.mkdir(parents=True)
+    (tmp_path / name).write_bytes(b"old\n")
+    publish_metadata(tmp_path, "1.0", "claude", "en", {name: b"old\n"})
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    monkeypatch.setenv("LC_ALL", "C")
+    monkeypatch.setenv("LANGUAGE", "C")
+    prepared = plan(tmp_path)
+    before = snapshot(tmp_path)
+    with pytest.raises(ValueError, match="not a git repository"):
+        preflight(prepared)
+    assert snapshot(tmp_path) == before
 
 
 def test_t04_s05_inherited_git_environment_is_ignored(repo, tmp_path, monkeypatch):
@@ -89,7 +118,7 @@ def test_t04_s06_options_preserved_and_unknown_rejected(repo):
     config.write_text("project:\n  ai: both\nlanguage:\n  interaction: zh-CN\n")
     assert project_options(repo) == ("both", "zh-CN")
     config.write_text("project:\n  ai: invalid\n")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="cannot determine existing Claude/Codex installation choice"):
         project_options(repo)
 
 
@@ -109,8 +138,14 @@ def test_t04_s07_invalid_destination(repo, tmp_path, kind):
             path.symlink_to(tmp_path / "missing")
         except OSError:
             pytest.skip("symlinks unavailable")
-    with pytest.raises(ValueError):
+    reason = {
+        "symlink": "symbolic link|reparse point",
+        "hardlink": "shared hard link",
+        "directory": "not a regular file",
+    }[kind]
+    with pytest.raises(ValueError, match=reason) as blocked:
         preflight(plan(repo))
+    assert str(path) in str(blocked.value)
 
 
 def test_t04_s09_no_downgrade(repo):
@@ -140,7 +175,7 @@ def test_t05_s02_s04_stale_plan_is_no_write(repo):
     p = plan(repo)
     (repo / ".codexspec/scripts/common.sh").write_text("changed after preparation\n")
     before = snapshot(repo)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="file changed after preparation: .codexspec/scripts/common.sh"):
         apply_plan(p)
     assert snapshot(repo) == before
 
@@ -191,6 +226,7 @@ def test_t04_s02_unmerged_index_refused(repo):
     subprocess.run(
         ["git", "-C", str(repo), "update-index", "--index-info"],
         input=f"100644 {oid} 1\t{name}\n100644 {oid} 2\t{name}\n".encode(),
+        env=sanitized_git_env(),
         check=True,
     )
     before = snapshot(repo)
@@ -245,8 +281,14 @@ def test_t05_s02_stale_input_or_index(repo, change):
         command.write_bytes(b"old\n")
     before = snapshot(repo)
     index = (repo / ".git/index").read_bytes()
-    with pytest.raises(ValueError):
+    expected = (
+        "file changed after preparation: .codexspec/config.yml"
+        if change == "config"
+        else "staged local modification: .codexspec/scripts/common.sh"
+    )
+    with pytest.raises(ValueError) as blocked:
         apply_plan(p)
+    assert str(blocked.value) == expected
     assert snapshot(repo) == before
     assert (repo / ".git/index").read_bytes() == index
 
@@ -281,7 +323,7 @@ def test_t05_s05_recorded_retired_planning_command(repo):
 @pytest.mark.parametrize("choice", ["[codex]", "{bad: codex}", "42", "null"])
 def test_t04_s06_malformed_integration_choice_is_reportable(repo, choice):
     (repo / ".codexspec/config.yml").write_text(f"project:\n  ai: {choice}\n")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="cannot determine existing Claude/Codex installation choice"):
         project_options(repo)
 
 
@@ -336,6 +378,7 @@ def test_automatic_git_maintenance_completes_before_snapshot(repo, tmp_path, mon
     subprocess.run(
         ["git", "-C", str(repo), "hash-object", "-w", "--stdin-paths"],
         input=("\n".join(paths) + "\n").encode(),
+        env=sanitized_git_env(),
         check=True,
         capture_output=True,
     )
@@ -366,6 +409,163 @@ def test_automatic_git_maintenance_completes_before_snapshot(repo, tmp_path, mon
     assert not (repo / ".git/objects/maintenance.lock").exists()
     (repo / ".codexspec/scripts/common.sh").unlink()
     before = snapshot(repo)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="locally deleted affected file: .codexspec/scripts/common.sh"):
         preflight(plan(repo))
     assert snapshot(repo) == before
+
+
+@pytest.mark.parametrize("width", [40, 64])
+def test_preflight_checks_every_batch_record(tmp_path, width):
+    from unittest.mock import Mock
+
+    from codexspec.installations.upgrade import _committed_blobs
+
+    one, two = "a" * width, "b" * width
+    payload = b"\0not a header\n\xff\n"
+    first = one.encode() + b" blob " + str(len(payload)).encode() + b"\n" + payload + b"\n"
+    second = two.encode() + b" blob 0\n\n"
+    ids = [one, two, one]
+    git_reader = Mock()
+    git_reader.run.side_effect = ValueError("unavailable installation blob")
+
+    def read(response):
+        def batch(root, requested, output):
+            assert root == tmp_path and requested == ids
+            output.write(response)
+            return True
+
+        git_reader.try_local_blobs.side_effect = batch
+        return list(_committed_blobs(git_reader, tmp_path, ids))
+
+    complete = first + second + first
+    assert read(complete) == [payload, b"", payload]
+    for damaged in [
+        second + first + first,
+        first + two.encode() + b" missing\n",
+        complete.replace(b" blob ", b" tree ", 1),
+        complete.replace(b" blob 0", b" blob -1"),
+        complete.replace(b" blob 0", b" blob 999999999999999999"),
+        complete.replace(payload + b"\n", payload + b"x", 1),
+        complete[:-2],
+        first + second,
+        complete + b"x",
+    ]:
+        with pytest.raises(ValueError, match="installation blob"):
+            read(damaged)
+    git_reader.run.assert_called_once_with(tmp_path, "cat-file", "blob", two)
+    for invalid in [[one, two + "\nHEAD"], ["HEAD"]]:
+        with pytest.raises(ValueError, match="invalid installation blob ID"):
+            list(_committed_blobs(git_reader, tmp_path, invalid))
+
+
+def test_preflight_reads_identical_blobs_under_their_own_conversion_policy(repo):
+    from codexspec.installations import upgrade
+
+    names = [".codexspec/scripts/common.sh", ".codexspec/scripts/review-context.sh"]
+    (repo / ".gitattributes").write_bytes(f"{names[0]} text eol=lf\n{names[1]} -text\n".encode())
+    for name in names:
+        (repo / name).write_bytes(b"same\n")
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "two policies")
+    assert git(repo, "rev-parse", "HEAD:" + names[0]) == git(repo, "rev-parse", "HEAD:" + names[1])
+
+    def check():
+        upgrade._verify_destinations(repo, {name: upgrade.state(repo, name) for name in names})
+
+    (repo / names[0]).write_bytes(b"same\r\n")
+    check()
+    (repo / names[1]).write_bytes(b"same\r\n")
+    before = snapshot(repo)
+    with pytest.raises(ValueError) as blocked:
+        check()
+    assert str(blocked.value) == "unstaged local modification: " + names[1]
+    assert snapshot(repo) == before
+
+
+def test_preflight_keeps_first_affected_path_when_the_index_also_changed(repo):
+    from codexspec.installations import upgrade
+
+    name = ".codexspec/scripts/common.sh"
+    (repo / name).write_bytes(b"working change\n")
+    (repo / METADATA).write_bytes(b"staged change\n")
+    git(repo, "add", "--", METADATA)
+    saved = {key: upgrade.state(repo, key) for key in [name, METADATA]}
+    before = snapshot(repo)
+    with pytest.raises(ValueError) as blocked:
+        upgrade._verify_destinations(repo, saved)
+    assert str(blocked.value) == "unstaged local modification: " + name
+    assert snapshot(repo) == before
+
+
+@pytest.mark.parametrize("batch_error", [False, True])
+def test_preflight_only_requests_a_missing_blob_when_its_turn_arrives(repo, monkeypatch, batch_error):
+    from codexspec.installations import upgrade
+
+    name = ".codexspec/scripts/common.sh"
+    ids = [git(repo, "rev-parse", "HEAD:" + path).decode().strip() for path in (name, METADATA)]
+    original = upgrade.ReadOnlyGit.run
+    requests = []
+
+    def local_only(reader, root, requested, output):
+        assert requested == ids
+        output.write(ids[0].encode() + b" blob 4\nold\n\n")
+        output.write(ids[1].encode() + b" missing\n")
+        return not batch_error
+
+    def observe(reader, root, *args, **kwargs):
+        if args[0] == "cat-file":
+            assert args[1] == "blob"
+            requests.append(args[2])
+        return original(reader, root, *args, **kwargs)
+
+    monkeypatch.setattr(upgrade.ReadOnlyGit, "try_local_blobs", local_only)
+    monkeypatch.setattr(upgrade.ReadOnlyGit, "run", observe)
+
+    def check():
+        upgrade._verify_destinations(repo, {path: upgrade.state(repo, path) for path in (name, METADATA)})
+
+    (repo / name).write_bytes(b"edited\n")
+    with pytest.raises(ValueError, match="unstaged local modification"):
+        check()
+    assert requests == (ids[:1] if batch_error else [])
+
+    requests.clear()
+    (repo / name).write_bytes(b"old\n")
+    check()
+    assert requests == (ids if batch_error else ids[1:])
+
+
+def test_preflight_does_not_fetch_beyond_an_earlier_rejection(repo, tmp_path, monkeypatch):
+    from codexspec.installations import upgrade
+
+    # Keep the provider and every possible fetch on this machine.
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    monkeypatch.delenv("GIT_NO_LAZY_FETCH", raising=False)
+    git(repo, "config", "uploadpack.allowFilter", "true")
+    git(tmp_path, "clone", "--filter=blob:none", "--no-checkout", repo.as_uri(), "partial")
+    child = tmp_path / "partial"
+    git(child, "read-tree", "HEAD")
+    first = ".codexspec/scripts/common.sh"
+    for path in [first, METADATA]:
+        (child / path).parent.mkdir(parents=True, exist_ok=True)
+        (child / path).write_bytes((repo / path).read_bytes())
+    git(child, "hash-object", "-w", "--", first)
+    missing = b"?" + git(repo, "rev-parse", "HEAD:" + METADATA).strip()
+
+    def absent():
+        return missing in git(child, "rev-list", "--objects", "--missing=print", "HEAD").splitlines()
+
+    def check():
+        upgrade._verify_destinations(child, {path: upgrade.state(child, path) for path in [first, METADATA]})
+
+    assert absent()
+    (child / first).write_bytes(b"edited\n")
+    before = snapshot(child)
+    with pytest.raises(ValueError) as blocked:
+        check()
+    assert str(blocked.value) == "unstaged local modification: " + first
+    assert snapshot(child) == before and absent()
+
+    (child / first).write_bytes((repo / first).read_bytes())
+    check()
+    assert not absent()

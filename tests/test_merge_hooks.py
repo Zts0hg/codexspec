@@ -14,21 +14,21 @@ from codexspec.automation import (
 )
 from codexspec.commit_runtime import snapshot
 from codexspec.worktrees import WorkspaceManager
-from tests.automation_test_support import git, make_bare_remote
+from tests.automation_test_support import git
 from tests.test_auto_dev_git import services
 from tests.test_merge_commit_analysis import diverge
-from tests.test_worktrees import FEATURE, configured, diverged, evidence
+from tests.test_worktrees import FEATURE, evidence, merge_repositories
 
 
 @pytest.mark.parametrize("flow", ["sync", "ordinary", "fixed"])
 @pytest.mark.parametrize("behavior", ["deny", "mutate", "delegate"])
-def test_automatic_merge_preserves_pre_merge_hook(tmp_path, flow, behavior):
+def test_automatic_merge_preserves_pre_merge_hook(tmp_path, restore_git_layout, flow, behavior):
     if flow == "sync":
         repo, _, service, token = services(tmp_path)
         work = service.workspace.path
         before = diverge(repo, work)
     else:
-        repo, before, _ = diverged(tmp_path)
+        repo, before, _ = merge_repositories(tmp_path, restore_git_layout)
     hooks = repo / ".git/hooks"
     pre_commit = hooks / "pre-commit"
     pre_commit.write_text("#!/bin/sh\necho invoked >> hook-count\n")
@@ -139,21 +139,13 @@ def test_automatic_merge_hook_refusal_remains_resumable(tmp_path, empty, recover
 @pytest.mark.parametrize("flow", ["sync", "ordinary", "fixed"])
 @pytest.mark.parametrize("empty", [False, True])
 @pytest.mark.parametrize("reject", [None, "source", "prepare-path", "commit-path"])
-def test_automatic_merge_preserves_full_hook_lifecycle(tmp_path, flow, empty, reject):
+def test_automatic_merge_preserves_full_hook_lifecycle(tmp_path, restore_git_layout, flow, empty, reject):
     if flow == "sync":
         repo, _, service, token = services(tmp_path)
         work = service.workspace.path
         before = diverge(repo, work, empty=empty)
-    elif empty:
-        repo = configured(tmp_path / "repo")
-        remote = make_bare_remote(tmp_path / "remote.git", repo)
-        peer = tmp_path / "peer"
-        git(remote, "worktree", "add", str(peer), "main")
-        git(repo, "commit", "--allow-empty", "-m", "local history")
-        git(peer, "commit", "--allow-empty", "-m", "remote history")
-        before = git(repo, "rev-parse", "HEAD").stdout.strip()
     else:
-        repo, before, _ = diverged(tmp_path)
+        repo, before, _ = merge_repositories(tmp_path, restore_git_layout, empty=empty)
     hooks = repo / ".git/hooks"
     scripts = {
         "pre-merge-commit": "echo pre-merge >> hook-events\n",
@@ -250,24 +242,16 @@ def test_automatic_merge_preserves_reflog_action(tmp_path, monkeypatch, custom_a
 @pytest.mark.parametrize("flow", ["sync", "ordinary", "fixed"])
 @pytest.mark.parametrize("empty", [False, True])
 @pytest.mark.parametrize("explicit_editor", [False, True])
-def test_automatic_merge_completion_keeps_native_environment(tmp_path, monkeypatch, flow, empty, explicit_editor):
+def test_automatic_merge_completion_keeps_native_environment(
+    tmp_path, restore_git_layout, monkeypatch, flow, empty, explicit_editor
+):
     if flow == "sync":
         repo, _, service, token = services(tmp_path)
         work = service.workspace.path
         before = diverge(repo, work, empty=empty)
         target = git(repo, "rev-parse", "HEAD").stdout.strip()
     else:
-        if empty:
-            repo = configured(tmp_path / "repo")
-            remote = make_bare_remote(tmp_path / "remote.git", repo)
-            peer = tmp_path / "peer"
-            git(remote, "worktree", "add", str(peer), "main")
-            git(repo, "commit", "--allow-empty", "-m", "local history")
-            git(peer, "commit", "--allow-empty", "-m", "remote history")
-            before = git(repo, "rev-parse", "HEAD").stdout.strip()
-            target = git(peer, "rev-parse", "HEAD").stdout.strip()
-        else:
-            repo, before, target = diverged(tmp_path)
+        repo, before, target = merge_repositories(tmp_path, restore_git_layout, empty=empty)
         work = repo
         git(repo, "fetch", "origin")
     events = tmp_path / "hook-events"
