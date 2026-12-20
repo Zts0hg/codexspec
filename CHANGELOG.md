@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.35] - 2026-12-20
+
+### Fixed
+
+- All 28 commands now check available evidence before asking for a decision.
+  Clarification and confirmation questions explain why the choice matters,
+  separate independent decisions and compare similar options in one scenario.
+- `review-code` traces related failures into unchanged callers and carries
+  unfinished checks across repair rounds. Final acceptance requires a fresh
+  full review. Review reports and `implement-tasks` records include enough
+  evidence to read them without the original session or local review cache.
+
+### Changed
+
+- `codexspec scan --upgrade` batches local Git object reads without fetching
+  missing objects ahead of time. It preserves the order of file checks and
+  the reason reported for the first conflict.
+- `cleanup` checks remote transport overrides in the same pass as other Git
+  settings and rejects incomplete configuration records.
+
+### For contributors
+
+- Synced the installed commands and recorded the review and clarification
+  examples, including two blind comparisons of Chinese questions.
+- CI verifies review resources in one Git batch. Tests reuse isolated copies
+  of clean installations and repositories, wait for Git maintenance to finish
+  and check the specific causes of failures across Git versions.
+- Documented how to profile parameterized tests, check fallback causes and
+  avoid unplanned network fetches during batch reads.
+- Added `cleanup` to the Claude marketplace entry for v0.7.34.
+
 ## [0.7.34] - 2026-12-16
 
 ### Added
