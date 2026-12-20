@@ -7,6 +7,9 @@ Quick notes may accumulate during work. Resume unfinished work and add each
 entry under the appropriate heading, before the next section of equal rank.
 Before delivery, read both records in full. Group related attempts, remove
 routine narration, update current status and recheck facts, links and placement.
+Verify the whole history without external storage. Omit review-cache paths or links,
+including in commands and quotations. Give the tested version, results, limitations
+and links to the originating and confirming rounds.
 Keep important failures, past outcomes and stable anchors. Use real evidence
 in place of examples. Withhold both records from fresh code reviewers.
 -->

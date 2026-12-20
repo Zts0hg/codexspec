@@ -196,6 +196,10 @@ risk or recovery. In implementation.md explain what changed, why, how it was
 checked and what remains. In review-code.md keep the evidence and conclusions
 of each review round. Link to details instead of retelling the same story.
 
+A commit, pull request, pause or new conversation does not reset acceptance.
+Resume the same feature history through the final complete review. An ordinary
+exploratory review remains read-only and does not update feature documents.
+
 Keep one continuous feature history separate from the external review runtime
 ledger. Do not group history by command invocation. Do not repeat completed
 implementation solely because the command is invoked again. Reconcile task
@@ -254,7 +258,18 @@ round and reviewed fingerprint when established. Add only necessary unique facts
 from validated results and primary or specialist evidence, with their source
 identity. Include distinct limitations and the origins of maintenance and
 follow-up obligations.
-A cache path alone cannot establish provenance. Record missing evidence honestly.
+Keep review-cache paths or links out of all feature documents, including
+commands, footnotes, quoted diagnostics and archived reports. Locate records
+outside the report via the existing runtime store. Keep any temporary lookup
+out of commits and have its owner remove it after use. Preserve retained evidence.
+
+For a new report containing a locator, request a portable rendering from the
+same evidence without rerunning the review or changing its conclusions. For
+earlier rounds of this active feature, remove only the locator, retaining
+substantive wording, attribution and verdict. If a reference stood in for
+evidence, restore the verified facts with attribution outside the report.
+If fidelity cannot be established, preserve the original, disclose the gap
+and keep delivery incomplete. Do not migrate unrelated feature histories.
 
 On resumption, reconcile older inline payloads against the preserved reports and
 available source evidence. Remove a redundant copy only after preserving every
@@ -531,6 +546,21 @@ selected-change attribution, impact, and binding obligation against raw code,
 artifacts, and deterministic evidence. Do not edit for an unverified finding,
 and do not accept or reject a finding because of reviewer confidence alone.
 
+Before editing, independently derive the rule and trace the failing input to
+the decision, state change or data flow responsible and its observable effect.
+Derive other affected cases from the rule and code before comparing with the
+reviewer's search. Check the union, including valid exceptions and any omissions.
+For each verified mechanism, compare with earlier rounds using the affected
+rule and the faulty operation under its triggering conditions. Record why
+different titles share a cause or similar symptoms have different causes.
+Never use a finding title or a review-local ID as the cause classification.
+
+On recurrence invoke Systematic Debugging Escalation (c) before repair. Supply
+all known instances and check adjacent paths. Verify the common repair with
+regression tests or repeatable checks for each affected case and valid control.
+Retain each finding ID with its round, disposition, evidence and remaining
+obligations even when one repair addresses several findings.
+
 If evidence refutes a finding, record the finding identity and refutation. Do
 not edit. A fresh complete review may clear it; the current review remains
 non-PASS and cannot be declared successful by the implementer.
@@ -757,6 +787,14 @@ the independent code review.
 For example, collapse repeated test launches into the material failure, its cause,
 the correction and the verified result. Keep a failed repair that explains a
 regression. Link to the originating finding and later review.
+
+With external review storage unavailable, read the two records as a handover.
+Trace each round from version and verdict through evidence, treatment, checks
+and subsequent review. Compare the latest summary with the actual terminal
+state. Check all documents in the active feature for review-cache paths or links,
+including earlier rounds and reference definitions. A missing final result fails
+delivery even if there are no links. A complete account with even one cache reference
+also fails. Keep the original verdict separate from this delivery decision.
 
 For each failed check, identify the location, reason and needed change, correct
 the records and repeat the review and checks. If a safe correction is impossible,
