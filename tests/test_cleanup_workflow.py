@@ -16,10 +16,27 @@ from tests.cleanup_support import (
     git,
     inspect,
     invoke,
+    pristine_repos,
     sanitized_git_env,
     setup_repo,
     workspace,
 )
+
+
+@pytest.fixture(scope="module")
+def _projects(tmp_path_factory, isolated_git_config):
+    return pristine_repos(tmp_path_factory, isolated_git_config)
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch, _projects):
+    return _projects(tmp_path, monkeypatch)
+
+
+@pytest.fixture
+def project(repo):
+    """The installation root for cases without a separate enclosing checkout."""
+    return repo
 
 
 def rendered():
@@ -152,8 +169,7 @@ def test_s9_require_original_graph_before_staged_analysis_and_each_integration()
 
 
 @pytest.mark.parametrize("diverged", [False, True])
-def test_s9_receiving_checkout_can_be_clean_but_hide_an_incoming_collision(tmp_path, monkeypatch, diverged):
-    repo = setup_repo(tmp_path, monkeypatch)
+def test_s9_receiving_checkout_can_be_clean_but_hide_an_incoming_collision(repo, tmp_path, diverged):
     path, _ = workspace(repo)
     (repo / ".git/info/exclude").write_text("*.png\n")
     if diverged:
@@ -186,10 +202,9 @@ def test_s9_receiving_checkout_can_be_clean_but_hide_an_incoming_collision(tmp_p
     assert hidden.read_bytes() == b"tracked" and saved.read_bytes() == b"unique"
 
 
-def test_s9_s13b_mixed_preservation_partial_authority_and_retry(tmp_path, monkeypatch):
+def test_s9_s13b_mixed_preservation_partial_authority_and_retry(repo):
     from codexspec.commit_runtime import commit_snapshot, snapshot
 
-    repo = setup_repo(tmp_path, monkeypatch)
     path, marker = workspace(repo)
     ignores = repo / ".git/info/exclude"
     ignores.write_text("*.png\n")
@@ -239,8 +254,7 @@ def test_s9_s13b_mixed_preservation_partial_authority_and_retry(tmp_path, monkey
     assert git(repo, "rev-parse", FEATURE).stdout.strip() == integrated["commit"]
 
 
-def test_s9_conflict_preserves_both_tips_and_working_files(tmp_path, monkeypatch):
-    repo = setup_repo(tmp_path, monkeypatch)
+def test_s9_conflict_preserves_both_tips_and_working_files(repo):
     path, marker = workspace(repo)
     for checkout, text in ((repo, "main"), (path, "feature")):
         (checkout / "README.md").write_text(text)
@@ -265,14 +279,13 @@ def test_s15a_repository_helpers_match_the_maintained_runtime():
 
 
 @pytest.mark.parametrize("ai", ["claude", "codex", "both"])
-def test_s15a_init_portable_and_recorded_for_each_host(tmp_path, monkeypatch, ai):
+def test_s15a_init_portable_and_recorded_for_each_host(repo, ai):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import read_metadata
     from codexspec.installations.render import render_installation
 
-    repo = setup_repo(tmp_path, monkeypatch)
     result = CliRunner().invoke(app, ["init", str(repo), "--force", "--ai", ai, "--lang", "zh-CN"])
     assert result.exit_code == 0, result.output
     files = read_metadata(repo)["files"]
@@ -299,12 +312,11 @@ def test_s15a_init_portable_and_recorded_for_each_host(tmp_path, monkeypatch, ai
 
 
 @pytest.mark.parametrize("destination", [SCRIPTS, PLUGIN])
-def test_s15b_unsafe_helper_rejected_before_installation(tmp_path, monkeypatch, destination):
+def test_s15b_unsafe_helper_rejected_before_installation(repo, destination):
     from typer.testing import CliRunner
 
     from codexspec import app
 
-    repo = setup_repo(tmp_path, monkeypatch)
     path = repo / destination
     path.parent.mkdir(parents=True)
     other = repo.parent / "owned-by-user"
@@ -343,12 +355,11 @@ def test_s15a_each_catalog_advertises_the_full_interface():
     assert len(descriptions) == len(catalogs) == 8
 
 
-def test_s15b_unrecorded_plugin_helper_collision_is_protected(tmp_path, monkeypatch):
+def test_s15b_unrecorded_plugin_helper_collision_is_protected(repo):
     from typer.testing import CliRunner
 
     from codexspec import app
 
-    repo = setup_repo(tmp_path, monkeypatch)
     target = repo / PLUGIN
     target.parent.mkdir(parents=True)
     target.write_bytes(b"unrelated custom tool")
@@ -431,11 +442,10 @@ def test_s15b_direct_install_does_not_overwrite_a_custom_helper(tmp_path, integr
 @pytest.mark.parametrize(
     "destination", [PLUGIN, SCRIPTS, PLUGIN.with_name("cleanup.md"), Path(".agents/skills/codexspec-cleanup/SKILL.md")]
 )
-def test_s15b_upgrade_requires_prior_ownership_of_a_differing_helper(tmp_path, monkeypatch, destination):
+def test_s15b_upgrade_requires_prior_ownership_of_a_differing_helper(project, destination):
     from codexspec.installations.metadata import METADATA, metadata_bytes
     from codexspec.installations.upgrade import apply_plan, preflight, prepare_plan
 
-    project = setup_repo(tmp_path, monkeypatch)
     name = destination.as_posix()
     previous = {".codexspec/scripts/common.sh": b"previous helper"}
     managed = project / next(iter(previous))
@@ -464,12 +474,11 @@ def test_s15b_upgrade_requires_prior_ownership_of_a_differing_helper(tmp_path, m
     assert target.read_bytes() == expected
 
 
-def test_s15b_migration_leaves_noncommand_legacy_files_in_place(tmp_path, monkeypatch):
+def test_s15b_migration_leaves_noncommand_legacy_files_in_place(project):
     from typer.testing import CliRunner
 
     from codexspec import app
 
-    project = setup_repo(tmp_path, monkeypatch)
     old = project / ".claude/commands/codexspec.cleanup-helper.py"
     old.parent.mkdir(parents=True)
     old.write_bytes(b"custom Python file")
@@ -480,7 +489,7 @@ def test_s15b_migration_leaves_noncommand_legacy_files_in_place(tmp_path, monkey
 
 
 @pytest.mark.parametrize("legacy", ["cleanup.md", "CleanUp.md", "codexspec.cleanup.md"])
-def test_s15b_legacy_cleanup_command_is_never_adopted(tmp_path, monkeypatch, legacy):
+def test_s15b_legacy_cleanup_command_is_never_adopted(project, legacy):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -488,7 +497,6 @@ def test_s15b_legacy_cleanup_command_is_never_adopted(tmp_path, monkeypatch, leg
     from codexspec.installations.metadata import METADATA, metadata_bytes
     from codexspec.installations.render import render_installation
 
-    project = setup_repo(tmp_path, monkeypatch)
     old = project / ".claude/commands" / ("codexspec." + legacy)
     old.parent.mkdir(parents=True)
     old.write_bytes(b"my custom cleanup command")
@@ -510,12 +518,11 @@ def test_s15b_legacy_cleanup_command_is_never_adopted(tmp_path, monkeypatch, leg
 
 
 @pytest.mark.parametrize("mode", ["codex", "claude", "both"])
-def test_s15b_nonforced_refresh_protects_edited_shared_helper(tmp_path, monkeypatch, initial_install, mode):
+def test_s15b_nonforced_refresh_protects_edited_shared_helper(project, monkeypatch, initial_install, mode):
     from typer.testing import CliRunner
 
     from codexspec import app
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     runner = CliRunner()
     args = ["init", ".", "--no-git", "--ai", mode, "--lang", "en"]
@@ -535,14 +542,13 @@ def test_s15b_nonforced_refresh_protects_edited_shared_helper(tmp_path, monkeypa
 
 
 @pytest.mark.parametrize("owned", [False, True])
-def test_s15b_language_update_respects_cleanup_command_ownership(tmp_path, monkeypatch, owned):
+def test_s15b_language_update_respects_cleanup_command_ownership(project, monkeypatch, owned):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA
     from codexspec.worktrees import write_worktrees
 
-    project = setup_repo(tmp_path, monkeypatch)
     runner = CliRunner()
     args = ["init", str(project), "--no-git", "--ai", "claude", "--force", "--lang", "en"]
     assert runner.invoke(app, args).exit_code == 0
@@ -564,7 +570,7 @@ def test_s15b_language_update_respects_cleanup_command_ownership(tmp_path, monke
         assert path.read_bytes() == original
 
 
-def test_s15b_previous_caller_keeps_one_step_upgrade_and_checks_git(tmp_path, monkeypatch):
+def test_s15b_previous_caller_keeps_one_step_upgrade_and_checks_git(project, monkeypatch):
     """DEC-003 applies only to clean committed files in the previous caller."""
     import importlib.util
     import sys
@@ -580,7 +586,6 @@ def test_s15b_previous_caller_keeps_one_step_upgrade_and_checks_git(tmp_path, mo
     monkeypatch.setitem(sys.modules, name, previous)
     spec.loader.exec_module(previous)
 
-    project = setup_repo(tmp_path, monkeypatch)
     files = render_installation(project, "both", "en")
     managed = ".codexspec/scripts/commit-staged-helper.py"
     (project / managed).parent.mkdir(parents=True)
@@ -626,14 +631,13 @@ def test_s15b_previous_caller_keeps_one_step_upgrade_and_checks_git(tmp_path, mo
     ],
 )
 def test_s15b_nonforced_refresh_checks_git_newlines(
-    tmp_path, monkeypatch, initial_install, mode, helper, conversion, count
+    project, monkeypatch, initial_install, mode, helper, conversion, count
 ):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA, digest
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     runner = CliRunner()
     args = ["init", ".", "--no-git", "--ai", mode, "--lang", "en"]
@@ -786,13 +790,12 @@ def test_s15b_initial_install_copies_only_pristine_outputs(tmp_path, monkeypatch
         ("both", PLUGIN.with_name("cleanup.md")),
     ],
 )
-def test_s15b_init_preserves_tracked_deletions(tmp_path, monkeypatch, initial_install, mode, path, staged):
+def test_s15b_init_preserves_tracked_deletions(project, monkeypatch, initial_install, mode, path, staged):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     cli = CliRunner()
     args = ["init", ".", "--no-git", "--ai", mode, "--lang", "en"]
@@ -875,11 +878,10 @@ def test_s15b_helper_refresh_observes_effective_git_mode(tmp_path, monkeypatch, 
 
 
 @pytest.mark.parametrize("path", [CLEANUP_SKILL, PLUGIN, PLUGIN.with_name("cleanup.md"), Path("bundle/cleanup.md")])
-def test_s15b_direct_install_preserves_missing_tracked_cleanup_file(tmp_path, monkeypatch, path):
+def test_s15b_direct_install_preserves_missing_tracked_cleanup_file(repo, path):
     from codexspec.commands import install_commands_to_subdir
     from codexspec.integrations.codex import CodexIntegration
 
-    repo = setup_repo(tmp_path, monkeypatch)
     project = repo / "nested"
     target = project / path
     target.parent.mkdir(parents=True)
@@ -897,12 +899,11 @@ def test_s15b_direct_install_preserves_missing_tracked_cleanup_file(tmp_path, mo
     assert not any(item.is_file() for item in project.rglob("*"))
 
 
-def test_s15b_fresh_install_with_unborn_head(tmp_path, monkeypatch):
+def test_s15b_fresh_install_with_unborn_head(project, monkeypatch):
     from typer.testing import CliRunner
 
     from codexspec import app
 
-    project = setup_repo(tmp_path, monkeypatch)
     git(project, "switch", "--orphan", "new")
     monkeypatch.chdir(project)
     result = CliRunner().invoke(app, ["init", ".", "--ai", "both", "--lang", "en", "--no-git"])
@@ -910,12 +911,11 @@ def test_s15b_fresh_install_with_unborn_head(tmp_path, monkeypatch):
     assert all((project / path).is_file() for path in (SCRIPTS, PLUGIN, PLUGIN.with_name("cleanup.md"), CLEANUP_SKILL))
 
 
-def test_s15b_explicit_force_reinstalls_removed_claude_directory(tmp_path, monkeypatch, initial_install):
+def test_s15b_explicit_force_reinstalls_removed_claude_directory(project, monkeypatch, initial_install):
     from typer.testing import CliRunner
 
     from codexspec import app
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     cli = CliRunner()
     args = ["init", ".", "--no-git", "--ai", "claude", "--lang", "en", "--force"]
@@ -935,14 +935,13 @@ def test_s15b_explicit_force_reinstalls_removed_claude_directory(tmp_path, monke
 @pytest.mark.parametrize(
     "variant", ["body", "header", "crlf", "empty-description", "empty-hint", "quoted", "block", "alias", "ordinary"]
 )
-def test_s15b_language_change_preserves_every_unrelated_command_byte(tmp_path, monkeypatch, initial_install, variant):
+def test_s15b_language_change_preserves_every_unrelated_command_byte(project, monkeypatch, initial_install, variant):
     import yaml
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.worktrees import write_worktrees
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     runner = CliRunner()
     initial_install(project, runner, ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"])
@@ -1053,14 +1052,13 @@ def test_s15b_nested_repository_owns_deletions(tmp_path, monkeypatch, initial_in
     ],
 )
 def test_s15b_effective_legacy_conversion_policy(
-    tmp_path, monkeypatch, initial_install, mode, policy, auto, edited_in_git
+    project, monkeypatch, initial_install, mode, policy, auto, edited_in_git
 ):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA, digest
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     args = ["init", ".", "--no-git", "--ai", mode, "--lang", "en"]
     runner = CliRunner()
@@ -1095,7 +1093,7 @@ def test_s15b_effective_legacy_conversion_policy(
 
 
 @pytest.mark.parametrize("when", ["before", "render", "prompt", "stable", "metadata-change"])
-def test_s15b_scan_keeps_inventory_authority_through_confirmation(tmp_path, monkeypatch, when):
+def test_s15b_scan_keeps_inventory_authority_through_confirmation(project, monkeypatch, when):
     from contextlib import contextmanager
 
     from typer.testing import CliRunner
@@ -1105,7 +1103,6 @@ def test_s15b_scan_keeps_inventory_authority_through_confirmation(tmp_path, monk
     from codexspec.installations.metadata import METADATA, metadata_bytes, read_metadata
     from codexspec.installations.upgrade import project_options
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     destination = project / SCRIPTS
     destination.parent.mkdir(parents=True)
@@ -1163,7 +1160,7 @@ def test_s15b_scan_keeps_inventory_authority_through_confirmation(tmp_path, monk
     "variant",
     ["custom", "folder", "claude", "codex", "scripts", "skill-parent", "language", "metadata", "direct", "ordinary"],
 )
-def test_s15b_mounted_installation_paths_rejected_before_writes(tmp_path, monkeypatch, initial_install, variant):
+def test_s15b_mounted_installation_paths_rejected_before_writes(project, monkeypatch, initial_install, variant):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -1173,7 +1170,6 @@ def test_s15b_mounted_installation_paths_rejected_before_writes(tmp_path, monkey
     from codexspec.integrations.codex import CodexIntegration
     from codexspec.worktrees import write_worktrees
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     runner = CliRunner()
     templates = ROOT / "templates/commands"
@@ -1221,11 +1217,10 @@ def test_s15b_mounted_installation_paths_rejected_before_writes(tmp_path, monkey
 
 
 @pytest.mark.parametrize("stage", ["staged", "unstaged", "late", "new"])
-def test_s15b_upgrade_rechecks_the_owner_of_absent_cleanup_files(tmp_path, monkeypatch, stage):
+def test_s15b_upgrade_rechecks_the_owner_of_absent_cleanup_files(project, stage):
     from codexspec.installations.metadata import METADATA, metadata_bytes
     from codexspec.installations.upgrade import UnsafeProjectError, apply_plan, preflight, prepare_plan
 
-    project = setup_repo(tmp_path, monkeypatch)
     name = CLEANUP_SKILL.as_posix()
     file = project / name
     desired = {name: b"new command"}
@@ -1312,13 +1307,12 @@ def test_s15b_nested_existing_helper_checks_its_own_index(tmp_path, monkeypatch,
 
 
 @pytest.mark.parametrize("change", ["created", "modified", "deleted", "manifest", "stable"])
-def test_s15b_init_revalidates_cleanup_after_command_confirmation(tmp_path, monkeypatch, initial_install, change):
+def test_s15b_init_revalidates_cleanup_after_command_confirmation(project, monkeypatch, initial_install, change):
     from typer.testing import CliRunner
 
     from codexspec import Confirm, app
     from codexspec.installations.metadata import METADATA
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     runner = CliRunner()
     args = ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"]
@@ -1360,13 +1354,12 @@ def test_s15b_init_revalidates_cleanup_after_command_confirmation(tmp_path, monk
 
 
 @pytest.mark.parametrize("change", ["body", "header", "stage-only", "unaltered-version"])
-def test_s15b_reinit_keeps_existing_local_cleanup_command(tmp_path, monkeypatch, initial_install, change):
+def test_s15b_reinit_keeps_existing_local_cleanup_command(project, monkeypatch, initial_install, change):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA, digest
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     runner = CliRunner()
     args = ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"]
@@ -1433,7 +1426,7 @@ def test_s15b_mount_checks_use_actual_host_when_rendering_scripts(tmp_path, monk
     "when",
     ["stable", "same", "new", "last", "auto", "retired", "staged-record", "staged-helper", "config", "published"],
 )
-def test_s15b_upgrade_preserves_ownership_between_atomic_writes(tmp_path, monkeypatch, when):
+def test_s15b_upgrade_preserves_ownership_between_atomic_writes(project, monkeypatch, when):
     from contextlib import contextmanager
 
     from typer.testing import CliRunner
@@ -1442,7 +1435,6 @@ def test_s15b_upgrade_preserves_ownership_between_atomic_writes(tmp_path, monkey
     from codexspec.installations import cli, upgrade
     from codexspec.installations.metadata import METADATA, metadata_bytes
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     helper = project / SCRIPTS
     helper.parent.mkdir(parents=True)
@@ -1515,11 +1507,10 @@ def test_s15b_upgrade_preserves_ownership_between_atomic_writes(tmp_path, monkey
     "path", [PLUGIN, PLUGIN.with_name("cleanup.md"), Path("tools/bundle/cleanup.md"), CLEANUP_SKILL]
 )
 @pytest.mark.parametrize("case", ["staged", "unstaged", "fresh", "force"])
-def test_s15b_enclosing_repository_behind_nested_installation(tmp_path, monkeypatch, path, case):
+def test_s15b_enclosing_repository_behind_nested_installation(repo, path, case):
     from codexspec.commands import install_commands_to_subdir
     from codexspec.integrations.codex import CodexIntegration
 
-    repo = setup_repo(tmp_path, monkeypatch)
     project = repo / "nested"
     target = project / path
     target.parent.mkdir(parents=True)
@@ -1553,11 +1544,11 @@ def test_s15b_enclosing_repository_behind_nested_installation(tmp_path, monkeypa
 
 
 @pytest.mark.parametrize("case", ["staged", "unstaged", "deleted-index", "clean", "independent", "gitlink"])
-def test_s15b_recorded_helper_checks_additional_enclosing_owner(tmp_path, monkeypatch, case):
+def test_s15b_recorded_helper_checks_additional_enclosing_owner(repo, case):
     from codexspec.installations.metadata import digest
     from codexspec.installations.upgrade import check_cleanup_ownership
 
-    outer = setup_repo(tmp_path, monkeypatch)
+    outer = repo
     project = outer / "inner"
     helper = project / SCRIPTS
     helper.parent.mkdir(parents=True)
@@ -1651,7 +1642,7 @@ def test_s15b_language_preserves_yaml_header_notes(tmp_path, style, command):
         "separate",
     ],
 )
-def test_s15b_language_checks_every_physical_command_output(tmp_path, monkeypatch, initial_install, case):
+def test_s15b_language_checks_every_physical_command_output(project, monkeypatch, initial_install, case):
     from typer.testing import CliRunner
 
     from codexspec import app, cleanup_runtime
@@ -1660,7 +1651,6 @@ def test_s15b_language_checks_every_physical_command_output(tmp_path, monkeypatc
     from codexspec.worktrees import write_worktrees
     from tests.cleanup_support import link
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     runner = CliRunner()
     initial_install(project, runner, ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"])
@@ -1728,12 +1718,11 @@ def test_s15b_language_checks_every_physical_command_output(tmp_path, monkeypatc
 @pytest.mark.parametrize(
     "case", ["helper", "command", "foreign", "hard", "mounted", "commit-helper", "hook", "hook-dir", "ordinary"]
 )
-def test_s15b_custom_bundle_preflights_siblings_and_companions(tmp_path, monkeypatch, case):
+def test_s15b_custom_bundle_preflights_siblings_and_companions(project, monkeypatch, case):
     from codexspec import cleanup_runtime
     from codexspec.commands import install_commands_to_subdir
     from tests.cleanup_support import link
 
-    project = setup_repo(tmp_path, monkeypatch)
     folder = project / "custom"
     folder.mkdir()
     templates = ROOT / "templates/commands"
@@ -1803,13 +1792,12 @@ def _install_bytes(path):
 
 @pytest.mark.parametrize("host", ["claude", "codex", "both"])
 @pytest.mark.parametrize("change", ["edit", "create", "remove", "crlf", "ownership", "staged", "stable"])
-def test_s15b_recheck_shared_helper_after_previous_script(tmp_path, monkeypatch, initial_install, host, change):
+def test_s15b_recheck_shared_helper_after_previous_script(project, monkeypatch, initial_install, host, change):
     from typer.testing import CliRunner
 
     from codexspec import Confirm, app, commit_runtime
     from codexspec.installations.metadata import METADATA, digest
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     path = project / SCRIPTS
     metadata = project / METADATA
@@ -1849,7 +1837,7 @@ def test_s15b_recheck_shared_helper_after_previous_script(tmp_path, monkeypatch,
 
 @pytest.mark.parametrize("caller", ["standard", "custom", "approved"])
 @pytest.mark.parametrize("change", ["edit", "create", "remove", "stable"])
-def test_s15b_recheck_plugin_helper_after_retirement(tmp_path, monkeypatch, initial_install, caller, change):
+def test_s15b_recheck_plugin_helper_after_retirement(project, monkeypatch, initial_install, caller, change):
     from typer.testing import CliRunner
 
     from codexspec import Confirm, app
@@ -1857,7 +1845,6 @@ def test_s15b_recheck_plugin_helper_after_retirement(tmp_path, monkeypatch, init
     from codexspec.installations import retirement
     from codexspec.installations.metadata import METADATA
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     path = project / ("custom/cleanup-helper.py" if caller == "custom" else PLUGIN)
     templates = ROOT / "templates/commands"
@@ -1902,7 +1889,7 @@ def test_s15b_recheck_plugin_helper_after_retirement(tmp_path, monkeypatch, init
 @pytest.mark.parametrize("host", ["claude", "codex"])
 @pytest.mark.parametrize("caller", ["direct", "approved"])
 @pytest.mark.parametrize("change", ["edit", "remove", "stable", "ownership"])
-def test_s15b_keep_command_saved_after_retirement(tmp_path, monkeypatch, initial_install, host, caller, change):
+def test_s15b_keep_command_saved_after_retirement(project, monkeypatch, initial_install, host, caller, change):
     from typer.testing import CliRunner
 
     from codexspec import Confirm, app
@@ -1911,7 +1898,6 @@ def test_s15b_keep_command_saved_after_retirement(tmp_path, monkeypatch, initial
     from codexspec.installations.metadata import METADATA
     from codexspec.integrations.codex import CodexIntegration
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     templates = ROOT / "templates/commands"
     runner = CliRunner()
@@ -1954,13 +1940,12 @@ def test_s15b_keep_command_saved_after_retirement(tmp_path, monkeypatch, initial
 
 
 @pytest.mark.parametrize("name", [SCRIPTS, PLUGIN, PLUGIN.with_name("cleanup.md"), CLEANUP_SKILL])
-def test_s15b_install_keeps_save_while_preparing_replacement(tmp_path, monkeypatch, initial_install, name):
+def test_s15b_install_keeps_save_while_preparing_replacement(project, monkeypatch, initial_install, name):
     from typer.testing import CliRunner
 
     from codexspec import app, cleanup_runtime
     from codexspec.installations.metadata import METADATA
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     target = project / name
     metadata = project / METADATA
@@ -2015,11 +2000,10 @@ def test_s15b_install_keeps_save_while_preparing_replacement(tmp_path, monkeypat
 
 
 @pytest.mark.parametrize("change", ["payload", "ownership", "record", "late-output", "stable"])
-def test_s15b_upgrade_checks_staged_replacement_before_publishing(tmp_path, monkeypatch, change):
+def test_s15b_upgrade_checks_staged_replacement_before_publishing(project, monkeypatch, change):
     from codexspec.installations.metadata import METADATA, metadata_bytes
     from codexspec.installations.upgrade import apply_plan, prepare_plan
 
-    project = setup_repo(tmp_path, monkeypatch)
     helper = project / SCRIPTS
     helper.parent.mkdir(parents=True)
     name = SCRIPTS.as_posix()
@@ -2062,13 +2046,12 @@ def test_s15b_upgrade_checks_staged_replacement_before_publishing(tmp_path, monk
 
 
 @pytest.mark.parametrize("case", ["sibling", "context", "late-sibling", "late-context", "mount", "stable"])
-def test_s15b_codex_secondary_outputs_respect_cleanup_destination(tmp_path, monkeypatch, case):
+def test_s15b_codex_secondary_outputs_respect_cleanup_destination(project, monkeypatch, case):
     from codexspec import cleanup_runtime
     from codexspec.installations import retirement
     from codexspec.integrations.codex import CodexIntegration
     from tests.cleanup_support import link
 
-    project = setup_repo(tmp_path, monkeypatch)
     templates = ROOT / "templates/commands"
     target = project / CLEANUP_SKILL
     sibling = project / ".agents/skills/codexspec-review-code/SKILL.md"
@@ -2145,7 +2128,7 @@ def test_s15b_installation_explains_redirect_before_writing(tmp_path, monkeypatc
 
 @pytest.mark.parametrize("entry", ["config", "direct"])
 @pytest.mark.parametrize("change", ["edits", "remove", "permissions", "inventory", "sibling", "replacement", "stable"])
-def test_s15b_translation_publication_preserves_late_edits(tmp_path, monkeypatch, initial_install, entry, change):
+def test_s15b_translation_publication_preserves_late_edits(project, monkeypatch, initial_install, entry, change):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -2153,7 +2136,6 @@ def test_s15b_translation_publication_preserves_late_edits(tmp_path, monkeypatch
     from codexspec.installations.metadata import METADATA
     from codexspec.worktrees import write_worktrees
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     cli = CliRunner()
     initial_install(project, cli, ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"])
@@ -2225,14 +2207,13 @@ def test_s15b_translation_publication_preserves_late_edits(tmp_path, monkeypatch
     ],
 )
 @pytest.mark.parametrize("force", [False, True])
-def test_s15b_dangling_config_cannot_become_an_installed_output(tmp_path, monkeypatch, host, target, force):
+def test_s15b_dangling_config_cannot_become_an_installed_output(project, monkeypatch, host, target, force):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA
     from tests.cleanup_support import link
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     config = project / ".codexspec/config.yml"
     config.parent.mkdir()
@@ -2252,7 +2233,7 @@ def test_s15b_dangling_config_cannot_become_an_installed_output(tmp_path, monkey
 
 @pytest.mark.parametrize("style", ["symlink", "hardlink", "normal"])
 @pytest.mark.parametrize("output", ["config", "script", "template", "context"])
-def test_s15b_later_init_writers_cannot_reach_the_shared_helper(tmp_path, monkeypatch, style, output):
+def test_s15b_later_init_writers_cannot_reach_the_shared_helper(project, monkeypatch, style, output):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -2260,7 +2241,6 @@ def test_s15b_later_init_writers_cannot_reach_the_shared_helper(tmp_path, monkey
     from codexspec.installations.upgrade import CleanupInstall
     from tests.cleanup_support import link
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     helper = project / SCRIPTS
     other = (
@@ -2298,10 +2278,9 @@ def test_s15b_later_init_writers_cannot_reach_the_shared_helper(tmp_path, monkey
 
 @pytest.mark.parametrize("name", [SCRIPTS, PLUGIN, PLUGIN.with_name("cleanup.md"), CLEANUP_SKILL])
 @pytest.mark.parametrize("change", ["leaf", "staged", "parent", "nested", "independent"])
-def test_s15b_tracked_deletion_by_physical_spelling(tmp_path, monkeypatch, name, change):
+def test_s15b_tracked_deletion_by_physical_spelling(repo, name, change):
     from codexspec.installations.upgrade import check_cleanup_destinations
 
-    repo = setup_repo(tmp_path, monkeypatch)
     target = repo / name
     alternative = target.with_name(target.name.swapcase())
     if change == "parent":
@@ -2334,7 +2313,7 @@ def test_s15b_tracked_deletion_by_physical_spelling(tmp_path, monkeypatch, name,
 
 @pytest.mark.parametrize("entry", ["init", "claude", "codex", "custom"])
 @pytest.mark.parametrize("staged", [False, True])
-def test_s15b_real_installer_honors_alias_deletions(tmp_path, monkeypatch, initial_install, entry, staged):
+def test_s15b_real_installer_honors_alias_deletions(repo, monkeypatch, initial_install, entry, staged):
     from typer.testing import CliRunner
 
     from codexspec import app
@@ -2342,7 +2321,6 @@ def test_s15b_real_installer_honors_alias_deletions(tmp_path, monkeypatch, initi
     from codexspec.installations.metadata import METADATA
     from codexspec.integrations.codex import CodexIntegration
 
-    repo = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(repo)
     cli = CliRunner()
     args = ["init", ".", "--ai", "both", "--no-git", "--lang", "en"]
@@ -2396,7 +2374,7 @@ def test_s15b_real_installer_honors_alias_deletions(tmp_path, monkeypatch, initi
 
 
 @pytest.mark.parametrize("when", ["new-config", "update-config", "prompt"])
-def test_s15b_init_honors_a_save_after_choosing_the_destination(tmp_path, monkeypatch, when):
+def test_s15b_init_honors_a_save_after_choosing_the_destination(repo, monkeypatch, when):
     from typer.testing import CliRunner
 
     import codexspec
@@ -2404,7 +2382,6 @@ def test_s15b_init_honors_a_save_after_choosing_the_destination(tmp_path, monkey
     from codexspec.installations.upgrade import CleanupInstall
     from tests.cleanup_support import link
 
-    repo = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(repo)
     helper = repo / SCRIPTS
     config = repo / ".codexspec/config.yml"
@@ -2479,14 +2456,13 @@ def _scan_release(project, monkeypatch, initial, proposed, *, release_version="1
 
 @pytest.mark.parametrize("action", ["update", "add", "retire"])
 @pytest.mark.parametrize("origin", ["here", "up", "tree", "absolute-up", "redirect", "edited"])
-def test_s15b_scan_upgrade_from_an_ordinary_child(tmp_path, monkeypatch, origin, action):
+def test_s15b_scan_upgrade_from_an_ordinary_child(project, monkeypatch, origin, action):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA, metadata_bytes
     from tests.cleanup_support import link
 
-    project = setup_repo(tmp_path, monkeypatch)
     helper = project / SCRIPTS
     name = SCRIPTS.as_posix()
     scripts = {".codexspec/scripts/common.sh": b"unchanged\n"}
@@ -2518,14 +2494,13 @@ def test_s15b_scan_upgrade_from_an_ordinary_child(tmp_path, monkeypatch, origin,
 
 @pytest.mark.parametrize("action", ["retire", "update", "add"])
 @pytest.mark.parametrize("change", ["authority", "destination", "stable"])
-def test_s15b_pending_ordinary_script_respects_new_index_changes(tmp_path, monkeypatch, change, action):
+def test_s15b_pending_ordinary_script_respects_new_index_changes(project, monkeypatch, change, action):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations import upgrade
     from codexspec.installations.metadata import METADATA, metadata_bytes
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     first = ".codexspec/scripts/common.sh"
     later = ".codexspec/scripts/review-context.sh"
@@ -2572,6 +2547,65 @@ def test_s15b_pending_ordinary_script_respects_new_index_changes(tmp_path, monke
         assert git(project, "show", ":" + name).stdout.encode() == staged
 
 
+@pytest.fixture(scope="module")
+def _initial_renders():
+    return {}
+
+
+@pytest.fixture
+def fresh_project(project, monkeypatch, _initial_renders):
+    """Reuse only the first, pristine release preview in the writer tests."""
+    from codexspec.installations import render
+
+    original = render.render_installation
+    first = True
+
+    def preview(root, ai, language):
+        nonlocal first
+        if not first:
+            # The final inventory must see the files actually written by init.
+            return original(root, ai, language)
+        first = False
+        # CLAUDE.md embeds the project name. Existing context files or an
+        # ignore file would also affect the preview, so refuse any other layout.
+        assert root == project
+        assert {p.name for p in root.iterdir()} == {".git", "README.md"}
+        key = root.name, ai, language
+        if key not in _initial_renders:
+            _initial_renders[key] = original(root, ai, language)
+        return _initial_renders[key].copy()
+
+    monkeypatch.setattr(render, "render_installation", preview)
+    return project
+
+
+def test_s15b_preview_is_private_and_publication_rereads_the_project(fresh_project, _initial_renders):
+    from codexspec.installations.render import render_installation
+
+    preview = render_installation(fresh_project, "both", "en")
+    initial = _initial_renders[fresh_project.name, "both", "en"]
+    assert preview == initial
+    del preview["AGENTS.md"]
+    assert "AGENTS.md" in initial
+    (fresh_project / "AGENTS.md").write_bytes(b"local context after preview\n")
+    final = render_installation(fresh_project, "both", "en")
+    assert b"local context after preview" in final["AGENTS.md"]
+    assert b"local context after preview" not in initial["AGENTS.md"]
+
+
+def _assert_redirect_refused(message, destination, kind):
+    # Rich can wrap the diagnostic and the path across lines.
+    if kind in {"mount", "portable"}:
+        expected = "unsafe mounted installation path"
+    elif kind == "hardlink":
+        expected = f"shared hard link: {destination}"
+    else:
+        assert kind in {"symlink", "skip"}
+        reason = "reparse point" if os.name == "nt" else "symbolic link"
+        expected = f"{reason}: {destination}"
+    assert "".join(expected.split()) in "".join(message.split()), message
+
+
 def _redirect_later_output(monkeypatch, destination, published, kind):
     from codexspec import cleanup_runtime as runtime
     from tests.cleanup_support import link
@@ -2598,14 +2632,14 @@ def _redirect_later_output(monkeypatch, destination, published, kind):
 @pytest.mark.parametrize("entry", ["direct", "codex", "both"])
 @pytest.mark.parametrize("after", ["render", "section", "profile", "commit"])
 @pytest.mark.parametrize("kind", ["symlink", "hardlink", "mount", "portable", "unrelated"])
-def test_s15b_revalidate_every_context_writer(tmp_path, monkeypatch, entry, after, kind):
+def test_s15b_revalidate_every_context_writer(fresh_project, monkeypatch, entry, after, kind):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA
     from codexspec.integrations import codex
 
-    project = setup_repo(tmp_path, monkeypatch)
+    project = fresh_project
     monkeypatch.chdir(project)
     destination = project / "AGENTS.md"
     published = project / (CLEANUP_SKILL if entry == "direct" else SCRIPTS)
@@ -2631,18 +2665,19 @@ def test_s15b_revalidate_every_context_writer(tmp_path, monkeypatch, entry, afte
     if entry == "direct":
         try:
             api().install(project, ROOT / "templates/commands", force=True)
-            code = 0
-        except (OSError, ValueError, RuntimeError):
-            code = 1
+            code, message = 0, ""
+        except (OSError, ValueError, RuntimeError) as exc:
+            code, message = 1, str(exc)
     else:
         result = CliRunner().invoke(app, ["init", ".", "--ai", entry, "--force", "--no-git", "--lang", "en"])
-        code = result.exit_code
+        code, message = result.exit_code, result.output
     assert seen == [(published.read_bytes(), published.stat().st_mode)]
     assert (project / METADATA).is_file() == (entry != "direct" and kind == "unrelated")
     if kind == "unrelated":
         assert code == 0 and "CODEXSPEC SPECS START" in destination.read_text(encoding="utf-8")
     else:
         assert code == 1
+        _assert_redirect_refused(message, destination, kind)
         if kind in ("mount", "portable"):
             assert destination.read_bytes() == b"project-owned\n"
         else:
@@ -2656,13 +2691,13 @@ def test_s15b_revalidate_every_context_writer(tmp_path, monkeypatch, entry, afte
 @pytest.mark.parametrize(
     "kind", ["symlink", "hardlink", "mount", "portable", "unrelated", "skip", "existing", "edited"]
 )
-def test_s15b_revalidate_later_review_standard(tmp_path, monkeypatch, host, published, kind):
+def test_s15b_revalidate_later_review_standard(fresh_project, monkeypatch, host, published, kind):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA
 
-    project = setup_repo(tmp_path, monkeypatch)
+    project = fresh_project
     monkeypatch.chdir(project)
     area = project / ".codexspec/review-code"
     destination = area / "index.md"
@@ -2691,9 +2726,12 @@ def test_s15b_revalidate_later_review_standard(tmp_path, monkeypatch, host, publ
         assert destination.read_bytes() == (ROOT / "templates/review-code/index.md").read_bytes()
     elif kind == "edited":
         assert result.exit_code == 1 and not (project / METADATA).is_file()
+        reason = "installed content does not match expected release: .codexspec/review-code/index.md"
+        assert "".join(reason.split()) in "".join(result.output.split()), result.output
         assert destination.read_bytes() == b"edited\n"
     else:
         assert result.exit_code == 1 and not (project / METADATA).exists()
+        _assert_redirect_refused(result.output, destination, kind)
         if kind in ("mount", "portable"):
             assert destination.read_bytes() == b"project-owned\n"
         else:
@@ -2737,14 +2775,14 @@ def _additional_owner(project, owner):
         ("stable", "none", "helper"),
     ],
 )
-def test_s15b_scan_protects_the_actual_indices_of_all_pending_files(tmp_path, monkeypatch, side, when, subject, action):
+def test_s15b_scan_protects_the_actual_indices_of_all_pending_files(repo, monkeypatch, side, when, subject, action):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations import cli, upgrade
     from codexspec.installations.metadata import METADATA, metadata_bytes
 
-    outer = setup_repo(tmp_path, monkeypatch)
+    outer = repo
     project = outer / "inside" if side == "outer" else outer
     project.mkdir(exist_ok=True)
     monkeypatch.chdir(project)
@@ -2832,13 +2870,13 @@ def test_s15b_scan_protects_the_actual_indices_of_all_pending_files(tmp_path, mo
 
 
 @pytest.mark.parametrize("gitlink", [False, True])
-def test_s15b_scan_ignores_unowned_enclosing_paths(tmp_path, monkeypatch, gitlink):
+def test_s15b_scan_ignores_unowned_enclosing_paths(repo, monkeypatch, gitlink):
     from typer.testing import CliRunner
 
     from codexspec import app
     from codexspec.installations.metadata import METADATA, metadata_bytes
 
-    outer = setup_repo(tmp_path, monkeypatch)
+    outer = repo
     project = outer / "inside"
     project.mkdir()
     monkeypatch.chdir(project)
@@ -2862,7 +2900,7 @@ def test_s15b_scan_ignores_unowned_enclosing_paths(tmp_path, monkeypatch, gitlin
 )
 @pytest.mark.parametrize("newline", ["\n", "\r\n"])
 def test_s15b_language_respects_a_key_without_a_value_indicator(
-    tmp_path, monkeypatch, initial_install, entry, key, form, newline
+    project, monkeypatch, initial_install, entry, key, form, newline
 ):
     import yaml
     from typer.testing import CliRunner
@@ -2871,7 +2909,6 @@ def test_s15b_language_respects_a_key_without_a_value_indicator(
     from codexspec.commands.installer import update_installed_command_frontmatter
     from codexspec.worktrees import write_worktrees
 
-    project = setup_repo(tmp_path, monkeypatch)
     monkeypatch.chdir(project)
     cli = CliRunner()
     initial_install(project, cli, ["init", ".", "--no-git", "--ai", "claude", "--lang", "en"])
@@ -3060,13 +3097,13 @@ def test_s15a_s15b_command_list_never_waits_on_a_pipe(tmp_path):
 @pytest.mark.parametrize(
     "kind", ["none", "mixed", "tracked", "staged-new", "staged-delete", "modified", "alias", "unrelated"]
 )
-def test_s15b_checked_membership_in_enclosing_checkout(tmp_path, monkeypatch, size, kind):
+def test_s15b_checked_membership_in_enclosing_checkout(repo, monkeypatch, size, kind):
     from collections import Counter
 
     from codexspec.installations import upgrade
     from codexspec.installations.metadata import METADATA, SHARED_CLEANUP_HELPER
 
-    parent = setup_repo(tmp_path, monkeypatch)
+    parent = repo
     child = parent / "literal[abc]"
     names = [
         METADATA,
@@ -3086,29 +3123,55 @@ def test_s15b_checked_membership_in_enclosing_checkout(tmp_path, monkeypatch, si
     _additional_owner(child, child)
     saved = {name: upgrade.state(child, name) for name in names}
     original = upgrade.ReadOnlyGit.run
+    batch = upgrade.ReadOnlyGit.try_local_blobs
     queries = Counter()
+    runners = []
+    blobs = []
+
+    def count_batch(runner, where, ids, output):
+        runners.append(runner)
+        if where == parent:
+            queries["cat-file"] += 1
+            blobs.extend(ids)
+        return batch(runner, where, ids, output)
 
     def count(runner, where, *args, **kwargs):
+        runners.append(runner)
+        if where == parent and args[0] == "cat-file":
+            blobs.append(args[2])
         if where == parent:
             queries[args[0]] += 1
         return original(runner, where, *args, **kwargs)
 
     monkeypatch.setattr(upgrade.ReadOnlyGit, "run", count)
+    monkeypatch.setattr(upgrade.ReadOnlyGit, "try_local_blobs", count_batch)
     indexes = [location / ".git/index" for location in (child, parent)]
+    previous = None
 
     def check(blocked):
+        nonlocal previous
         before = [p.read_bytes() for p in indexes]
         queries.clear()
+        runners.clear()
+        blobs.clear()
         if blocked:
             with pytest.raises(ValueError, match="staged|untracked"):
                 upgrade._verify_destinations(child, saved)
         else:
             upgrade._verify_destinations(child, saved)
         assert before == [p.read_bytes() for p in indexes]
+        assert runners and all(runner is runners[0] for runner in runners)
+        assert runners[0] is not previous
+        previous = runners[0]
         return tuple(queries[k] for k in ("ls-files", "diff", "ls-tree", "cat-file"))
 
     initial = check(False)
-    assert check(False) == initial
+    expected = Counter(
+        row.split()[2]
+        for row in git(parent, "--literal-pathspecs", "ls-tree", "-r", "HEAD", "--", child.name).stdout.splitlines()
+    )
+    assert Counter(blobs) == expected
+    assert check(False) == initial and Counter(blobs) == expected
     target = paths[1 if kind in {"staged-new", "alias", "none"} else 0].relative_to(parent).as_posix()
     if kind == "staged-delete":
         git(parent, "update-index", "--force-remove", "--", target)
@@ -3125,12 +3188,14 @@ def test_s15b_checked_membership_in_enclosing_checkout(tmp_path, monkeypatch, si
     if kind in {"staged-new", "modified", "staged-delete", "none", "alias"}:
         assert target in git(parent, "diff", "--cached", "--name-only").stdout.splitlines()
     blocked = kind in {"staged-new", "modified", "staged-delete", "none"} or (
-        kind == "alias" and bool(upgrade._indexed_or_staged(parent, [paths[1].relative_to(parent).as_posix()]))
+        kind == "alias"
+        and bool(upgrade._indexed_or_staged(parent, [paths[1].relative_to(parent).as_posix()], upgrade.ReadOnlyGit()))
     )
     later = check(blocked)
     assert later == check(blocked)
     owned = size if kind == "tracked" else 0 if kind == "none" else size // 2
-    assert initial == (1 + bool(owned), 1, int(bool(owned)), owned)
+    assert len(expected) == owned
+    assert initial == (1 + bool(owned), 1, int(bool(owned)), int(bool(owned)))
     if kind != "alias":
         assert later[:2] == (2, 1)
 
@@ -3138,12 +3203,11 @@ def test_s15b_checked_membership_in_enclosing_checkout(tmp_path, monkeypatch, si
 @pytest.mark.parametrize(
     "destination", [PLUGIN, PLUGIN.with_name("cleanup.md"), CLEANUP_SKILL, "CodexSpec", "codex\u017fpec", "custom"]
 )
-def test_s15b_managed_direct_force(tmp_path, monkeypatch, destination):
+def test_s15b_managed_direct_force(project, destination):
     from codexspec.commands.installer import install_commands_to_subdir
     from codexspec.installations.metadata import METADATA, metadata_bytes
     from codexspec.integrations.codex import CodexIntegration
 
-    project = setup_repo(tmp_path, monkeypatch)
     previous = {".codexspec/scripts/common.sh": b"previous"}
     file = project / next(iter(previous))
     file.parent.mkdir(parents=True)
@@ -3171,10 +3235,9 @@ def test_s15b_managed_direct_force(tmp_path, monkeypatch, destination):
 
 
 @pytest.mark.parametrize("case", ["staged", "unstaged", "sibling", "missing-sibling"])
-def test_s15b_deleted_parent_file(tmp_path, monkeypatch, case):
+def test_s15b_deleted_parent_file(project, monkeypatch, case):
     from codexspec.installations.upgrade import UnsafeProjectError, apply_plan, prepare_plan
 
-    project = setup_repo(tmp_path, monkeypatch)
     initial = {".codexspec/scripts/common.sh": b"old"}
     desired = initial | {CLEANUP_SKILL.as_posix(): b"new"}
     _scan_release(project, monkeypatch, initial, desired)
@@ -3201,11 +3264,10 @@ def test_s15b_deleted_parent_file(tmp_path, monkeypatch, case):
 
 
 @pytest.mark.parametrize("host", ["claude", "codex"])
-def test_s15b_managed_direct_repeat(tmp_path, monkeypatch, host):
+def test_s15b_managed_direct_repeat(project, monkeypatch, host):
     from codexspec.commands.installer import install_commands_to_subdir
     from codexspec.integrations.codex import CodexIntegration
 
-    project = setup_repo(tmp_path, monkeypatch)
     initial = {".codexspec/scripts/common.sh": b"old"}
     _scan_release(project, monkeypatch, initial, initial)
     templates = ROOT / "templates/commands"

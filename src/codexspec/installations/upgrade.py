@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import os
+import re
 import stat
 import subprocess
+import tempfile
 import unicodedata
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Generator
+from contextlib import closing
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
@@ -135,7 +138,7 @@ def check_cleanup_destinations(root: Path, names: Collection[str], *, overwrite:
     _verify_missing(missing)
 
 
-def _verify_missing(paths: list[Path]) -> None:
+def _verify_missing(paths: list[Path], git: ReadOnlyGit | None = None) -> None:
     # Check every relevant index, including enclosing checkouts and deletions
     # where one or more parent directories are already gone.
     by_owner: dict[Path, list[str]] = {}
@@ -152,7 +155,9 @@ def _verify_missing(paths: list[Path]) -> None:
     for repository, names in by_owner.items():
         # Git also returns descendants of directory pathspecs. A missing
         # parent conflicts only if the parent itself was a file.
-        known = _indexed_or_staged(repository, names)
+        if git is None:
+            git = ReadOnlyGit()
+        known = _indexed_or_staged(repository, names, git)
         if not known:
             continue
         # A parent pathspec can also return a differently cased sibling.
@@ -188,16 +193,13 @@ def _destination_pathspec(repository: Path, name: str) -> str:
     return f":({flags}){name}"
 
 
-def _indexed_or_staged(repository: Path, paths: list[str]) -> bytes:
+def _indexed_or_staged(repository: Path, paths: list[str], git: ReadOnlyGit) -> bytes:
     try:
-        git = ReadOnlyGit()
-        # This private runner uses explicit literal magic on *every* argument.
         # Never let a custom installation directory turn into a Git pattern.
         paths = [_destination_pathspec(repository, name) for name in paths]
-        git.env.pop("GIT_LITERAL_PATHSPECS")
         # The index still names an unstaged deletion. The cached diff sees
         # staged deletions and works on a new branch without a first commit.
-        tracked = git.run(repository, "ls-files", "-z", "--", *paths)
+        tracked = git.run(repository, "ls-files", "-z", "--", *paths, pathspec_magic=True)
         staged = git.run(
             repository,
             "diff",
@@ -209,6 +211,7 @@ def _indexed_or_staged(repository: Path, paths: list[str]) -> bytes:
             "-z",
             "--",
             *paths,
+            pathspec_magic=True,
         )
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError(f"cannot inspect installation files: {exc}") from exc
@@ -217,10 +220,10 @@ def _indexed_or_staged(repository: Path, paths: list[str]) -> bytes:
     return tracked + staged
 
 
-def _enclosing_paths(owner: Path, paths: dict[str, str]) -> dict[str, str]:
+def _enclosing_paths(owner: Path, paths: dict[str, str], git: ReadOnlyGit) -> dict[str, str]:
     """Scope one enclosing index query back to the individual destinations."""
     names = set(paths.values())
-    found = _indexed_or_staged(owner, list(paths.values()))
+    found = _indexed_or_staged(owner, list(paths.values()), git)
     if not found:
         return {}
     if len(names) == 1:
@@ -230,7 +233,7 @@ def _enclosing_paths(owner: Path, paths: dict[str, str]) -> dict[str, str]:
     # decision when a returned spelling does not uniquely identify its input.
     spellings = {unicodedata.normalize("NFD", name).casefold() for name in names}
     if not hits <= names or len(spellings) != len(names):
-        return {key: name for key, name in paths.items() if name in hits or _indexed_or_staged(owner, [name])}
+        return {key: name for key, name in paths.items() if name in hits or _indexed_or_staged(owner, [name], git)}
     return {key: name for key, name in paths.items() if name in hits}
 
 
@@ -242,6 +245,7 @@ def check_cleanup_ownership(
     targets = CLEANUP_PATHS & files.keys()
     if protect_edits:
         check_cleanup_destinations(root, targets, overwrite=False)
+    git = None
     for name in sorted(targets):
         original = state(root, name)
         if original.data is None or original.data == files[name]:
@@ -263,7 +267,10 @@ def check_cleanup_ownership(
             if not owners and b"\r\n" in original.data:
                 raise ValueError("line-ending conversion policy unavailable")
             for owner in owners:
-                _verify_file_owner(owner, path, name, original, enclosing=owner != owners[0])
+                if git is None:
+                    git = ReadOnlyGit()
+                relative = path.relative_to(owner).as_posix()
+                _verify_owner(git, owner, {name: relative}, {name: original}, enclosing=owner != owners[0])
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             raise ValueError(f"cannot verify clean cleanup {kind}: {name}: {exc}") from exc
 
@@ -445,6 +452,8 @@ def _verify_destinations(root: Path, originals: dict[str, FileState]) -> None:
     # Discard a lexical '..' only after checking the component it traversed.
     # Otherwise the same Git owner may appear as an additional checkout.
     root = installation_directory(root)
+    # Reuse only the sanitized process environment within this inspection.
+    # Each preflight and publication check starts here with fresh Git reads.
     git = ReadOnlyGit()
     repository = Path(os.fsdecode(git.run(root, "rev-parse", "--show-toplevel")).strip()).resolve()
     try:
@@ -456,7 +465,7 @@ def _verify_destinations(root: Path, originals: dict[str, FileState]) -> None:
     # The manifest grants write authority even if it will not be rewritten.
     # Its index and each other affected index may belong to multiple checkouts.
     absent = {name for name, original in originals.items() if original.data is None}
-    _verify_missing([root / name for name in sorted(absent)])
+    _verify_missing([root / name for name in sorted(absent)], git)
     additional: dict[Path, dict[str, str]] = {}
     for name in originals.keys() - absent:
         path = root / name
@@ -464,26 +473,70 @@ def _verify_destinations(root: Path, originals: dict[str, FileState]) -> None:
             if owner != repository:
                 additional.setdefault(owner, {})[name] = path.relative_to(owner).as_posix()
     for owner, selected in additional.items():
-        _verify_owner(owner, selected, originals, enclosing=owner in repository.parents)
+        _verify_owner(git, owner, selected, originals, enclosing=owner in repository.parents)
     if paths:
         _verify_git_files(git, repository, paths, originals)
 
 
-def _verify_file_owner(owner: Path, path: Path, name: str, original: FileState, *, enclosing: bool) -> None:
-    relative = path.relative_to(owner).as_posix()
-    _verify_owner(owner, {name: relative}, {name: original}, enclosing=enclosing)
-
-
-def _verify_owner(owner: Path, paths: dict[str, str], originals: dict[str, FileState], *, enclosing: bool) -> None:
+def _verify_owner(
+    git: ReadOnlyGit, owner: Path, paths: dict[str, str], originals: dict[str, FileState], *, enclosing: bool
+) -> None:
     if enclosing:
-        paths = _enclosing_paths(owner, paths)
+        paths = _enclosing_paths(owner, paths, git)
         if not paths:
             return
-    git = ReadOnlyGit()
     toplevel = os.fsdecode(git.run(owner, "rev-parse", "--show-toplevel")).removesuffix("\n")
     if Path(toplevel).resolve() != owner:
         raise ValueError(f"cannot verify Git worktree for {next(iter(paths))}")
     _verify_git_files(git, owner, paths, originals)
+
+
+@dataclass(frozen=True)
+class _TrackedFile:
+    name: str
+    git_name: str
+    data: bytes
+    mode: int
+    git_mode: str
+    oid: str
+
+
+def _committed_blobs(git: ReadOnlyGit, repository: Path, ids: list[str]) -> Generator[bytes, None, None]:
+    """Read regular files in path order, without buffering the entire installation in memory."""
+    if not ids:
+        return
+    if not all(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", oid) for oid in ids):
+        raise ValueError("invalid installation blob ID")
+    if len(ids) == 1:
+        yield git.run(repository, "cat-file", "blob", ids[0])
+        return
+    with tempfile.TemporaryFile() as stream:
+        if not git.try_local_blobs(repository, ids, stream):
+            # Some Git versions fail the entire local batch on a partial clone.
+            # Discard the incomplete stream and check each path in its original order.
+            for oid in ids:
+                yield git.run(repository, "cat-file", "blob", oid)
+            return
+        end = stream.seek(0, os.SEEK_END)
+        stream.seek(0)
+        for oid in ids:
+            header = stream.readline(128)
+            if header == oid.encode("ascii") + b" missing\n":
+                # Only this path is now due. Require the same individual read as before.
+                yield git.run(repository, "cat-file", "blob", oid)
+                continue
+            match = re.fullmatch(rb"([0-9a-f]{40}|[0-9a-f]{64}) blob (0|[1-9][0-9]*)\n", header)
+            if not match or match[1] != oid.encode("ascii"):
+                raise ValueError("missing or unexpected installation blob")
+            size = int(match[2])
+            if size >= end - stream.tell():
+                raise ValueError("truncated installation blob")
+            data = stream.read(size)
+            if len(data) != size or stream.read(1) != b"\n":
+                raise ValueError("invalid installation blob boundary")
+            yield data
+        if stream.read(1):
+            raise ValueError("unexpected trailing installation blob data")
 
 
 def _verify_git_files(
@@ -492,29 +545,40 @@ def _verify_git_files(
     index = _entries(git.run(repository, "ls-files", "--stage", "-z", "--", *paths.values()), index=True)
     head = _entries(git.run(repository, "ls-tree", "-r", "-z", "HEAD", "--", *paths.values()), index=False)
     filemode = git.run(repository, "config", "--bool", "--default", "true", "--get", "core.filemode").strip()
+    # Verify the same prefix as individual reads. A later staged conflict
+    # must not hide an earlier change in the working tree.
+    pending = []
+    conflict = None
     for name, git_name in paths.items():
         original = originals[name]
         staged = index.get(git_name)
-        committed = head.get(git_name)
-        if staged != committed:
-            raise ValueError(f"staged local modification: {name}")
-        if staged is None:
-            if original.data is not None:
-                raise ValueError(f"untracked or ignored affected file: {name}")
+        if staged != head.get(git_name):
+            conflict = f"staged local modification: {name}"
+        elif staged is None:
+            if original.data is None:
+                continue
+            conflict = f"untracked or ignored affected file: {name}"
+        elif staged[0] not in {"100644", "100755"}:
+            conflict = f"unsupported Git file type: {name}"
+        elif original.data is None or original.mode is None:
+            conflict = f"locally deleted affected file: {name}"
+        else:
+            pending.append(_TrackedFile(name, git_name, original.data, original.mode, *staged))
             continue
-        if staged[0] not in {"100644", "100755"}:
-            raise ValueError(f"unsupported Git file type: {name}")
-        if original.data is None or original.mode is None:
-            raise ValueError(f"locally deleted affected file: {name}")
-        committed_data = git.run(repository, "cat-file", "blob", staged[1])
-        # Observed CRLF bytes alone do not establish a clean Git conversion.
-        actual = original.data
-        if actual != committed_data and b"\r\n" in actual and _normalizes_crlf(git, repository, git_name):
-            actual = actual.replace(b"\r\n", b"\n")
-        if actual != committed_data:
-            raise ValueError(f"unstaged local modification: {name}")
-        if filemode == b"true" and bool(original.mode & stat.S_IXUSR) != (staged[0] == "100755"):
-            raise ValueError(f"local executable-mode modification: {name}")
+        break
+
+    with closing(_committed_blobs(git, repository, [entry.oid for entry in pending])) as contents:
+        for entry, committed_data in zip(pending, contents, strict=True):
+            actual = entry.data
+            # Observed CRLF bytes alone do not establish a clean Git conversion.
+            if actual != committed_data and b"\r\n" in actual and _normalizes_crlf(git, repository, entry.git_name):
+                actual = actual.replace(b"\r\n", b"\n")
+            if actual != committed_data:
+                raise ValueError(f"unstaged local modification: {entry.name}")
+            if filemode == b"true" and bool(entry.mode & stat.S_IXUSR) != (entry.git_mode == "100755"):
+                raise ValueError(f"local executable-mode modification: {entry.name}")
+    if conflict:
+        raise ValueError(conflict)
 
 
 def check_inputs(root: Path, inputs: dict[str, FileState]) -> None:

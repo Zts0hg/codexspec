@@ -20,15 +20,20 @@ RECORD = ".codexspec/profile/pitfalls/P-2026-1128-1127lt-1-example.md"
 OTHER = ".codexspec/profile/conventions/Con-2026-1128-1127lt-1-other.md"
 
 
+def _empty_project(root):
+    make_repo(root / "repo")
+
+
 @pytest.fixture
-def repo(tmp_path, monkeypatch):
+def repo(tmp_path, monkeypatch, restore_git_layout):
+    restore_git_layout(tmp_path, _empty_project)
     # Parent and isolated CLI checkpoints share pytest's cleanup/retention lifecycle.
     capture_root = (tmp_path / "captures").resolve()
     capture_root.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(capture_root))
     for variable in ("TMPDIR", "TEMP", "TMP"):
         monkeypatch.setenv(variable, str(capture_root))
-    path = make_repo(tmp_path / "repo")
+    path = tmp_path / "repo"
     monkeypatch.chdir(path)
     return path
 
