@@ -12,9 +12,9 @@
       "source": {
         "source": "github",
         "repo": "Zts0hg/codexspec",
-        "ref": "v0.7.34"
+        "ref": "v0.7.35"
       },
-      "version": "0.7.34",
+      "version": "0.7.35",
       "author": {
         "name": "Zts0hg"
       },
