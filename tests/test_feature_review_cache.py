@@ -10,6 +10,8 @@ from tests import test_cleanup_runtime
 from tests.cleanup_support import FEATURE, OTHER, approval, git, inspect, invoke, link, workspace
 from tests.test_cleanup_runtime import cache_root, complete, review_result
 
+_projects = test_cleanup_runtime._projects
+project_root = test_cleanup_runtime.project_root
 repo = test_cleanup_runtime.repo
 windows_cache_root = test_cleanup_runtime.windows_cache_root
 

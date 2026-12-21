@@ -34,6 +34,24 @@ def isolated_git_config(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return config
 
 
+@pytest.fixture(scope="session")
+def restore_git_layout(tmp_path_factory, isolated_git_config):
+    """Opt in to a private copy of a known layout. Never reuse live Git state."""
+    from tests.cleanup_git_seed import seed_factory
+
+    def build(root, _patch, prepare, *args):
+        return prepare(root, *args)
+
+    initial = seed_factory(tmp_path_factory, isolated_git_config, build)
+
+    def restore(tmp_path, prepare, *args):
+        seed, details = initial(prepare, *args)
+        seed.restore(tmp_path.resolve())
+        return details
+
+    return restore
+
+
 @pytest.fixture(autouse=True)
 def isolate_git_identity(isolated_git_config: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Apply the same Git identity boundary to direct pytest, hooks and CI."""

@@ -16,6 +16,7 @@ import pytest
 
 from internal import ci_policy as policy
 from tests.automation_test_support import git, make_repo
+from tests.cleanup_git_seed import seed_factory
 from tests.release_support import install_release_plugin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,9 +66,37 @@ def make_release_repo(tmp_path):
     return repo, base, head, version
 
 
+@pytest.fixture(scope="module")
+def _release_seed(tmp_path_factory, isolated_git_config):
+    def build(root, _patch):
+        _, base, head, version = make_release_repo(root)
+        return base, head, version
+
+    return seed_factory(tmp_path_factory, isolated_git_config, build)
+
+
 @pytest.fixture
-def release_repo(tmp_path):
-    return make_release_repo(tmp_path)
+def release_repo(tmp_path, _release_seed):
+    seed, details = _release_seed()
+    seed.restore(tmp_path.resolve())
+    return tmp_path / "repo", *details
+
+
+def test_release_fixture_keeps_tags_and_changes_private(release_repo, _release_seed, tmp_path_factory):
+    repo, base, head, version = release_repo
+    tag = "v" + version
+    git(repo, "tag", "-d", tag)
+    git(repo, "rm", "--", policy.MARKETPLACE)
+    copy_root = tmp_path_factory.mktemp("second").resolve()
+    seed, _ = _release_seed()
+    seed.restore(copy_root)
+    other = copy_root / "repo"
+    assert git(other, "rev-parse", tag).stdout.strip() == base
+    assert git(other, "rev-parse", "HEAD").stdout.strip() == head
+    assert not git(other, "--no-optional-locks", "status", "--porcelain").stdout
+    assert (other / policy.MARKETPLACE).is_file()
+    assert not (repo / policy.MARKETPLACE).exists()
+    assert not (repo / ".git/index").samefile(other / ".git/index")
 
 
 def test_release_fixture_uses_product_outputs_even_before_self_bootstrap(tmp_path, monkeypatch):
@@ -116,12 +145,20 @@ def runs_query(sha):
     return f"/repos/Zts0hg/codexspec/actions/workflows/ci.yml/runs?event=push&head_sha={sha}&page=1&per_page=100"
 
 
-def assert_full_fallback(result, *, error=None):
+def assert_full_fallback(result, *, reason="unproved-inputs", error=None):
     assert result["mode"] == "full" and result["marketplace_changed"] and result["proof"] is None
     if error is None:
-        assert result["reason"] == "unproved-inputs"
+        assert result["reason"] == reason and "error" not in result
     else:
         assert result["reason"] == "evidence-error" and result["error"] == error.__name__
+
+
+def assert_changed_scope(repo, base, head):
+    """A mixed change must select the full suite before asking for run evidence."""
+    api = Mock()
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", api)
+    api.assert_not_called()
+    assert_full_fallback(result, reason="full-change-scope")
 
 
 def test_review_objects_read_once_per_reference_check(release_repo, monkeypatch):
@@ -309,8 +346,7 @@ def test_mixed_changes_cannot_reuse(release_repo, path, content):
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content)
     head = commit(repo)
-    run, jobs = evidence(base)
-    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+    assert_changed_scope(repo, base, head)
 
 
 @pytest.mark.parametrize(
@@ -395,7 +431,8 @@ def test_bad_marketplace_blocks_reference(release_repo, payload):
     head = commit(repo)
     with pytest.raises(policy.PolicyError):
         policy.validate_reference(repo, head, "Zts0hg/codexspec")
-    assert policy.assess(repo, base, head, "Zts0hg/codexspec", lambda _: None)["mode"] == "full"
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", lambda _: None)
+    assert_full_fallback(result, error=json.JSONDecodeError if payload == "{" else policy.PolicyError)
 
 
 @pytest.mark.parametrize("defect", ["command", "hook", "helper", "resource", "version", "repo", "ref", "tag-moved"])
@@ -518,7 +555,7 @@ def test_workflow_retains_platform_native_and_archive_obligations():
 
 
 @pytest.mark.parametrize("defect", ["source", "mode", "other-field", "json-type", "unmerged", "tag-race"])
-def test_equivalence_requires_all_inputs_and_stable_ancestor(release_repo, defect):
+def test_equivalence_requires_all_inputs_and_stable_ancestor(release_repo, defect, monkeypatch):
     repo, base, head, version = release_repo
     run, jobs = evidence(base)
     get = client_for(run, jobs)
@@ -572,7 +609,24 @@ def test_equivalence_requires_all_inputs_and_stable_ancestor(release_repo, defec
             git(repo, "tag", "-f", "v" + version, head)
             return original(path)
 
-    assert policy.assess(repo, base, head, "Zts0hg/codexspec", get)["mode"] == "full"
+    lookup = Mock(wraps=policy.reference)
+    monkeypatch.setattr(policy, "reference", lookup)
+    api = Mock(wraps=get)
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", api)
+    if defect == "tag-race":
+        assert api.call_args_list == [
+            call(runs_query(base)),
+            call("/repos/Zts0hg/codexspec/actions/runs/123/jobs?filter=latest&page=1&per_page=100"),
+        ]
+        assert lookup.call_count == 2
+        assert_full_fallback(result, error=policy.PolicyError)
+    else:
+        api.assert_not_called()
+        if defect in {"other-field", "json-type"}:
+            lookup.assert_not_called()
+        else:
+            lookup.assert_called_once()
+        assert_full_fallback(result, error=subprocess.CalledProcessError if defect == "unmerged" else None)
 
 
 def test_full_reference_checks_immutable_tag_not_unreleased_resources(release_repo):
@@ -580,8 +634,7 @@ def test_full_reference_checks_immutable_tag_not_unreleased_resources(release_re
     (repo / "templates/review-code/future.md").write_text("unreleased resource")
     head = commit(repo)
     assert policy.validate_reference(repo, head, "Zts0hg/codexspec")["tag_commit"] == base
-    run, jobs = evidence(base)
-    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+    assert_changed_scope(repo, base, head)
 
 
 @pytest.mark.parametrize(
@@ -618,8 +671,10 @@ def test_decimal_precision_change_outside_ref_never_reuses(release_repo):
     data["extra"] = 1.0
     (repo / policy.MARKETPLACE).write_text(json.dumps(data))
     head = commit(repo)
-    run, jobs = evidence(tag_source)
-    assert policy.assess(repo, base, head, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+    api = Mock()
+    result = policy.assess(repo, base, head, "Zts0hg/codexspec", api)
+    api.assert_not_called()
+    assert_full_fallback(result, reason="unsupported-metadata-number")
 
 
 @pytest.mark.parametrize(
@@ -673,7 +728,7 @@ def test_bad_tag_hook_blocks_full_fallback(release_repo, defect):
     entry["plugins"][0]["source"]["ref"] = "v" + version
     marketplace.write_text(json.dumps(entry))
     head = commit(repo)
-    assert policy.assess(repo, broken, head, "Zts0hg/codexspec", lambda _: None)["mode"] == "full"
+    assert_changed_scope(repo, broken, head)
     with pytest.raises(policy.PolicyError, match="hook"):
         policy.validate_reference(repo, head, "Zts0hg/codexspec")
 
@@ -743,7 +798,7 @@ def test_bad_tag_cli_version_blocks_full_fallback(release_repo, defect):
     data["plugins"][0]["source"]["ref"] = "v" + version
     marketplace.write_text(json.dumps(data), encoding="utf-8")
     head = commit(repo)
-    assert policy.assess(repo, broken, head, "Zts0hg/codexspec", lambda _: None)["mode"] == "full"
+    assert_changed_scope(repo, broken, head)
     with pytest.raises(policy.PolicyError, match="CLI version"):
         policy.validate_reference(repo, head, "Zts0hg/codexspec")
 
@@ -889,7 +944,7 @@ def test_tagged_python_format_blocks_full_fallback(release_repo, resource, suffi
     data["plugins"][0]["version"] = version
     metadata.write_text(json.dumps(data))
     head = commit(repo)
-    assert policy.assess(repo, broken, head, "Zts0hg/codexspec", lambda _: None)["mode"] == "full"
+    assert_changed_scope(repo, broken, head)
     with pytest.raises(policy.PolicyError, match="Python|CLI version"):
         policy.validate_reference(repo, head, "Zts0hg/codexspec")
 
@@ -993,5 +1048,7 @@ def test_s16a_adding_to_the_menu_requires_full_ci(release_repo):
     git(repo, "checkout", head, "--", policy.MARKETPLACE)
     new = commit(repo)
     assert policy.validate_reference(repo, new, "Zts0hg/codexspec")["tag_commit"] == source
-    run, jobs = evidence(source)
-    assert policy.assess(repo, source, new, "Zts0hg/codexspec", client_for(run, jobs))["mode"] == "full"
+    api = Mock()
+    result = policy.assess(repo, source, new, "Zts0hg/codexspec", api)
+    api.assert_not_called()
+    assert_full_fallback(result)

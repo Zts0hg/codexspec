@@ -2,11 +2,12 @@
 
 import json
 import shutil
+from functools import partial
 from pathlib import Path
 
 import pytest
 
-from tests.cleanup_git_seed import GitSeed
+from tests.cleanup_git_seed import GitSeed, seed_factory
 from tests.cleanup_support import (
     FEATURE,
     OTHER,
@@ -78,45 +79,43 @@ def _assert_removed_refs(repo, remote, *, server=None, retained=None):
 
 @pytest.fixture(scope="module")
 def _initial_states(tmp_path_factory, isolated_git_config):
-    from functools import cache
-    from tempfile import TemporaryDirectory
-
-    # Finish automatic maintenance before capturing the entire repository. Keep
-    # this override outside the seed so restored checkouts use normal settings.
-    config = tmp_path_factory.mktemp("cleanup-config") / "config"
-    config.write_bytes(
-        isolated_git_config.read_bytes() + b"\n[maintenance]\n\tautoDetach = false\n[gc]\n\tautoDetach = false\n"
-    )
-
-    @cache
-    def build(kind):
-        # Build lazily, after the per-test Git identity has been isolated.
-        with (
-            TemporaryDirectory(dir=tmp_path_factory.getbasetemp(), prefix="cleanup-seed-") as directory,
-            pytest.MonkeyPatch.context() as patch,
-        ):
-            root = Path(directory).resolve()
-            patch.setenv("GIT_CONFIG_GLOBAL", str(config))
-            project = setup_repo(root, patch)
-            tip = None
+    def build(root, patch, kind):
+        project = setup_repo(root, patch)
+        tip = None
+        if kind in {"branch", "checkout"}:
+            checkout, _ = workspace(project)
             if kind == "branch":
-                checkout, _ = workspace(project)
                 git(project, "worktree", "remove", str(checkout))
-            elif kind in {"merged", "unmerged"}:
-                tip = _create_remote(project, merged=kind == "merged")
-            else:
-                assert kind == "plain"
-            return GitSeed.capture(root), tip
+        elif kind in {"merged", "unmerged"}:
+            tip = _create_remote(project, merged=kind == "merged")
+        else:
+            assert kind == "plain"
+        return tip
 
-    return build
+    return seed_factory(tmp_path_factory, isolated_git_config, build)
+
+
+@pytest.fixture(scope="module")
+def _reader_states(tmp_path_factory, isolated_git_config, _initial_states):
+    """Only the pristine linked checkout is shared as bytes. No approvals or reader settings."""
+
+    def build(root, patch, kind, owner):
+        base, tip = _initial_states(kind)
+        base.restore(root)
+        project = project_path(root, patch)
+        assert owner == "client" or (owner == "server" and kind == "merged")
+        add_reader(project if owner == "client" else root / "server.git")
+        return tip
+
+    return seed_factory(tmp_path_factory, isolated_git_config, build)
 
 
 @pytest.fixture
-def scenario(_initial_states, tmp_path, monkeypatch):
+def scenario(_initial_states, _reader_states, tmp_path, monkeypatch):
     project = project_path(tmp_path, monkeypatch)
 
-    def prepare(kind):
-        seed, tip = _initial_states(kind)
+    def prepare(kind, *, reader=None):
+        seed, tip = _initial_states(kind) if reader is None else _reader_states(kind, reader)
         seed.restore(project.parent)
         return project, tip
 
@@ -126,6 +125,37 @@ def scenario(_initial_states, tmp_path, monkeypatch):
 @pytest.fixture
 def repo(scenario):
     return scenario("plain")[0]
+
+
+@pytest.fixture
+def checkout_reader(scenario):
+    project, _ = scenario("checkout", reader="client")
+    checkout = Path(str(project) + "-codexspec-worktrees") / FEATURE
+    return project, checkout, project.parent / "viewer"
+
+
+@pytest.mark.parametrize(
+    "kind,owner", [("checkout", "client"), ("branch", "client"), ("merged", "client"), ("merged", "server")]
+)
+def test_s7_s12b_reader_checkouts_are_private(tmp_path, tmp_path_factory, _reader_states, kind, owner):
+    seed, _ = _reader_states(kind, owner)
+    first = tmp_path.resolve()
+    second = tmp_path_factory.mktemp("reader-peer-").resolve()
+    for root in (first, second):
+        seed.restore(root)
+        viewer = root / "viewer"
+        common = root / ("server.git" if owner == "server" else "project with spaces/.git")
+        result = git(viewer, "rev-parse", "--path-format=absolute", "--git-common-dir", "--absolute-git-dir")
+        origin, admin = map(Path, result.stdout.splitlines())
+        assert origin == common and admin.parent == common / "worktrees"
+        assert Path((admin / "gitdir").read_text(encoding="utf-8").strip()) == viewer / ".git"
+        assert (admin / "HEAD").read_bytes().strip() == b"ref: refs/heads/reader"
+    git(first / "viewer", "config", "--worktree", "branch.reader.remote", "private")
+    git(first / "viewer", "symbolic-ref", "HEAD", "refs/heads/changed")
+    assert git(first / "viewer", "symbolic-ref", "HEAD").stdout.strip() == "refs/heads/changed"
+    assert git(first / "viewer", "config", "--worktree", "branch.reader.remote").stdout.strip() == "private"
+    assert GitSeed.capture(second) == seed
+    assert git(second / "viewer", "symbolic-ref", "HEAD").stdout.strip() == "refs/heads/reader"
 
 
 @pytest.mark.parametrize("kind", ["plain", "branch", "merged", "unmerged"])
@@ -1838,7 +1868,7 @@ def test_s7_s12b_s14b_portable_mount_over_surviving_reader(scenario, monkeypatch
 def test_s7_s12b_keep_actual_fetch_sources(scenario, location, variant):
     import os
 
-    repo, source, ref, request = setup_ref_removal(scenario, location)
+    repo, source, _, request = setup_ref_removal(scenario, location)
     if location == "tracking":
         server = repo.parent / "server.git"
     else:
@@ -1851,14 +1881,10 @@ def test_s7_s12b_keep_actual_fetch_sources(scenario, location, variant):
     viewer = repo.parent / "viewer"
     git(source, "worktree", "add", "--no-track", "-b", "consumer", str(viewer), "main")
     git(source, "config", "extensions.worktreeConfig", "true")
-    if request:
-        command, packet = "remote", deletion(request, invoke(repo, "remote", request))
-    else:
-        command, packet = "apply", approval(selected(repo))
+    # The independent local branch needs a fresh grant after the fetch changes its refs.
+    selection = None if variant == "independent" and not request else _selection(repo, request)
 
-    def configure(name, value):
-        git(viewer, "config", "--worktree", "--add", name, value)
-
+    settings = []
     remote, address = "alias", str(server)
     if variant == "relative":
         address = Path(os.path.relpath(server, viewer)).as_posix()
@@ -1866,36 +1892,30 @@ def test_s7_s12b_keep_actual_fetch_sources(scenario, location, variant):
         address = server.as_uri()
     elif variant == "rewrite":
         address = "local-alias"
-        configure("url." + str(server) + ".insteadOf", address)
+        settings.append(("url", str(server), "insteadof", address))
     if variant == "direct":
         remote = address
     elif location == "tracking" and variant in {"short", "heads"}:
         remote = "origin"
     else:
-        configure("remote.alias.url", address)
+        settings.append(("remote", "alias", "url", address))
         if variant == "additional-url":
-            configure("remote.alias.url", str(repo.parent / "unused"))
-        configure("remote.alias.fetch", "+refs/heads/*:refs/remotes/alias/*")
-    configure("branch.consumer.remote", remote)
+            settings.append(("remote", "alias", "url", str(repo.parent / "unused")))
+        settings.append(("remote", "alias", "fetch", "+refs/heads/*:refs/remotes/alias/*"))
+    settings.append(("branch", "consumer", "remote", remote))
     if variant == "later":
-        configure("branch.consumer.merge", "refs/heads/main")
-    configure(
-        "branch.consumer.merge", {"short": FEATURE, "heads": "heads/" + FEATURE}.get(variant, "refs/heads/" + FEATURE)
-    )
+        settings.append(("branch", "consumer", "merge", "refs/heads/main"))
+    merge = {"short": FEATURE, "heads": "heads/" + FEATURE}.get(variant, FEATURE_REF)
+    settings.append(("branch", "consumer", "merge", merge))
+    _reader_settings(viewer, settings)
 
     before = _fetch_input(viewer, server, FEATURE_REF)
+    command, packet = selection or _selection(repo, request)
     if variant == "independent":
-        if not request:
-            packet = approval(selected(repo))
         assert invoke(repo, command, packet)["status"] == "removed"
         _assert_removed_refs(repo, request)
-    elif request:
-        _expect_source(repo, request, packet, reason="configured merge or fetch source")
     else:
-        original = _read_tip(source, ref)
-        invoke(repo, "apply", packet, error="observation changed")
-        _assert_protected(selected(repo), "configured merge or fetch source")
-        _assert_tip(source, ref, original)
+        _expect_source(repo, request, packet, location=location, reason="configured merge or fetch source")
     assert _fetch_input(viewer, server, FEATURE_REF) == before
 
 
@@ -2109,14 +2129,35 @@ def _fetch_input(viewer, provider, ref, *, remote=None, merge=True):
     return entries
 
 
+def _reader_settings(viewer, settings):
+    """Append a fixture in one write and have Git verify every key, value and duplicate in order."""
+    admin = Path(git(viewer, "rev-parse", "--absolute-git-dir").stdout.strip())
+    assert admin.parent.name == "worktrees" and admin.name == viewer.name
+    lines = []
+    expected = []
+    for section, name, key, value in settings:
+        # A URL rewrite can use a native path as its subsection. Quote both names and values.
+        lines.append(
+            f"[{section} {json.dumps(name, ensure_ascii=False)}]\n\t{key} = {json.dumps(value, ensure_ascii=False)}\n"
+        )
+        expected.append(f"{section}.{name}.{key}\n{value}")
+    with (admin / "config.worktree").open("a", encoding="utf-8", newline="\n") as config:
+        config.write("".join(lines))
+    actual = git(viewer, "config", "--worktree", "--null", "--list").stdout
+    # The rewrite fixture can already contain an unrelated url.*.insteadOf rule.
+    keys = {row.partition("\n")[0] for row in expected}
+    assert [row for row in actual.split("\0") if row.partition("\n")[0] in keys] == expected, actual
+
+
 def configure_source(viewer, address, merge, *, later=False, fetch="+refs/heads/*:refs/remotes/alias/*"):
-    git(viewer, "config", "--worktree", "remote.alias.url", address)
+    settings = [("remote", "alias", "url", address)]
     if fetch:
-        git(viewer, "config", "--worktree", "remote.alias.fetch", fetch)
-    git(viewer, "config", "--worktree", "branch.reader.remote", "alias")
+        settings.append(("remote", "alias", "fetch", fetch))
+    settings.append(("branch", "reader", "remote", "alias"))
     if later:
-        git(viewer, "config", "--worktree", "--add", "branch.reader.merge", "refs/heads/main")
-    git(viewer, "config", "--worktree", "--add", "branch.reader.merge", merge)
+        settings.append(("branch", "reader", "merge", "refs/heads/main"))
+    settings.append(("branch", "reader", "merge", merge))
+    _reader_settings(viewer, settings)
 
 
 def add_reader(source):
@@ -2140,31 +2181,24 @@ def test_s7_s12b_fetch_from_another_checkout_of_supplier(scenario, location, end
     admin = Path(git(publisher, "rev-parse", "--absolute-git-dir").stdout.strip())
     url = {"checkout": publisher, "gitfile": publisher / ".git"}.get(endpoint, admin)
     viewer = add_reader(source)
-    if target:
-        packet = deletion(target, invoke(repo, "remote", target))
-    else:
-        packet = approval(selected(repo))
+    selection = None if endpoint == "separate" else _selection(repo, target)
     configure_source(viewer, str(url), "refs/heads/" + FEATURE)
     before = _fetch_input(viewer, server, FEATURE_REF)
+    operation, packet = selection or _selection(repo, target)
     if endpoint == "separate":
-        if target:
-            result = invoke(repo, "remote", deletion(target, invoke(repo, "remote", target)))
-        else:
-            result = invoke(repo, "apply", approval(selected(repo)))
-        assert result["status"] == "removed"
+        assert invoke(repo, operation, packet)["status"] == "removed"
         _assert_removed_refs(repo, target)
     else:
-        _expect_source(repo, target, packet, reason="configured merge or fetch source")
+        _expect_source(repo, target, packet, location=location, reason="configured merge or fetch source")
     assert _fetch_input(viewer, server, FEATURE_REF) == before
 
 
 @pytest.mark.parametrize("style", ["admin", "missing", "checkout", "gitfile", "relative", "rewrite", "other"])
-def test_s7_s8_fetch_uses_worktree_as_address(repo, style):
+def test_s7_s8_fetch_uses_worktree_as_address(checkout_reader, style):
     import os
 
-    path, _ = workspace(repo)
+    repo, path, viewer = checkout_reader
     admin = Path(git(path, "rev-parse", "--absolute-git-dir").stdout.strip())
-    viewer = add_reader(repo)
     if style == "missing":
         path.rename(repo.parent / "vacated")
     item = selected(repo)
@@ -2194,8 +2228,7 @@ def test_s7_s8_fetch_uses_worktree_as_address(repo, style):
 
 @pytest.mark.parametrize("form", ["full", "partial", "short", "later", "uri", "missing-map", "receiver", "other"])
 def test_s12b_local_tracking_is_a_fetch_source(scenario, form):
-    repo, source, ref, request = setup_ref_removal(scenario, "tracking")
-    viewer = add_reader(source)
+    repo, _, ref, request, viewer = _git_reader(scenario, "tracking")
     packet = deletion(request, invoke(repo, "remote", request))
     endpoint = repo
     if form in {"receiver", "other"}:
@@ -2217,7 +2250,7 @@ def test_s12b_local_tracking_is_a_fetch_source(scenario, form):
         assert invoke(repo, "remote", packet)["status"] == "removed"
         _assert_removed_refs(repo, request)
     else:
-        _expect_source(repo, request, packet, reason="configured merge or fetch source")
+        _expect_source(repo, request, packet, location="tracking", reason="configured merge or fetch source")
     assert _fetch_input(viewer, endpoint, ref) == before
 
 
@@ -2435,26 +2468,39 @@ def _target_tips(repo, request, *, server=None):
     return _read_tip(server or repo.parent / "server.git", FEATURE_REF), _read_tip(repo, TRACKING_REF)
 
 
-def _expect_source(repo, request, packet, *, reason, server=None, before=None):
+def _expect_source(repo, request, packet, *, reason, location=None, server=None, before=None):
+    # A different reader, or an unresolvable push expression, can also block removal.
+    # Check the decision on both a fresh inspection and the previously issued grant.
+    if location is not None:
+        owner = {
+            "branch": "HEAD, symbolic ref, upstream or another name uses this branch",
+            "tracking": DEPENDENCY["tracking"],
+            "client-reads-receiver": DEPENDENCY["tracking"],
+            "receiving": DEPENDENCY["receiving"],
+            "receiver-reads-client": "receiving checkout uses client tracking ref",
+        }[location]
+        reason = f"{owner}: {reason}"
     if before is None:
         before = _target_tips(repo, request, server=server)
     if request:
-        invoke(repo, "remote", request, error=reason)
-        invoke(repo, "remote", packet, error=reason)
+        for data in (request, packet):
+            blocked = invoke(repo, "remote", data, error=reason)
+            assert blocked["error"] == reason, blocked
     else:
-        _assert_protected(selected(repo), reason)
+        item = selected(repo)
+        _assert_protected(item, reason)
+        assert item["reason"] == reason, item
         invoke(repo, "apply", packet, error="observation changed")
     assert _target_tips(repo, request, server=server) == before
 
 
 @pytest.mark.parametrize("transport", ["fetch", "push"])
 @pytest.mark.parametrize("address", ["worktree", "gitfile", "admin", "missing", "relative", "rewrite", "other"])
-def test_s7_s8_configured_remote_keeps_its_address_without_merge(repo, address, transport):
+def test_s7_s8_configured_remote_keeps_its_address_without_merge(checkout_reader, address, transport):
     import os
 
-    path, _ = workspace(repo)
+    repo, path, viewer = checkout_reader
     admin = Path(git(path, "rev-parse", "--absolute-git-dir").stdout.strip())
-    viewer = add_reader(repo)
     if address == "missing":
         path.rename(repo.parent / "gone")
     item = selected(repo)
@@ -2500,11 +2546,9 @@ def test_s7_s8_configured_remote_keeps_its_address_without_merge(repo, address, 
 
 def _git_reader(scenario, location):
     side = {"client-reads-receiver": "receiving", "receiver-reads-client": "tracking"}.get(location, location)
-    repo, source, ref, request = setup_ref_removal(scenario, side)
-    reader_repo = {"client-reads-receiver": repo, "receiver-reads-client": repo.parent / "server.git"}.get(
-        location, source
-    )
-    return repo, source, ref, request, add_reader(reader_repo)
+    owner = "server" if location in {"receiving", "receiver-reads-client"} else "client"
+    repo, source, ref, request = setup_ref_removal(partial(scenario, reader=owner), side)
+    return repo, source, ref, request, repo.parent / "viewer"
 
 
 def _other_source(repo, source, ref):
@@ -2522,15 +2566,7 @@ def _check_reader_cleanup(repo, request, selection, *, location, removable, reas
         assert invoke(repo, operation, packet)["status"] == "removed"
         _assert_removed_refs(repo, request)
     else:
-        if request:
-            owner = {
-                "tracking": DEPENDENCY["tracking"],
-                "client-reads-receiver": DEPENDENCY["tracking"],
-                "receiving": DEPENDENCY["receiving"],
-                "receiver-reads-client": "receiving checkout uses client tracking ref",
-            }[location]
-            reason = f"{owner}: {reason}"
-        _expect_source(repo, request, packet, reason=reason, before=before)
+        _expect_source(repo, request, packet, reason=reason, location=location, before=before)
 
 
 def _push_preview(viewer, remote, expression, case=None):
@@ -2615,7 +2651,11 @@ def test_s7_s12b_configured_push_reads_its_local_source(scenario, location, vari
             result = git(viewer, "push", "--dry-run", "--porcelain", "export")
             assert "\trefs/heads/main:refs/heads/main\t" in result.stdout
             return None
-        return _push_preview(viewer, "export", name)
+        preview = _push_preview(viewer, "export", name)
+        source = {"short": ref, "other": "refs/heads/" + name}.get(variant, name)
+        destination = ref if variant == "same" else "refs/heads/export"
+        assert preview[0] == f"{source}:{destination}", preview
+        return preview
 
     before = preview()
     _check_reader_cleanup(
@@ -2641,12 +2681,15 @@ def test_s7_s12b_configured_source_of_an_unborn_reader(scenario, location, style
     selection = _selection(repo, request)
     git(viewer, "symbolic-ref", "HEAD", "refs/heads/pending")
     assert git(viewer, "rev-parse", "--verify", "--quiet", "HEAD", check=False).returncode == 1
-    git(viewer, "config", "--worktree", "remote.seed.url", str(source))
-    git(viewer, "config", "--worktree", "remote.seed.fetch", "+refs/*:refs/catalog/*")
-    git(viewer, "config", "--worktree", "branch.pending.remote", "seed")
+    settings = [
+        ("remote", "seed", "url", str(source)),
+        ("remote", "seed", "fetch", "+refs/*:refs/catalog/*"),
+        ("branch", "pending", "remote", "seed"),
+    ]
     if style == "later":
-        git(viewer, "config", "--worktree", "--add", "branch.pending.merge", "refs/heads/main")
-    git(viewer, "config", "--worktree", "--add", "branch.pending.merge", ref)
+        settings.append(("branch", "pending", "merge", "refs/heads/main"))
+    settings.append(("branch", "pending", "merge", ref))
+    _reader_settings(viewer, settings)
     before = _fetch_input(viewer, source, ref)
     _check_reader_cleanup(
         repo,
@@ -2684,7 +2727,9 @@ def test_s12b_receiver_depends_on_the_client_tracking_source(scenario, kind):
         assert invoke(repo, "remote", packet)["status"] == "removed"
         _assert_removed_refs(repo, request, retained=retained)
     else:
-        _expect_source(repo, request, packet, reason="configured merge or fetch source")
+        _expect_source(
+            repo, request, packet, location="receiver-reads-client", reason="configured merge or fetch source"
+        )
     assert _fetch_input(viewer, source, ref) == before
 
 
@@ -2845,11 +2890,10 @@ def test_s7_s8_failed_dependency_reads_are_scoped_to_one_inventory(repo, monkeyp
 
 @pytest.mark.parametrize("directive", ["branch.reader.remote", "branch.reader.pushRemote", "remote.pushDefault"])
 @pytest.mark.parametrize("kind", ["checkout", "gitfile", "admin", "missing", "rewrite", "distinct", "other"])
-def test_s7_s8_direct_worktree_transport_settings(repo, directive, kind):
+def test_s7_s8_direct_worktree_transport_settings(checkout_reader, directive, kind):
     import os
 
-    target, _ = workspace(repo)
-    viewer = add_reader(repo)
+    repo, target, viewer = checkout_reader
     admin = Path(git(target, "rev-parse", "--absolute-git-dir").stdout.strip())
     if kind == "missing":
         target.rename(repo.parent / "gone")
@@ -2874,7 +2918,7 @@ def test_s7_s8_direct_worktree_transport_settings(repo, directive, kind):
     def check():
         if push:
             result = git(viewer, "-c", "push.default=current", "push", "--dry-run", "--porcelain")
-            assert "reader" in result.stdout
+            assert "\trefs/heads/reader:refs/heads/reader\t" in result.stdout, result
         else:
             _fresh_fetch(viewer)
 
@@ -2890,11 +2934,10 @@ def test_s7_s8_direct_worktree_transport_settings(repo, directive, kind):
 
 
 @pytest.mark.parametrize("use", ["fetch", "push", "tagOpt", "http", "https", "ssh"])
-def test_s7_s8_named_remote_without_a_url_and_unrelated_hosts(repo, use):
+def test_s7_s8_named_remote_without_a_url_and_unrelated_hosts(checkout_reader, use):
     import os
 
-    target, _ = workspace(repo)
-    viewer = add_reader(repo)
+    repo, target, viewer = checkout_reader
     row = selected(repo)
     name = Path(os.path.relpath(target, viewer)).as_posix()
     if use in ("http", "https", "ssh"):
@@ -2924,9 +2967,8 @@ def test_s7_s8_named_remote_without_a_url_and_unrelated_hosts(repo, use):
 
 
 @pytest.mark.parametrize("kind", ["checkout", "missing", "expression", "primary"])
-def test_s7_s8_registration_is_a_push_revision_source(repo, kind):
-    target, _ = workspace(repo)
-    viewer = add_reader(repo)
+def test_s7_s8_registration_is_a_push_revision_source(checkout_reader, kind):
+    repo, target, viewer = checkout_reader
     admin = Path(git(target, "rev-parse", "--absolute-git-dir").stdout.strip())
     if kind == "missing":
         target.rename(repo.parent / "missing")
@@ -2971,7 +3013,7 @@ def test_s7_s12b_check_the_resolved_push_source_on_this_volume(scenario, locatio
 
     before = dry_run()
     if before:
-        _expect_source(repo, request, packet, reason="configured push source")
+        _expect_source(repo, request, packet, location=location, reason="configured push source")
         _assert_tip(source, ref, before[1])
     else:
         assert invoke(repo, operation, packet)["status"] == "removed"
@@ -3057,13 +3099,15 @@ def test_s7_s12b_unborn_reader_keeps_its_mapped_upstream(scenario, location, rea
     if reader == "second":
         git(other, "update-ref", "refs/heads/src-control", "main")
     operation, packet = _selection(repo, request)
-    git(viewer, "config", "--worktree", "remote.seed.url", str(other))
-    git(viewer, "config", "--worktree", "remote.seed.fetch", "+refs/heads/src-*:" + prefix + "*")
-    git(viewer, "config", "--worktree", f"branch.{branch}.remote", "seed")
-    key = f"branch.{branch}.merge"
+    settings = [
+        ("remote", "seed", "url", str(other)),
+        ("remote", "seed", "fetch", "+refs/heads/src-*:" + prefix + "*"),
+        ("branch", branch, "remote", "seed"),
+    ]
     if reader == "second":
-        git(viewer, "config", "--worktree", "--add", key, "refs/heads/src-control")
-    git(viewer, "config", "--worktree", "--add", key, alias)
+        settings.append(("branch", branch, "merge", "refs/heads/src-control"))
+    settings.append(("branch", branch, "merge", alias))
+    _reader_settings(viewer, settings)
     expected = prefix + ("control" if reader == "second" else requested)
 
     def check_upstreams():
@@ -3217,7 +3261,12 @@ def test_s7_s12b_admin_reader_with_unusable_inner_marker(scenario, location, kin
         _assert_removed_refs(repo, request, server=admin if source != repo else None)
     else:
         _expect_source(
-            repo, request, packet, server=admin if source != repo else None, reason="configured merge or fetch source"
+            repo,
+            request,
+            packet,
+            location=location,
+            server=admin if source != repo else None,
+            reason="configured merge or fetch source",
         )
     git(viewer, *fetch)
 
@@ -3225,8 +3274,11 @@ def test_s7_s12b_admin_reader_with_unusable_inner_marker(scenario, location, kin
 @pytest.mark.parametrize("location", ["branch", "linked", "receiving"])
 @pytest.mark.parametrize("kind", ["prior", "earlier", "typed", "zero-padded", "independent", "detached", "reflog"])
 def test_s7_s12b_push_from_a_previous_checkout(scenario, location, kind):
-    repo, source, ref, request = setup_ref_removal(scenario, "branch" if location == "linked" else location)
-    viewer = repo if location == "branch" else add_reader(source)
+    if location == "branch":
+        repo, source, ref, request = setup_ref_removal(scenario, location)
+        viewer = repo
+    else:
+        repo, source, ref, request, viewer = _git_reader(scenario, "branch" if location == "linked" else location)
     default = "main" if viewer == repo else "reader"
     git(viewer, "config", "core.logAllRefUpdates", "true")
     if location == "receiving":
@@ -3257,7 +3309,9 @@ def test_s7_s12b_push_from_a_previous_checkout(scenario, location, kind):
         assert invoke(repo, operation, packet)["status"] == "removed"
         _assert_removed_refs(repo, request)
     else:
-        _expect_source(repo, request, packet, reason="configured push source")
+        _expect_source(
+            repo, request, packet, location="receiving" if request else "branch", reason="configured push source"
+        )
         _assert_tip(source, ref, preview[1])
     assert _push_preview(viewer, "export", expression) == preview
     assert not git(destination, "for-each-ref").stdout
@@ -3373,7 +3427,11 @@ def test_s7_s12b_file_based_remote_exact_inputs(scenario, location, provider, pu
     if command:
         git(viewer, *command)
         _expect_source(
-            repo, request, packet, reason="configured push source" if push else "configured merge or fetch source"
+            repo,
+            request,
+            packet,
+            location=location,
+            reason="configured push source" if push else "configured merge or fetch source",
         )
         git(viewer, *command)
     else:
@@ -3616,7 +3674,13 @@ def test_s12b_file_endpoint_readers_on_both_sides(scenario, server, case):
         assert invoke(repo, "remote", packet)["status"] == "removed"
         _assert_removed_refs(repo, request, server=bare, retained=tip if case == "unmapped" else None)
     else:
-        _expect_source(repo, request, packet, reason="configured merge or fetch source")
+        _expect_source(
+            repo,
+            request,
+            packet,
+            location="receiver-reads-client" if server else "tracking",
+            reason="configured merge or fetch source",
+        )
         assert git(repo, "rev-parse", ref).stdout.strip() == tip
         assert git(bare, "rev-parse", "refs/heads/" + FEATURE).stdout.strip() == tip
     git(viewer, *args)
@@ -3787,7 +3851,7 @@ def test_s12b_push_default_current_input_in_feature_checkout(scenario, case):
     active = dry_run()
     assert (active is not None) == (case not in {"detached", "disabled"})
     if active and case != "independent":
-        _expect_source(repo, request, packet, reason="configured push source")
+        _expect_source(repo, request, packet, location="tracking", reason="configured push source")
         _assert_tip(repo, TRACKING_REF, active[1])
     else:
         assert invoke(repo, "remote", packet)["status"] == "removed"

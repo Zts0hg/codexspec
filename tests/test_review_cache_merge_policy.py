@@ -23,6 +23,8 @@ from tests.test_feature_review_cache import (
     set_publication_state,
 )
 
+_projects = test_cleanup_runtime._projects
+project_root = test_cleanup_runtime.project_root
 repo = test_cleanup_runtime.repo
 windows_cache_root = test_cleanup_runtime.windows_cache_root
 bare_cache_repo = test_feature_review_cache.bare_cache_repo
