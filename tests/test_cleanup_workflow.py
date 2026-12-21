@@ -107,6 +107,69 @@ def test_s2a_one_handoff_for_both_modes_and_the_repair_loop():
     in_order(procedure("quality-assessment"), "standalone round handoff", "remain usable after release")
 
 
+def test_standalone_audit_handoff_binds_only_the_declared_scorecard_and_logs():
+    lifetime = ROOT / "internal/command_templates/fragments/review-lifetime.md"
+    in_order(
+        " ".join(lifetime.read_text(encoding="utf-8").split()),
+        "begin",
+        'For `--audit` always send `{"uses":[]}` without a feature',
+        "Never call `bind-result` for an audit or emit a defect envelope",
+        "self-contained scorecard as `report.md`",
+        "`.log` or `.txt` files in the same directory",
+        "Wait for **every consumer**",
+        "invoke `finish`",
+        '"consumers_done":true,"evidence_saved":true,"accepted":true',
+        'For an accepted audit, add `"audit_files":["report.md"]`',
+        "List every audit file by name",
+        "Exclude `work/` and `owner.json`",
+        "handoff receipt",
+        "Omit `audit_files` for other reviews and holds",
+    )
+
+
+def test_standalone_audit_cleanup_requires_a_verified_handoff_and_result_approval():
+    cleanup = ROOT / "internal/command_templates/sources/cleanup.md"
+    in_order(
+        " ".join(cleanup.read_text(encoding="utf-8").split()),
+        "**Standalone reviews.**",
+        "completed, unused evidence for explicit selection",
+        "verified audit receipt",
+        "older report or an interrupted defect review",
+        "Recheck use only for standalone reviews",
+        '"dependencies_clear":true',
+        "`remove-result`",
+        "`delete_result`",
+        "For an audit, use the fingerprint from the inventory",
+    )
+
+
+def test_cleanup_discloses_nested_evidence_before_authorizing_a_historical_result():
+    cleanup = ROOT / "internal/command_templates/sources/cleanup.md"
+    in_order(
+        " ".join(cleanup.read_text(encoding="utf-8").split()),
+        "Do not compare reports",
+        "## Authorization",
+        "inspect and disclose the entire result directory",
+        "Selection includes all nested verification data",
+        "Never infer ownership from names or extensions",
+        "Keep the whole location if any content is unknown or unrelated",
+        "one explicit approval",
+        "## Execution",
+    )
+
+
+def test_cleanup_reports_prune_warning_separately_from_measured_removal():
+    cleanup = ROOT / "internal/command_templates/sources/cleanup.md"
+    in_order(
+        " ".join(cleanup.read_text(encoding="utf-8").split()),
+        "## Report and retry",
+        "`prune_warning`",
+        'keep `"status":"removed"`',
+        "`bytes_before` and `bytes_after`",
+        "Report the retained ancestor directory's `path` and `reason` separately",
+    )
+
+
 def test_s9_s13b_explicit_lifecycle_exceptions_and_recovery():
     command = " ".join(rendered()["cleanup"].split())
     assert command.index("## Read-only inventory") < command.index("## Authorization") < command.index("## Execution")
@@ -272,6 +335,7 @@ SCRIPTS = Path(".codexspec/scripts/cleanup-helper.py")
 PLUGIN = Path(".claude/commands/codexspec/cleanup-helper.py")
 
 
+@pytest.mark.self_bootstrap
 def test_s15a_repository_helpers_match_the_maintained_runtime():
     for destination in (SCRIPTS, PLUGIN):
         assert not (ROOT / destination).is_symlink()
@@ -3276,3 +3340,138 @@ def test_s15b_managed_direct_repeat(project, monkeypatch, host):
             assert install_commands_to_subdir(project / PLUGIN.parent, templates, language="de", force=True)
         else:
             assert CodexIntegration().install_skills(project, templates, language="de", force=True)
+
+
+def test_feature_cache_publication_and_cleanup_contract():
+    commands = {key: " ".join(value.split()) for key, value in rendered().items()}
+    for name in ("review-code", "implement-tasks"):
+        assert '"uses":[]' in commands[name]
+        assert "bind-result" in commands[name] and "standalone/" in commands[name]
+        assert "features/<full-feature-name>/" in commands[name]
+        assert "automatically protects the feature" not in commands[name]
+        assert "Reservations and holds do not block authorized cleanup after a feature merges" in commands[name]
+        assert "every input fingerprint in `uses`" not in commands[name]
+        assert "cross-feature reads" not in commands[name]
+        assert "`producer.json`" in commands[name] and "`producer_version`" in commands[name]
+        assert "`installed_version`" in commands[name] and "loaded plugin version" in commands[name]
+        assert "Never call `bind-result` for an audit" in commands[name]
+    for name in ("review-code", "implement-tasks", "cleanup"):
+        assert "Upgrade the cleanup command and its helper" not in commands[name]
+    assert "loop.json" in commands["implement-tasks"]
+    procedure = (ROOT / "templates/review-code/change-review.md").read_text(encoding="utf-8")
+    assert "bind-result" in procedure and "review-origin.json" in procedure
+    assert "directly in `rounds/<round>/`" in procedure
+    assert "round ID and fingerprint" in commands["implement-tasks"]
+
+
+def test_feature_cache_cleanup_uses_merge_and_independent_approvals():
+    command = " ".join(rendered()["cleanup"].split())
+    in_order(
+        command,
+        "## Read-only inventory",
+        "`feature`",
+        "`merged`",
+        "`merge_evidence`",
+        "after branch and worktree removal",
+        "Do not compare reports, supporting evidence",
+        "## Authorization",
+        "one explicit approval",
+        "fresh complete review",
+        "## Execution",
+        "original location and contents",
+        "ownership, merge status",
+        "Omit `dependencies_clear` for feature caches",
+        '"dependencies_clear":true',
+        "release-hold",
+        "remove-result",
+        "private `work/`",
+        "remove-ledger",
+        "delete_ledger",
+        "empty directories",
+        "## Report and retry",
+        "before/after directory bytes",
+    )
+    assert "Compare the reports" not in command
+    assert "Retain conflicting or incomparable copies" not in command
+    assert "independent rounds" in command
+    assert "Recheck closure, empty queues" not in command
+
+
+def test_feature_cache_eligibility_requires_merge_and_ownership_without_use_checks():
+    command = " ".join(rendered()["cleanup"].split())
+    inventory = command.split("## Read-only inventory", 1)[1].split("## Authorization", 1)[0]
+    in_order(
+        inventory,
+        "no cache operation",
+        "A verified merge establishes delivery",
+        "every attributable item",
+        "direct and workflow reviews",
+        "active reservations, holds, pending work",
+        "missing completion fields",
+        "Do not check use",
+        "workflow documents",
+        "Do not compare reports",
+    )
+    assert "Check actual use across worktrees and layouts before filtering" not in inventory
+    assert "require completed handoff and empty queues" not in inventory
+
+
+def test_feature_cache_keeps_standalone_use_and_worktree_checks_separate():
+    command = " ".join(rendered()["cleanup"].split())
+    in_order(
+        command,
+        "only without a feature filter",
+        "running, held or uncertain",
+        "completed, unused",
+        "cannot block feature cleanup",
+        "branch and worktree",
+        "running processes",
+        "## Execution",
+        "Recheck use only for standalone reviews",
+    )
+
+
+def test_feature_cache_resumption_preserves_distinct_results_for_unchanged_content():
+    commands = {key: " ".join(value.split()) for key, value in rendered().items()}
+    for name in ("review-code", "implement-tasks"):
+        in_order(
+            commands[name], "prior baseline round ID", "private invocation context", "bind-result", "invoke `finish`"
+        )
+    workflow = commands["implement-tasks"]
+    assert "association from each obligation to its originating round" in workflow
+    assert "originating round ID, fingerprint and suggestion ID" in workflow
+    in_order(
+        workflow,
+        "In `rounds`, append each reservation's `round`",
+        "`fingerprint`, `verdict` and full `review_scope`",
+        "Never replace a previous round",
+        "verify the round ID and fingerprint",
+        "each obligation's originating result",
+        "missing round ID",
+        "use a fresh complete review",
+    )
+    procedure = " ".join((ROOT / "templates/review-code/change-review.md").read_text(encoding="utf-8").split())
+    in_order(
+        procedure,
+        "Never create a fingerprint directory",
+        "never substitute another round",
+        "only one compatible round",
+        "### Incremental Review",
+        "baseline round ID",
+        "ambiguous match",
+        "complete fallback",
+        "scope is exactly `incremental baseline`",
+    )
+    cleanup = commands["cleanup"]
+    assert "Releasing a hold reclaims only disposable work" in cleanup
+    assert "Approval covers only the exact location" in cleanup
+
+
+def test_feature_cache_rebuilds_checks_without_incompatible_machine_records():
+    workflow = " ".join(rendered()["implement-tasks"].split())
+    review = " ".join((ROOT / "templates/review-code/change-review.md").read_text(encoding="utf-8").split())
+    for policy in (workflow, review):
+        assert "reconstructed checks" in policy
+        assert "current review scenarios" in policy
+        assert "never synthesize `follow_up.received`" in policy
+        assert "blocking coverage gap" in policy

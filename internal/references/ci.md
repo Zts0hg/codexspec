@@ -51,16 +51,35 @@ Failed/unknown assessment, failed/cancelled work or unexpected skips block it.
 Only older runs for the same PR may be cancelled; distinct main commits retain
 their verification. Observe checks for the exact current target after each push.
 
-For local release preparation, run static hooks with the manual stage:
+## Local commits and pushes
+
+Install [both Git hooks](../../docs/internal/pre-commit-hooks-README.md).
+A local Python commit with the matching push hook runs pytest with only `pytest.mark.self_bootstrap`
+checks deferred. Tests that install the product in temporary projects still
+run. Direct pytest runs, the full CI lint job and the OS/Python matrix retain
+the repository copy checks.
+
+The native `pre-push` hook checks each outgoing branch or tag tip, including
+non-current branches and Markdown-only updates. It ignores ref deletions.
+A mismatch blocks the push even if the working tree already contains a fix.
+To inspect a commit locally, run
+`uv run --locked --extra dev python -m internal.pre_push --check HEAD`
+with the intended revision in place of `HEAD`. This checks that revision
+without contacting a remote. Complete all other required checks before pushing.
+
+## Local release verification
+
+Prepare the static hooks with the manual stage.
 
 ```bash
 uv run --locked --extra dev pre-commit run --all-files --hook-stage manual
 ```
 
-Then let the authorized commit-staged operation run the ordinary native hooks
-and complete serial suite once. Keep its JUnit report at
-`dist/test-results/pytest-hooks.xml`. Retain an immutable copy with the actual
-source and collection scope before later checks; nested launcher probes must
+Set `CODEXSPEC_FULL_CHECKS=1` for the authorized `codexspec:commit-staged`
+invocation that creates the version commit. The native hook must run the
+complete serial suite once, including the repository copy checks. Keep its
+JUnit report at `dist/test-results/pytest-hooks.xml`. Retain an immutable
+copy with the actual source and collection scope before later checks; nested launcher probes must
 write private reports and preserve caller-owned report bytes. Do not bypass hooks or immediately duplicate
 the full suite as preparation. Fresh profiling/parallel comparisons are distinct
 experiments and must be labeled. Never inherit a fixed pytest --basetemp through

@@ -39,7 +39,7 @@ def windows_cache_root():
 
 @pytest.fixture(scope="module")
 def _projects(tmp_path_factory, isolated_git_config, windows_cache_root):
-    return pristine_repos(tmp_path_factory, isolated_git_config, parent=windows_cache_root)
+    return pristine_repos(tmp_path_factory, isolated_git_config, parent=windows_cache_root, prepare=delivered_repo)
 
 
 @pytest.fixture
@@ -52,6 +52,21 @@ def project_root(tmp_path, windows_cache_root):
 @pytest.fixture
 def repo(project_root, monkeypatch, _projects):
     return _projects(project_root, monkeypatch)
+
+
+def stage_delivery(repo):
+    docs = repo / ".codexspec/specs" / FEATURE
+    docs.mkdir(parents=True)
+    for name in ("requirements.md", "implementation.md", "review-code.md"):
+        (docs / name).write_text(f"# {FEATURE}\n", encoding="utf-8")
+    git(repo, "add", "--", str(docs))
+
+
+def delivered_repo(repo):
+    # Keep the fixture's first HEAD a root commit for the parent-selector tests.
+    stage_delivery(repo)
+    git(repo, "commit", "--amend", "--no-edit")
+    return repo
 
 
 def complete(start):
@@ -154,7 +169,7 @@ def review_result(repo, feature=FEATURE):
             "commit_sha": None,
             "parent_sha": None,
         },
-        "requirements_coverage": {"feature": f".codexspec/specs/{feature}"},
+        "requirements_coverage": {"feature": f".codexspec/specs/{feature}" if feature is not None else None},
         "verdict": "PASS",
         "verification": {"status": "complete"},
     }
@@ -162,6 +177,12 @@ def review_result(repo, feature=FEATURE):
     (folder / "report.md").write_text("report")
     (folder / "verification.log").write_text("original")
     return folder
+
+
+def standalone_result(rows):
+    (item,) = [row for row in rows if row["kind"] == "result"]
+    assert item["feature"] is None
+    return item
 
 
 def test_s4a_read_only_and_selectors(repo):
@@ -199,11 +220,13 @@ def test_s5a_distinguish_provenance_from_name(repo):
     assert outside.is_dir()
 
 
-def test_s5a_active_round_and_ledger_protect_evidence(repo):
+def test_s5a_merged_result_ignores_unrelated_round_and_pending_ledger(repo):
     result = review_result(repo)
     start = invoke(repo, "begin", {"feature": OTHER})
     (item,) = inspect(repo, feature=FEATURE)
-    assert item["kind"] == "result" and not item["operation"] and "active" in item["reason"]
+    assert item["kind"] == "result" and item["operation"] == "remove-result" and item["merged"] is True
+    grant = approval(item, delete_result=item["fingerprint"])
+    del grant["dependencies_clear"]
     (active,) = inspect(repo, feature=OTHER)
     assert not active["operation"] and active["state"] == "active" and "token" not in str(active)
     invoke(repo, "finish", complete(start))
@@ -211,18 +234,23 @@ def test_s5a_active_round_and_ledger_protect_evidence(repo):
     ledger.parent.mkdir()
     ledger.write_text(json.dumps({"rounds": [{"fingerprint": result.name.replace("-", ":")}]}))
     (item,) = inspect(repo, feature=FEATURE)
-    assert not item["operation"] and "ledger" in item["reason"]
-    assert result.is_dir()
+    assert item["operation"] == "remove-result"
+    assert invoke(repo, "apply", grant)["status"] == "removed"
+    assert not result.exists() and ledger.is_file()
 
 
-def test_s5b_specific_express_approval_and_use_checks(repo):
-    result = review_result(repo)
+@pytest.mark.parametrize("feature", [FEATURE, None], ids=["merged", "standalone"])
+def test_s5b_specific_express_approval_and_use_checks(repo, feature):
+    result = review_result(repo, feature)
     (item,) = inspect(repo)
     assert item["operation"] == "remove-result"
     invoke(repo, "apply", approval(item), error="result")
     approved = approval(item, delete_result=item["fingerprint"])
     invoke(repo, "apply", {**approved, "authorized": 1}, error="authorization")
-    invoke(repo, "apply", {**approved, "dependencies_clear": False}, error="dependenc")
+    if feature is None:
+        invoke(repo, "apply", {**approved, "dependencies_clear": False}, error="dependenc")
+    else:
+        approved["dependencies_clear"] = False
     invoke(repo, "apply", {**approved, "delete_result": "yes"}, error="result")
     assert result.is_dir()
     before = item["bytes"]
@@ -402,7 +430,7 @@ def test_s14a_review_tree_and_ledgers_on_python311_windows(repo, monkeypatch):
     (root / "loops" / "current.json").write_bytes(b"{}")
     monkeypatch.setattr(Path, "is_mount", unavailable)
     assert runtime.tree(root)[0] == 2
-    assert runtime.ledger_evidence(root) == set()
+    assert runtime.ledger_evidence(root) == {root / "loops" / "current.json": {}}
 
 
 def test_s5a_incomplete_clone_is_not_proof_of_disposable_contents(repo):
@@ -501,11 +529,11 @@ def test_s1_simultaneous_rounds_serialize_ownership_and_handoff(repo, monkeypatc
 
 
 def test_s5a_pending_ledger_can_refer_to_a_result_by_directory(repo):
-    result = review_result(repo)
+    result = review_result(repo, None)
     ledger = cache_root(repo) / "loops/pending.json"
     ledger.parent.mkdir()
     ledger.write_text(json.dumps({"status": "pending", "record": str(result)}))
-    (item,) = inspect(repo, feature=FEATURE)
+    item = standalone_result(inspect(repo))
     assert not item["operation"] and "ledger" in item["reason"]
 
 
@@ -651,7 +679,7 @@ def test_s13a_history_retry_preserves_identity_until_payload_is_gone(repo, monke
 
 
 def test_s5a_ledger_needs_explicit_completed_use_and_empty_queues(repo):
-    result = review_result(repo)
+    result = review_result(repo, None)
     fp = result.name.replace("-", ":")
     ledger = cache_root(repo) / "loops/feature.json"
     ledger.parent.mkdir()
@@ -670,10 +698,10 @@ def test_s5a_ledger_needs_explicit_completed_use_and_empty_queues(repo):
         {"rounds": [{"fingerprint": fp, "verdict": "FAIL"}]},
     ):
         ledger.write_text(json.dumps(closed | update))
-        (item,) = inspect(repo, feature=FEATURE)
+        item = standalone_result(inspect(repo))
         assert not item["operation"] and "ledger" in item["reason"], update
     ledger.write_text(json.dumps(closed))
-    (item,) = inspect(repo, feature=FEATURE)
+    item = standalone_result(inspect(repo))
     assert item["operation"] == "remove-result" and item["fingerprint"] == fp
     ledger.write_text(json.dumps(closed | {"status": "active"}))
     invoke(repo, "apply", approval(item, delete_result=fp), error="changed")
@@ -693,9 +721,7 @@ def test_s5b_results_accept_resolver_paths_only_in_verified_worktrees(repo):
 
     relative = Path(".codexspec/specs") / FEATURE
     primary = repo / relative
-    primary.mkdir(parents=True)
     secondary = other / relative
-    secondary.mkdir(parents=True)
     foreign = repo.parent / "different" / relative
     foreign.mkdir(parents=True)
     for feature in (primary, secondary, relative, FEATURE):
@@ -703,7 +729,7 @@ def test_s5b_results_accept_resolver_paths_only_in_verified_worktrees(repo):
         assert item["operation"] == "remove-result" and item["feature"] == FEATURE
     for invalid in (foreign, repo / "different" / relative, repo / ".." / repo.name / relative):
         assert rows(invalid) == []
-    secondary.rmdir()
+    secondary.rename(secondary.with_name("original"))
     link(foreign, secondary)
     assert rows(secondary) == [] and foreign.is_dir()
 
@@ -776,24 +802,31 @@ def test_s13a_oversized_proof_is_rejected_before_any_deletion(repo, proof):
 
 
 def test_s5a_new_round_via_aliased_directory_blocks_old_grant(repo):
-    result = review_result(repo)
+    result = review_result(repo, None)
     root = cache_root(repo)
     (item,) = inspect(repo)
     grant = approval(item, delete_result=item["fingerprint"])
     alternate = root / "Rounds"
     alternate.mkdir()
-    started = invoke(repo, "begin", {"feature": OTHER})
+    started = invoke(repo, "begin")
     if alternate.samefile(root / "rounds"):
         assert (alternate / started["round"]).exists()
-    # Both a distinct "Rounds" directory and a case-insensitive alias must
-    # preserve every result while the canonical reservation is active.
-    (row,) = inspect(repo, feature=FEATURE)
+    # A standalone reader must be detected under either spelling.
+    row = standalone_result(inspect(repo))
     assert row["operation"] is None and "active" in row["reason"]
     invoke(repo, "apply", grant, error="changed")
     assert (result / "verification.log").read_text() == "original"
     invoke(repo, "finish", complete(started))
-    (row,) = inspect(repo, feature=FEATURE)
+    row = standalone_result(inspect(repo))
     assert row["operation"] == "remove-result"
+
+
+def assert_protected_until_release(runtime, repository, start):
+    rows = runtime.cache_inventory(repository, None)
+    protected = standalone_result(rows)
+    (hold,) = [r for r in rows if r["kind"] == "round"]
+    assert protected["operation"] is None and hold["operation"] == "release-hold"
+    assert runtime.apply(repository, approval(hold, release_hold=start["round"]))["status"] == "removed"
 
 
 @pytest.mark.parametrize("stage", ["begin", "marker", "finish", "hold"])
@@ -802,10 +835,10 @@ def test_s1_s3_retry_failed_owner_publication(repo, monkeypatch, stage):
 
     monkeypatch.chdir(repo)
     selected = runtime.Repository()
-    review_result(repo)
+    review_result(repo, None)
     root = selected.store()
     if stage in {"finish", "hold"}:
-        start = runtime.begin(selected, {"feature": FEATURE})
+        start = runtime.begin(selected, {})
         copy = Path(start["work"]) / "copy"
         copy.write_bytes(b"private")
         owner = copy.parents[1] / "owner.json"
@@ -843,6 +876,8 @@ def test_s1_s3_retry_failed_owner_publication(repo, monkeypatch, stage):
         assert runtime.round_owner(selected, owner.parent)["state"] == "active"
     outcome = runtime.finish(selected, request)
     assert outcome["status"] == ("retained" if stage == "hold" else "removed")
+    if stage == "hold":
+        assert_protected_until_release(runtime, selected, start)
     (item,) = [r for r in runtime.cache_inventory(selected, None) if r["kind"] == "result"]
     assert item["operation"] == "remove-result"
 
@@ -874,8 +909,8 @@ def test_s3_failed_publication_preserves_an_unexpected_replacement(repo, monkeyp
 
 @pytest.mark.parametrize("style", ["prefix", "digest", "both", "fingerprint"])
 def test_s5a_pending_ledger_spelling_invalidates_result_approval(repo, style):
-    result = review_result(repo)
-    (item,) = inspect(repo, feature=FEATURE)
+    result = review_result(repo, None)
+    item = standalone_result(inspect(repo))
     grant = approval(item, delete_result=item["fingerprint"])
     prefix, value = result.name.split("-")
     name = (prefix if style == "digest" else prefix.upper()) + "-" + (value if style == "prefix" else value.upper())
@@ -889,7 +924,7 @@ def test_s5a_pending_ledger_spelling_invalidates_result_approval(repo, style):
     record = item["fingerprint"].upper() if style == "fingerprint" else str(target)
     ledger.write_text(json.dumps({"status": "pending", "record": record}))
     invoke(repo, "apply", grant, error="changed")
-    (protected,) = inspect(repo, feature=FEATURE)
+    protected = standalone_result(inspect(repo))
     assert not protected["operation"] and "ledger" in protected["reason"]
     assert (result / "verification.log").read_text() == "original"
 
@@ -1029,11 +1064,11 @@ def test_s1_s3_first_metadata_failure_keeps_handoff_retryable(repo, monkeypatch,
 
     monkeypatch.chdir(repo)
     current = runtime.Repository()
-    review_result(repo)
+    review_result(repo, None)
     rounds = current.store() / "rounds"
     update = stage in {"finish", "hold"}
     if update:
-        start = runtime.begin(current, {"feature": FEATURE})
+        start = runtime.begin(current, {})
         packet = complete(start)
         if stage == "hold":
             packet = {"round": start["round"], "token": start["token"], "hold": "requested"}
@@ -1064,8 +1099,10 @@ def test_s1_s3_first_metadata_failure_keeps_handoff_retryable(repo, monkeypatch,
     assert len(seen) == 1 and not seen[0].exists()
     if not update:
         assert not list(rounds.iterdir())
-        packet = complete(runtime.begin(current, {"feature": FEATURE}))
+        packet = complete(runtime.begin(current, {}))
     assert runtime.finish(current, packet)["status"] == ("retained" if stage == "hold" else "removed")
+    if stage == "hold":
+        assert_protected_until_release(runtime, current, start)
     (result,) = [item for item in runtime.cache_inventory(current, None) if item["kind"] == "result"]
     assert result["operation"] == "remove-result"
 
@@ -1189,7 +1226,6 @@ def test_s5a_accept_live_legacy_clone_origins(repo, kind):
 def test_s5b_bind_absolute_result_evidence_to_the_verified_checkout(repo, same_admin):
     source, _ = workspace(repo)
     relative = Path(".codexspec/specs") / FEATURE
-    (source / relative).mkdir(parents=True)
     folder = review_result(repo)
     report = folder / "envelope.json"
     result = json.loads(report.read_bytes())
@@ -1241,9 +1277,9 @@ def test_s5a_mounted_ledger_file_does_not_release_a_result(repo, monkeypatch, co
     from codexspec import cleanup_runtime as runtime
 
     monkeypatch.chdir(repo)
-    result = review_result(repo)
+    result = review_result(repo, None)
     current = runtime.Repository()
-    (item,) = runtime.cache_inventory(current, FEATURE)
+    item = standalone_result(runtime.cache_inventory(current, None))
     fp = item["fingerprint"]
     packet = approval(item, delete_result=fp)
     ledger = cache_root(repo) / "loops/feature.json"
@@ -1256,7 +1292,7 @@ def test_s5a_mounted_ledger_file_does_not_release_a_result(repo, monkeypatch, co
         "pending_maintenance": [],
     }
     ledger.write_text(json.dumps(closed | {"status": "active"}))
-    assert not runtime.cache_inventory(current, FEATURE)[0]["operation"]
+    assert not standalone_result(runtime.cache_inventory(current, None))["operation"]
     if concealed != "visible":
         ledger.write_text(json.dumps({} if concealed == "unrelated" else closed))
     reads = []
@@ -1271,7 +1307,7 @@ def test_s5a_mounted_ledger_file_does_not_release_a_result(repo, monkeypatch, co
         # A file bind mount can have the same device and a single hard link.
         monkeypatch.setattr(runtime, "mounts", lambda: {ledger})
     monkeypatch.setattr(Path, "open", observe)
-    (fresh,) = runtime.cache_inventory(current, FEATURE)
+    fresh = standalone_result(runtime.cache_inventory(current, None))
     if concealed == "ordinary":
         assert fresh["operation"] == "remove-result" and reads
         assert runtime.apply(current, packet)["status"] == "removed"
@@ -1329,12 +1365,7 @@ def test_s4a_no_mounted_proof_reads_during_cache_inspection_or_retry(repo, monke
 def test_s5a_s7_relative_git_pointers_preserve_verified_identity(repo, monkeypatch, variant):
     from codexspec import cleanup_runtime as runtime
 
-    # Keep the feature directory in the commit so it does not dirty the worktree.
     relative = Path(".codexspec/specs") / FEATURE
-    (repo / relative).mkdir(parents=True)
-    (repo / relative / "requirements.md").write_text("accepted")
-    git(repo, "add", "-f", str(relative))
-    git(repo, "commit", "-m", "test: feature record")
     source, record = workspace(repo)
     admin = Path(git(source, "rev-parse", "--absolute-git-dir").stdout.strip())
     marker = source / ".git"
@@ -1418,7 +1449,7 @@ def test_s4a_s8_manual_grant_requires_the_same_repository(repo, monkeypatch, kin
     path = Path(item["path"])
     if replacement:
         repo.rename(repo.parent / "original")
-        make_repo(repo)
+        delivered_repo(make_repo(repo))
         invoke(repo, "apply", request, error="changed")
         assert path.is_dir()
     else:
@@ -1433,7 +1464,6 @@ def test_s4a_s14a_proofs_without_a_mount_table(repo, monkeypatch, point):
     linked, _ = workspace(repo)
     admin = Path(git(linked, "rev-parse", "--absolute-git-dir").stdout.strip())
     feature = linked / ".codexspec" / "specs" / FEATURE
-    feature.mkdir(parents=True)
     if point == "clone":
         target = legacy_clone(repo, linked)
     else:
@@ -1547,7 +1577,6 @@ def test_s5a_s14a_recheck_live_git_origin_mounts(repo, monkeypatch, kind, signal
     current = runtime.Repository()
     if kind == "result":
         feature = repo / ".codexspec/specs" / FEATURE
-        feature.mkdir(parents=True)
         target = review_result(repo)
         envelope = target / "envelope.json"
         data = json.loads(envelope.read_bytes())
@@ -1666,8 +1695,6 @@ def test_s4a_s5b_fresh_inspection_needs_historical_provenance(repo, monkeypatch,
         path = folder / "envelope.json"
         data = json.loads(path.read_bytes())
         target = data["target"]
-        if kind == "absolute":
-            feature.mkdir(parents=True)
         data["requirements_coverage"]["feature"] = {"none": None, "absolute": str(feature), "short": FEATURE}.get(
             kind, f".codexspec/specs/{FEATURE}"
         )
@@ -1694,7 +1721,8 @@ def test_s4a_s5b_fresh_inspection_needs_historical_provenance(repo, monkeypatch,
         assert git(repo, "cat-file", "-e", oid + "^{commit}", check=False).returncode
         monkeypatch.chdir(repo)
     else:
-        linked, _ = workspace(repo)
+        # Change the caller without changing the reviewed feature's branch evidence.
+        linked, _ = workspace(repo, OTHER)
         monkeypatch.chdir(linked)
     current = runtime.Repository()
     (row,) = runtime.cache_inventory(current, None)
@@ -1914,7 +1942,7 @@ def test_s5b_s8_result_records_must_agree_on_ownership(repo, case):
     checkout = {"linked": linked, "foreign-checkout": foreign}.get(case, repo)
     feature_root = {"foreign-feature": foreign, "linked-feature": linked}.get(case, checkout)
     feature = feature_root / ".codexspec/specs" / (OTHER if case == "different-feature" else FEATURE)
-    feature.mkdir(parents=True)
+    feature.mkdir(parents=True, exist_ok=True)
     folder = review_result(repo)
     fingerprint = folder.name.replace("-", ":")
     manifest = {
@@ -2034,7 +2062,7 @@ def _assert_comparison(repo, folder, *, blocked_by):
 @pytest.fixture(scope="module")
 def _histories(tmp_path_factory, isolated_git_config, windows_cache_root):
     def build(root, patch, prepare, *args):
-        return prepare(setup_repo(root, patch), *args)
+        return prepare(delivered_repo(setup_repo(root, patch)), *args)
 
     return seed_factory(tmp_path_factory, isolated_git_config, build, parent=windows_cache_root)
 
@@ -2073,7 +2101,7 @@ def _divergent_history(repo):
         ("advanced", None),
         ("linked", None),
         ("missing", "historical commit unavailable"),
-        ("blob", "historical commit unavailable"),
+        ("blob", "conflicting historical object type"),
         ("wrong-base", "conflicting merge base"),
         ("wrong-merge", "conflicting merge base"),
         ("legacy", None),
@@ -2106,7 +2134,8 @@ def test_s5b_result_depends_on_the_recorded_divergent_base(history, selector, ca
         _empty_commit(repo, "later default")
         git(repo, "switch", "topic")
     if case == "linked":
-        caller, _ = workspace(repo)
+        # A separate caller can point at the divergent topic without reopening FEATURE.
+        caller, _ = workspace(repo, OTHER)
     _assert_comparison(caller, folder, blocked_by=blocked_by)
 
 
@@ -2117,6 +2146,7 @@ def _object_format_history(repo, algorithm):
     git(where, "config", "user.email", "history@example.invalid")
     (where / "file").write_text("initial")
     git(where, "add", "file")
+    stage_delivery(where)
     root = _empty_commit(where, "root")
     empty = where.parent / "empty"
     empty.write_bytes(b"")
@@ -2142,12 +2172,12 @@ def _object_format_history(repo, algorithm):
         ("self", "conflicting comparison parent"),
         ("unrelated", "conflicting comparison parent"),
         ("wrong-index", "conflicting parent position"),
-        ("invalid-index", "conflicting parent position"),
-        ("false-root", "historical commit unavailable"),
-        ("shallow-boundary", "historical commit unavailable"),
+        ("invalid-index", "invalid recorded parent"),
+        ("false-root", "conflicting comparison parent"),
+        ("shallow-boundary", "conflicting comparison parent"),
         ("root-index", "conflicting parent position"),
         ("root-successor", "conflicting root comparison"),
-        ("nonempty-tree", "conflicting root comparison"),
+        ("nonempty-tree", "conflicting parent position"),
         ("wrong-merge", "conflicting merge base"),
     ]
 )
@@ -2240,7 +2270,7 @@ def test_s5a_s5b_s13a_visible_objects_need_local_history(repo, monkeypatch, reso
     else:
         monkeypatch.chdir(repo.parent)
         former = repo.rename(repo.parent / "former")
-        make_repo(repo)
+        delivered_repo(make_repo(repo))
         monkeypatch.chdir(repo)
         if source == "unreferenced":
             git(repo, "fetch", "--no-write-fetch-head", "--no-tags", str(former), tip)
@@ -2360,7 +2390,7 @@ def test_s1_s3_check_for_a_foreign_cache_owner_after_waiting(repo, monkeypatch, 
     [
         ("older-base", None),
         ("older-unrelated", "conflicting comparison history"),
-        ("empty-base", "invalid historical commit"),
+        ("empty-base", "invalid base commit"),
         ("conflicting-base", "conflicting resolver comparison"),
         ("committed-segment", "conflicting comparison segment"),
         ("staged-segment", "conflicting comparison segment"),
@@ -2456,7 +2486,7 @@ def _merge_history(repo):
         ("no-position", None),
         ("wrong-position", "conflicting parent selection"),
         ("position-omitted", "conflicting parent position"),
-        ("null-second", "conflicting parent selection"),
+        ("null-second", "conflicting default parent"),
         ("null-second-omitted", "conflicting parent position"),
         ("string", "invalid selected parent"),
         ("bool", "invalid selected parent"),
@@ -2476,7 +2506,7 @@ def _merge_history(repo):
         ("uppercase", None),
         ("annotated-tag", None),
         ("wrong-tag", "conflicting historical object"),
-        ("tree", "Git rev-parse failed"),
+        ("tree", "conflicting historical object"),
         ("root", None),
         ("root-explicit", "conflicting parent selection"),
         ("root-zero", "invalid selected parent"),
@@ -2656,7 +2686,6 @@ def test_s5b_other_recorded_arguments_agree_with_selector(repo, case, blocked_by
 )
 def test_s4a_s5b_explicit_scope_and_resolver_source_agree(repo, case, blocked_by):
     path = repo / ".codexspec/specs" / FEATURE
-    path.mkdir(parents=True)
     folder = review_result(repo)
     manifest = folder / "manifest.json"
     file = folder / "envelope.json"
@@ -2678,7 +2707,6 @@ def test_s4a_s5b_explicit_scope_and_resolver_source_agree(repo, case, blocked_by
     if case in {"branch-other-path", "linked-other", "linked-override"}:
         linked, _ = workspace(repo)
         other = linked / ".codexspec/specs" / FEATURE
-        other.mkdir(parents=True)
         meta["path"] = str(other)
         if case == "linked-other":
             args["feature_override"] = str(other)
@@ -3099,9 +3127,7 @@ def test_s5b_contradictory_coverage(repo, status, named):
 def test_s5b_branch_checkout_origin(repo):
     linked, _ = workspace(repo)
     feature = linked / ".codexspec/specs" / FEATURE
-    feature.mkdir(parents=True)
-    # Both paths must exist to reach the checkout identity comparison.
-    (repo / ".codexspec/specs" / FEATURE).mkdir(parents=True)
+    assert feature.is_dir() and (repo / ".codexspec/specs" / FEATURE).is_dir()
     folder = _resolver_inputs(repo, "default", {}, feature={"source": "branch", "path": FEATURE})
     path = folder / "envelope.json"
     result = json.loads(path.read_bytes())
@@ -3132,7 +3158,7 @@ def test_s5b_fixed_base_without_manifest(repo):
     previous = repo.rename(repo.parent / "previous")
     git(previous, "clone", "--no-local", "--single-branch", "-b", "main", str(previous), str(repo))
     assert git(repo, "cat-file", "-e", base, check=False).returncode
-    _assert_comparison(repo, folder, blocked_by="Git rev-parse failed")
+    _assert_comparison(repo, folder, blocked_by="historical revision root unavailable")
 
 
 def test_s5b_mounted_primary_log(repo, monkeypatch):

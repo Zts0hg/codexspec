@@ -113,9 +113,27 @@ installation also places `cleanup-helper.py` beside the plugin commands.
 Python 3.11+ and Git suffice. The agent entry is `cleanup`. No public
 terminal command or configuration switch is added.
 
-Review results remain in the external repository store. New verification
-copies use `rounds/<round>/work/` there. Keep receipts, results and ledgers
-outside disposable work. The distribution gate checks both upcoming helpers
+Review results remain in the external repository store. Each review saves
+its report and evidence in `rounds/<round>/` under `features/<full-feature-name>/`
+or `standalone/`. Only `work/` inside that round holds disposable copies.
+Keep receipts, results and ledgers outside disposable work. Each defect
+review's `producer.json` and the feature's `loop.json` record the active
+CodexSpec version as `producer_version`. The ledger tracks each round ID,
+reviewed fingerprint, outcome and unfinished work. Reuse only compatible
+rounds of the same feature. After an upgrade, recheck unfinished work from
+code and formal documents and run a fresh complete review.
+
+Inspect older layouts in place for cleanup only. A verified merge into the
+local default branch makes all attributable cache entries eligible, including
+direct reviews and incomplete rounds or ledgers. Skip use checks and report
+comparisons for features. Keep unmerged or unverified caches intact.
+Show standalone reviews only without a feature filter and check their use
+separately. Retain running, held or uncertain work. Recheck each approved
+location, its contents and ownership, and any required merge evidence.
+Remove selected results before the ledger. Keep formal records independent
+of runtime files.
+
+The distribution gate checks both upcoming helpers
 and the command menu of the published tag. Only releases that include the
 cleanup command require the cleanup helper.
 

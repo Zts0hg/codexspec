@@ -1057,6 +1057,7 @@ def test_self_bootstrap_check_rejects_templates_changed_during_generation(
         check_self_bootstrap(root, language="en")
 
 
+@pytest.mark.self_bootstrap
 def test_repository_self_bootstrap_artifacts_match_existing_generators() -> None:
     check_self_bootstrap(ROOT, language=command_template_fragments._interaction_language(ROOT))
 

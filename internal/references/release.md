@@ -75,13 +75,15 @@ An existing release is inspected for continuation/completion; never replace it.
    `--check-distribution`, static lint/security hooks, strict docs build, package build,
    package-content tests and twine check. Prepare static hooks with
    `uv run --locked --extra dev pre-commit run --all-files --hook-stage manual`.
-   The full suite belongs to the ordinary native pre-commit hook in the guarded
-   commit below; do not run it again as an identical preparation gate. Diagnostic
-   experiments have their own purpose and are recorded separately. Never use SKIP,
-   disable hooks or accept stale results. If no native hook is installed, install
-   it before committing (`uv run --locked --extra dev pre-commit install`).
-   The standard repository gates remain binding; a skipped/failed required gate
-   is not success. Build verification archives in a dedicated directory and retain
+   The guarded version commit runs the full suite once. Avoid a duplicate
+   preparation run. Record diagnostic experiments separately. Never use SKIP,
+   disable hooks or accept stale results. Verify both Git hooks are installed.
+   Install a missing `pre-commit` hook with `uv run --locked --extra dev pre-commit install`.
+   Install the independent native `pre-push` hook with
+   `uv run --locked --extra dev python -m internal.pre_push --install`.
+   Preserve unrelated hooks and custom hook paths. Resolve any
+   installation conflict before proceeding. A skipped or failed required
+   gate blocks release. Build verification archives in a dedicated directory and retain
    the actual upload attempt's archives separately. See [CI verification](ci.md).
 
 The publisher does not edit versions, CHANGELOG, the index or marketplace metadata.
@@ -90,14 +92,23 @@ It never makes a Git commit. Version agreement is executable in `internal.releas
 ## Commit, push and wait for exact-commit CI/CD
 
 The caller stages only the reviewed version, notes and intended generated changes.
-Invoke `codexspec:commit-staged` against that exact index, with hooks enabled.
-If a hook changes files, inspect/restage the intended corrections and invoke it again;
-do not reuse stale analysis or a fixed message. Follow helper-owned index protocols
+Set `CODEXSPEC_FULL_CHECKS=1` for the `codexspec:commit-staged` invocation
+against that exact index, including the guarded commit helper process and any
+retry. Keep hooks enabled. Verify that the native pre-commit hook ran the full
+suite including `pytest.mark.self_bootstrap` checks. If a hook changes files,
+inspect and restage the intended corrections, then invoke the skill again with
+fresh analysis and a new message. Follow helper-owned index protocols
 when applicable. This release workflow does not alter the commit skill's contract.
 
 After applicable local checks pass, push the version commit to main with an explicit
-refspec, then retain its SHA. Inspect all workflow runs and check suites for that exact
-SHA, including the full platform matrix, build and applicable docs deployment.
+refspec, then retain its SHA. The independent native `pre-push` hook checks each
+outgoing version, including the subsequent release tag and marketplace update.
+If it fails, inspect the exact target with
+`uv run --locked --extra dev python -m internal.pre_push --check HEAD`,
+substituting the target SHA for `HEAD`. Resolve the failure before retrying.
+
+Inspect all workflow runs and check suites for that exact SHA, including
+the full platform matrix, build and applicable docs deployment.
 For example, use `gh run list --commit <sha>` and paginated Actions API results for
 complete inventory, then `gh run watch <run-id> --exit-status`. Re-list after completion
 to find later-triggered dependent workflows. Match the run SHA, not merely its branch.

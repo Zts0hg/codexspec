@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from codexspec.commands.installer import (
     COMMANDS_SUBDIR,
     OLD_COMMAND_PREFIX,
@@ -424,6 +426,7 @@ class TestShouldUpdateCommands:
         assert result is True
 
 
+@pytest.mark.self_bootstrap
 class TestDerivedCopySyncInvariant:
     """Self-bootstrap drift invariant: every distributed command's derived
     Claude copy must stay byte-identical to its template body.

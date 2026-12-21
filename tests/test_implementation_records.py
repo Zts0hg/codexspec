@@ -22,12 +22,12 @@ def normalized(path: Path) -> str:
 
 
 @pytest.fixture(params=["source", "template", "claude", "codex"])
-def implement(request):
+def implement(request, command_installation):
     paths = {
         "source": SOURCES / "implement-tasks.md",
         "template": ROOT / "templates/commands/implement-tasks.md",
-        "claude": ROOT / ".claude/commands/codexspec/implement-tasks.md",
-        "codex": ROOT / ".agents/skills/codexspec-implement-tasks/SKILL.md",
+        "claude": command_installation / ".claude/commands/codexspec/implement-tasks.md",
+        "codex": command_installation / ".agents/skills/codexspec-implement-tasks/SKILL.md",
     }
     return normalized(paths[request.param])
 

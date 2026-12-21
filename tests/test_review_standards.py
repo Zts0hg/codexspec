@@ -182,10 +182,14 @@ def test_marketplace_layout_matches_selected_release():
         assert entry.get("hooks") in (None, "./hooks/hooks.json")
     else:
         assert "path" not in entry["source"]
-        from internal.release import check_marketplace
-
-        check_marketplace(ROOT)
         assert entry["hooks"] == "./.claude/commands/codexspec/hooks/hooks.json"
+
+
+@pytest.mark.self_bootstrap
+def test_repository_plugin_matches_marketplace():
+    from internal.release import check_marketplace
+
+    check_marketplace(ROOT)
 
 
 @pytest.mark.parametrize("force", [False, True])

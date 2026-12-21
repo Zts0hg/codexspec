@@ -25,12 +25,14 @@ def setup_repo(tmp_path, monkeypatch):
     return make_repo(project_path(tmp_path, monkeypatch))
 
 
-def pristine_repos(tmp_path_factory, isolated_git_config, *, parent=None):
+def pristine_repos(tmp_path_factory, isolated_git_config, *, parent=None, prepare=None):
     """Give each test its own index, object store, working tree and cache."""
     from tests.cleanup_git_seed import seed_factory
 
     def build(root, patch):
-        setup_repo(root, patch)
+        project = setup_repo(root, patch)
+        if prepare is not None:
+            prepare(project)
 
     initial = seed_factory(tmp_path_factory, isolated_git_config, build, parent=parent)
 

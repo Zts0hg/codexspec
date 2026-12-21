@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.mark.parametrize("installation", ["plugin", "init"])
 @pytest.mark.parametrize("repository", [False, True])
-def test_session_start_emits_commit_rule_without_cli(tmp_path, installation, repository):
+def test_session_start_emits_commit_rule_without_cli(tmp_path, installation, repository, command_installation):
     from codexspec.commit_guidance import render_commit_guidance, render_plugin_guidance
     from codexspec.specs_context import render_specs_context
 
@@ -24,7 +24,7 @@ def test_session_start_emits_commit_rule_without_cli(tmp_path, installation, rep
     if installation == "plugin":
         # The development bundle uses the repository root; the published
         # marketplace continues selecting the preceding tag until release.
-        source = ROOT
+        source = command_installation
         commands = Path(".claude/commands/codexspec")
         shutil.copytree(source / commands, plugin / commands)
         assert (plugin / commands / "commit-staged.md").is_file()

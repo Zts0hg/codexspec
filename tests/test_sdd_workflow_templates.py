@@ -58,12 +58,12 @@ def test_specify_creates_and_confirms_requirements_record():
 
 
 @pytest.fixture(params=["template", "claude", "codex"])
-def specify_form(request):
+def specify_form(request, command_installation):
     """Apply discovery contracts to each form users actually receive."""
     paths = {
         "template": COMMANDS / "specify.md",
-        "claude": ROOT / ".claude/commands/codexspec/specify.md",
-        "codex": ROOT / ".agents/skills/codexspec-specify/SKILL.md",
+        "claude": command_installation / ".claude/commands/codexspec/specify.md",
+        "codex": command_installation / ".agents/skills/codexspec-specify/SKILL.md",
     }
     return paths[request.param].read_text(encoding="utf-8")
 
@@ -651,15 +651,19 @@ def test_implement_tasks_is_terminal_no_auto_next():
 
 
 @pytest.mark.parametrize("command", list(_AUTO_NEXT_SUCCESSOR))
-def test_auto_next_section_synced_across_distribution_forms(command):
+def test_auto_next_section_synced_across_distribution_forms(command, command_installation):
     """The auto-next section is present in all three distribution forms: the source
     template (slash form), the installed Claude command under .claude/ (slash form),
     and the Codex skill under .agents/skills/ ($mention form). Guards self-bootstrap
     drift where a template is edited but a derived copy is not regenerated."""
     successor = _AUTO_NEXT_SUCCESSOR[command]
     template = read_command(command)
-    claude_copy = (ROOT / ".claude" / "commands" / "codexspec" / f"{command}.md").read_text(encoding="utf-8")
-    skill_copy = (ROOT / ".agents" / "skills" / f"codexspec-{command}" / "SKILL.md").read_text(encoding="utf-8")
+    claude_copy = (command_installation / ".claude" / "commands" / "codexspec" / f"{command}.md").read_text(
+        encoding="utf-8"
+    )
+    skill_copy = (command_installation / ".agents" / "skills" / f"codexspec-{command}" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
 
     for label, form in [("template", template), ("claude", claude_copy), ("skill", skill_copy)]:
         assert "Auto-Next Chain Advance" in form, f"{command} {label} missing auto-next section"
@@ -743,7 +747,7 @@ def test_implement_tasks_has_scenario_coverage_self_check():
 
 
 @pytest.mark.parametrize("command", ["analyze", "plan-to-tasks", "implement-tasks"])
-def test_new_behavior_synced_across_distribution_forms(command):
+def test_new_behavior_synced_across_distribution_forms(command, command_installation):
     """TS-11: each edited command's new marker appears in all three distribution forms."""
     marker = {
         "analyze": "auto-remediate",
@@ -752,8 +756,12 @@ def test_new_behavior_synced_across_distribution_forms(command):
     }[command]
 
     template = read_command(command)
-    claude_copy = (ROOT / ".claude" / "commands" / "codexspec" / f"{command}.md").read_text(encoding="utf-8")
-    skill_copy = (ROOT / ".agents" / "skills" / f"codexspec-{command}" / "SKILL.md").read_text(encoding="utf-8")
+    claude_copy = (command_installation / ".claude" / "commands" / "codexspec" / f"{command}.md").read_text(
+        encoding="utf-8"
+    )
+    skill_copy = (command_installation / ".agents" / "skills" / f"codexspec-{command}" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
 
     for label, form in [("template", template), ("claude", claude_copy), ("skill", skill_copy)]:
         assert marker in form.lower(), f"{command} {label} missing marker {marker!r}"
@@ -799,7 +807,12 @@ def test_implement_tasks_round_policy_is_incremental_then_complete() -> None:
 def test_implement_tasks_keeps_a_loop_ledger_outside_the_repository() -> None:
     """TS-14.1 - TS-14.3"""
     loop = _review_loop()
-    assert "`loops/<feature-id>.json`" in loop
+    assert "Keep the loop ledger at `loop.json` under the feature scope" in loop
+    assert "`loops/<feature-id>.json`" not in loop
+    assert "Record `producer_version`" in loop
+    assert "incompatible even if the standards are unchanged" in loop
+    assert "recheck unfinished work from code and formal documents" in loop
+    assert "Never import another feature's ledger or results" in loop
     assert "review state store" in loop
     for item in [
         "round list",
@@ -853,8 +866,9 @@ def test_implement_tasks_ledger_distinguishes_resumption_from_a_new_loop() -> No
         ".agents/skills/codexspec-constitution/SKILL.md",
     ],
 )
-def test_constitution_exploration_modes_remain_available(relative):
-    content = (ROOT / relative).read_text(encoding="utf-8")
+def test_constitution_exploration_modes_remain_available(relative, command_installation):
+    base = ROOT if relative.startswith("templates/") else command_installation
+    content = (base / relative).read_text(encoding="utf-8")
     assert '"label": "quick"' in content
     assert '"label": "deep"' in content
     assert "#### Quick Exploration Protocol" in content
