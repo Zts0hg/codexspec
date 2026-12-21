@@ -636,7 +636,14 @@ def test_incremental_review_reuses_only_unchanged_unaffected_coverage() -> None:
     assert "`${XDG_CACHE_HOME:-$HOME/.cache}/codexspec/review/<repo-id>/`" in store
     assert "`%LOCALAPPDATA%\\codexspec\\review\\<repo-id>\\`" in store
     assert "never inside the repository" in store
-    assert "`results/sha256-<hex>/`" in store
+    assert "`rounds/<round>/`" in store
+    assert "`results/sha256-<hex>/`" not in store
+    assert "`producer.json`" in store and "`producer_version`" in store
+    assert "same feature" in store
+    assert "missing, inconsistent or changed" in store
+    assert "even when standards are unchanged" in store
+    assert "never substitute another round" in store
+    assert "Compare matching fingerprints" not in store
     assert "per-entry evidence digest" in store and "`partition_ids`" in store
 
     incremental = _compact(section(body, "### Incremental Review", "### Stage 1: Scope Pass"))

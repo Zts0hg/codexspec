@@ -807,7 +807,12 @@ def test_implement_tasks_round_policy_is_incremental_then_complete() -> None:
 def test_implement_tasks_keeps_a_loop_ledger_outside_the_repository() -> None:
     """TS-14.1 - TS-14.3"""
     loop = _review_loop()
-    assert "`loops/<feature-id>.json`" in loop
+    assert "Keep the loop ledger at `loop.json` under the feature scope" in loop
+    assert "`loops/<feature-id>.json`" not in loop
+    assert "Record `producer_version`" in loop
+    assert "incompatible even if the standards are unchanged" in loop
+    assert "recheck unfinished work from code and formal documents" in loop
+    assert "Never import another feature's ledger or results" in loop
     assert "review state store" in loop
     for item in [
         "round list",
