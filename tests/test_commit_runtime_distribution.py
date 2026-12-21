@@ -19,12 +19,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize("installation", ["claude", "codex", "plugin"])
-def test_cli_free_snapshot_commit_and_hooks(tmp_path, installation):
+def test_cli_free_snapshot_commit_and_hooks(tmp_path, installation, command_installation):
     repo = make_repo(tmp_path / "project")
     if installation == "plugin":
         # Exercise the next release's repository-root bundle. Marketplace metadata
         # retains the preceding release's layout until the new tag is published.
-        source = ROOT
+        source = command_installation
         commands = Path(".claude/commands/codexspec")
         plugin = tmp_path / "plugin cache with spaces"
         shutil.copytree(source / commands, plugin / commands)
@@ -107,6 +107,7 @@ def test_standalone_helper_rejects_stale_analysis(tmp_path):
     assert git(repo, "rev-parse", "HEAD").stdout == head
 
 
+@pytest.mark.self_bootstrap
 def test_tracked_runtime_copies_match():
     expected = (ROOT / "src/codexspec/commit_runtime.py").read_bytes()
     for directory in [".codexspec/scripts", ".claude/commands/codexspec"]:

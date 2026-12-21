@@ -17,15 +17,17 @@ import pytest
 
 from internal import release
 from tests.automation_test_support import git, make_bare_remote, make_repo, sanitized_git_env
+from tests.release_support import install_release_plugin
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_distribution_script_loads_internal_checks_without_pythonpath():
+@pytest.mark.parametrize("mode", ["--check", pytest.param("--check-distribution", marks=pytest.mark.self_bootstrap)])
+def test_distribution_script_loads_internal_checks_without_pythonpath(mode):
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
     result = subprocess.run(
-        [sys.executable, str(ROOT / "internal/command_template_fragments.py"), "--check-distribution"],
+        [sys.executable, str(ROOT / "internal/command_template_fragments.py"), mode],
         cwd=ROOT,
         env=env,
         text=True,
@@ -377,12 +379,13 @@ def test_s08_tag_push_failure_retains_uploaded_artifacts(publisher):
 
 def test_s16a_exact_published_menu_without_local_history(tmp_path):
     repo = tmp_path.resolve() / "offline"
-    for directory in ("templates/commands", ".claude/commands/codexspec", ".claude-plugin"):
+    for directory in ("templates/commands", ".claude-plugin"):
         shutil.copytree(ROOT / directory, repo / directory)
     for source in ("cleanup_runtime.py", "commit_runtime.py"):
         path = repo / "src/codexspec" / source
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / "src/codexspec" / source, path)
+    install_release_plugin(ROOT, repo)
     menu = repo / ".claude-plugin/marketplace.json"
     data = json.loads(menu.read_bytes())
     entry = data["plugins"][0]

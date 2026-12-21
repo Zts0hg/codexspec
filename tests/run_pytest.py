@@ -34,8 +34,18 @@ def _pytest_command(arguments: list[str]) -> list[str]:
 
 def main(arguments: list[str] | None = None) -> int:
     pytest_arguments = sys.argv[1:] if arguments is None else arguments
-    command = _pytest_command(pytest_arguments)
     environment = sanitized_git_env()
+    environment.pop("CODEXSPEC_TEST_COMMAND_INSTALL", None)
+    if pytest_arguments[:1] == ["--local-commit"]:
+        pytest_arguments = pytest_arguments[1:]
+        if not os.environ.get("CI") and os.environ.get("CODEXSPEC_FULL_CHECKS") != "1":
+            from internal.pre_push import installed
+
+            # Keep the full suite until the matching push hook is active.
+            if installed():
+                environment["CODEXSPEC_TEST_COMMAND_INSTALL"] = "fresh"
+                pytest_arguments = ["-m", "not self_bootstrap", *pytest_arguments]
+    command = _pytest_command(pytest_arguments)
     if command[0] != "uv":
         # Match child CLI tools to the selected interpreter even from a plain git hook.
         scripts = subprocess.check_output(

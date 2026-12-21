@@ -16,6 +16,7 @@ import pytest
 
 from internal import ci_policy as policy
 from tests.automation_test_support import git, make_repo
+from tests.release_support import install_release_plugin
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,7 +40,6 @@ def make_release_repo(tmp_path):
     for directory in (
         "templates/commands",
         "templates/review-code",
-        ".claude/commands/codexspec",
         "scripts/bash",
         "scripts/powershell",
     ):
@@ -48,6 +48,7 @@ def make_release_repo(tmp_path):
         target = repo / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((ROOT / name).read_bytes())
+    install_release_plugin(ROOT, repo)
     data = json.loads((repo / policy.MARKETPLACE).read_text())
     version = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     # A pointer-only update fixture uses the tagged menu on both sides.
@@ -67,6 +68,21 @@ def make_release_repo(tmp_path):
 @pytest.fixture
 def release_repo(tmp_path):
     return make_release_repo(tmp_path)
+
+
+def test_release_fixture_uses_product_outputs_even_before_self_bootstrap(tmp_path, monkeypatch):
+    source, _, _, _ = make_release_repo(tmp_path)
+    commands = source / ".claude/commands/codexspec"
+    for name in ("cleanup.md", "cleanup-helper.py", "commit-staged-helper.py", "hooks/hooks.json"):
+        (commands / name).write_bytes(b"stale")
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", source)
+    target = tmp_path / "next"
+    target.mkdir()
+    repo, base, head, _ = make_release_repo(target)
+    assert policy.validate_reference(repo, head, "Zts0hg/codexspec")["tag_commit"] == base
+    command = repo / ".claude/commands/codexspec/cleanup.md"
+    assert command.read_text(encoding="utf-8") == (repo / "templates/commands/cleanup.md").read_text(encoding="utf-8")
+    assert (commands / "cleanup.md").read_bytes() == b"stale"
 
 
 def evidence(sha):
@@ -491,8 +507,14 @@ def test_workflow_retains_platform_native_and_archive_obligations():
     assert data["concurrency"]["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}"
     triggers = data.get("on", data.get(True))
     for event in ("push", "pull_request"):
-        assert "internal/ci_policy.py" in triggers[event]["paths"]
-        assert "uv.lock" in triggers[event]["paths"]
+        assert {
+            "internal/ci_policy.py",
+            "internal/pre_push.py",
+            ".codexspec/scripts/**",
+            ".codexspec/review-code/**",
+            ".codexspec/installation.json",
+            "uv.lock",
+        } <= set(triggers[event]["paths"])
 
 
 @pytest.mark.parametrize("defect", ["source", "mode", "other-field", "json-type", "unmerged", "tag-race"])

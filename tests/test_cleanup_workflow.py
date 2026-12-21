@@ -258,6 +258,7 @@ SCRIPTS = Path(".codexspec/scripts/cleanup-helper.py")
 PLUGIN = Path(".claude/commands/codexspec/cleanup-helper.py")
 
 
+@pytest.mark.self_bootstrap
 def test_s15a_repository_helpers_match_the_maintained_runtime():
     for destination in (SCRIPTS, PLUGIN):
         assert not (ROOT / destination).is_symlink()

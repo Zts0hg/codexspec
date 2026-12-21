@@ -8,6 +8,25 @@ import pytest
 
 
 @pytest.fixture(scope="session")
+def command_installation(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Use a fresh product installation during split commits, real copies everywhere else."""
+    root = Path(__file__).resolve().parents[1]
+    if os.environ.get("CODEXSPEC_TEST_COMMAND_INSTALL") != "fresh":
+        return root
+
+    from codexspec.integrations.claude import ClaudeIntegration
+    from codexspec.integrations.codex import CodexIntegration
+    from internal.command_template_fragments import _interaction_language
+
+    target = tmp_path_factory.mktemp("commands").resolve()
+    templates = root / "templates/commands"
+    language = _interaction_language(root)
+    ClaudeIntegration().install(target, templates, force=True, language=language)
+    CodexIntegration().install_skills(target, templates, force=True, language=language)
+    return target
+
+
+@pytest.fixture(scope="session")
 def isolated_git_config(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Require fixtures to supply identity instead of borrowing it from the host."""
     config = tmp_path_factory.mktemp("git-config") / "config"
