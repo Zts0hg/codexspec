@@ -382,10 +382,19 @@ their existing boundaries.
 
 1. For each valid round, **before baseline access**, the outermost coordinator
    reserves a private area. This is `implement-tasks` for each complete,
-   incremental or retried workflow review, and `review-code` for a standalone
+   incremental or retried workflow review, and `review-code` for a direct
    defect review or audit. Use the selected checkout as the working directory.
    Invoke `python3 -I -S "<absolute helper>" begin` with UTF-8 JSON on stdin,
-   `{"feature":"<full feature directory name>"}` when verified, otherwise `{}`.
+   `{"feature":"<full feature directory name>","uses":[]}` for a verified
+   feature, otherwise `{"uses":[]}`. For `--audit` always send `{"uses":[]}`
+   without a feature.
+   Reservations and holds do not block authorized cleanup after a feature merges.
+   Never use another feature's cache. Older layouts are for inspection and
+   cleanup only. Start new features from repository code, tests and formal
+   documents. Reviews without a feature keep their own work separate.
+   Use the returned absolute `scope` under `features/<full-feature-name>/` or
+   `standalone/` for a review without a feature. Check the resolved feature
+   against that scope before use. A direct command can also review a feature.
    Use Python 3.11+ (Windows can use `py -3.11`). Verify the real, unshared file
    at `.codexspec/scripts/cleanup-helper.py` or, for plugin invocations, the
    host-resolved `${CLAUDE_PLUGIN_ROOT}/.claude/commands/codexspec/cleanup-helper.py`.
@@ -393,21 +402,50 @@ their existing boundaries.
 2. Keep the private `token` out of messages, logs, mirrors and reviewer inputs.
    Save it with the matching `round` for the coordinator's own `finish` call.
    Preserve the helper's ownership marker inside `work`. Create mirrors in
-   subdirectories. Pass only the absolute `work` directory to the nested
-   coordinator as invocation context, separate from command arguments. A nested
-   coordinator uses that reservation and returns control to its caller. Never
-   finish another caller's round. Place only exclusive, regenerable copies
+   subdirectories. Pass the absolute `work` directory and, for incremental
+   reuse when known, the prior baseline round ID to the nested coordinator
+   as private invocation context, separate from command arguments and fresh
+   reviewer input. A nested coordinator uses that reservation and returns
+   control to its caller. Never finish another caller's round.
+   The parent of `work` is this round's result directory under
+   `rounds/<round>/`. Preserve the helper's `owner.json`. Write the report
+   and evidence beside `work` even for a repeat of unchanged content.
+   For defect reviews, identify the active CodexSpec version before reuse.
+   Use `installed_version` in the selected checkout's
+   `.codexspec/installation.json` or, for a plugin invocation, the loaded
+   plugin version supplied by the host. Write this string as `producer_version`
+   in a separate `producer.json` beside the report. Use JSON `null` for an
+   unknown or inconsistent version and require a fresh complete review.
+   Keep this metadata out of the envelope, companion and helper arguments.
+   Never call `bind-result` for an audit or emit a defect envelope for it.
+   Save the self-contained scorecard as `report.md` beside `work`. Use only
+   `.log` or `.txt` files in the same directory for additional audit logs.
+   Place only exclusive, regenerable copies
    (mirrors, dependencies and temporary build outputs) under `work`. Preserve
    results, logs, receipts, obligations and ledgers independently outside it.
+   After saving a new defect result and before finishing its round, the
+   outermost coordinator invokes `bind-result` with private stdin
+   `{"round":"<round>","token":"<secret>","fingerprint":"sha256:<hex>"}`.
+   Check for `bound`. If unavailable, retain the result and disclose the
+   missing ownership evidence. Never fabricate proof or treat a publication
+   problem as a defect finding.
 3. Wait for **every consumer** including tools, background jobs and reviewers
    to exit. Verify evidence independently and complete the handoff. In a
    workflow, the caller must finish validating, reading and archiving the
-   result and preserving follow-ups and reproduction evidence. Standalone,
+   result and preserving follow-ups and reproduction evidence. For direct reviews,
    verify the complete deliverable can be returned without the copy. Only then
-   invoke `finish` on the same helper with private stdin
-   `{"round":"<round>","token":"<secret>","consumers_done":true,"evidence_saved":true,"accepted":true}`.
-   Do this after **each** accepted handoff, including a defect finding, before
-   starting another round. Acceptance describes handoff, independent of verdict.
+   invoke `finish` on the same helper with this private stdin object, extended
+   for audits as described below.
+   `{"round":"<round>","token":"<secret>","consumers_done":true,"evidence_saved":true,"accepted":true}`
+   For an accepted audit, add `"audit_files":["report.md"]` to this object.
+   List every audit file by name, including any logs. Exclude `work/` and
+   `owner.json`. The helper verifies the files and binds them to the handoff
+   receipt. Omit `audit_files` for other reviews and holds.
+   Send one `finish` request after **each** accepted handoff, including a defect
+   finding, before starting another round. Acceptance describes handoff,
+   independent of verdict.
+   Release only disposable work. Never delete a report, result evidence or
+   ledger at handoff.
 4. Keep live rounds active. For a stopped round that must be retained, use
    `finish` with only `round`, `token` and `hold` set to `reproduction`,
    `interrupted`, `requested` or `uncertain`. A lost token or incomplete handoff
@@ -494,8 +532,8 @@ object. Prose cannot override, repair, or supply missing machine data. Validate:
   incomplete mandatory contract, partition, variant search, or blocking gap is
   named by an outgoing obligation; every incoming
   follow-up source resolves in the retained originating schema-v3 result
-  identified by its fingerprint; and every completed coverage record has
-  evidence;
+  selected by the ledger under 7.5, with matching fingerprint and source IDs.
+  Every completed coverage record has evidence;
 - the top-level object and every nested record contain no undeclared fields;
   every `specialist:<profile>` partition owner resolves to one uniquely declared
   specialist reviewer with that exact profile, and a specialist marked
@@ -573,7 +611,10 @@ The obligations may have been derived from findings, contracts, partitions, or
 incomplete searches, but do not transmit the completed coverage records or
 variant-search records themselves. Preserve each obligation's stable ID,
 source IDs, objective statement, and originating target fingerprint in the
-loop ledger (7.5). Reject conflicting records with the same ID rather
+loop ledger (7.5). Keep a separate association from each obligation to its
+originating round, including when it remains unresolved in a later round.
+Keep that association out of the schema-v3 record and fresh reviewer input.
+Reject conflicting records with the same ID rather
 than choosing one. Do not create repository-local review-state files.
 
 The retained handoff states only the behavior or evidence to re-establish. It
@@ -634,7 +675,7 @@ Always keep reviewed suggestions visible. For each suggestion independently esta
 - Refuted: record current refutation evidence and make no edit. Only a fresh complete review can establish terminal completion; the implementer cannot silently clear a recurring suggestion.
 - A new product/architecture decision remains a stop condition; routine behavior-preserving local maintenance already has configuration authorization.
 
-Retain verified unfinished maintenance separately in the external caller ledger, keyed by originating fingerprint and suggestion ID, with neutral current-benefit/compatibility obligations and disposition pending/applied/reported_only/refuted. Do not insert M IDs into schema-v3 defect follow_up or discard unfinished enabled maintenance after a defect-only PASS. A fresh reviewer can receive validated neutral maintenance obligations from their originating companion, separately from defect follow-up; never prior suggestion prose, repair reasoning or claims of success.
+Retain verified unfinished maintenance separately in the external caller ledger, keyed by originating round ID, fingerprint and suggestion ID, with neutral current-benefit/compatibility obligations and disposition pending/applied/reported_only/refuted. Do not insert M IDs into schema-v3 defect follow_up or discard unfinished enabled maintenance after a defect-only PASS. A fresh reviewer can receive validated neutral maintenance obligations from their originating companion, separately from defect follow-up; never prior suggestion prose, repair reasoning or claims of success.
 
 #### 7.4 Apply Test-Safe Repairs
 
@@ -691,10 +732,18 @@ Incoming obligations supplement rather than replace that review. Revalidate the
 entire schema-v3 envelope and reviewer topology from scratch; any unresolved,
 unvalidated, or unassociated required obligation is `INCONCLUSIVE`.
 
-Keep the loop ledger at `loops/<feature-id>.json` in the review state store
-that `review-code` uses, outside the repository, so the loop survives long
-sessions and context compaction. It holds the round list (fingerprint,
-`review_scope.kind`, verdict), the last complete-review fingerprint, verified
+Keep the loop ledger at `loop.json` under the feature scope in the external
+review state store that `review-code` uses. Record the exact full directory
+name as `feature` and the reservation's `repository` identity. Record
+`producer_version` from Review round lifetime alongside those fields.
+On resumption verify all three before relying on any cached work. A missing,
+unknown, inconsistent or changed version makes the cache incompatible even
+if the standards are unchanged. Leave older layouts for inspection and
+cleanup only. Never import another feature's ledger or results.
+
+Keep the ledger outside the repository so the loop
+survives long sessions and context compaction. It holds the round list,
+the last complete-review fingerprint and corresponding round ID, verified
 findings with their `root_cause_class`, retained follow-up obligations, and
 pending scenario decisions, the maintenance policy, suggestion dispositions and separately retained unfinished maintenance obligations. A `root_cause_class` is a short, normalized cause
 statement that this implementer assigns from the reviewer's root-cause
@@ -702,15 +751,41 @@ description and its own 7.3 verification. Reuse a valid ledger to continue the s
 unfinished review loop after interruption. A genuinely new review loop starts new
 runtime state and must not inherit prior correctness claims. Preserve the human
 feature history independently: a new runtime ledger never resets its round IDs or
-replays completed tasks. If runtime state is missing or incompatible, re-establish
-obligations from authoritative inputs and current evidence, use a fresh complete
-review, and disclose the gap; do not infer success or drop unfinished work from
-archive claims. Do not create repository-local runtime review-state files; the two
+replays completed tasks. If runtime state is missing or incompatible, identify and
+recheck unfinished work from code and formal documents, including outstanding
+decisions, defect checks and maintenance. Set aside cached evidence and
+prior conclusions, use a fresh complete review, and disclose the gap.
+Keep uncertain work open. Preserve previous rounds and never overwrite a ledger still in use
+or of uncertain ownership. Do not create repository-local runtime review-state files; the two
 human process records are the explicit separate archival outputs.
 
-Use `"status":"active"` at the top level before using results. Store each
-round's `fingerprint`, `verdict` and full `review_scope` object. Keep top-level
-arrays `pending` (scenario decisions), `obligations` (neutral follow-up) and
+For missing or incompatible runtime state, keep a mapping from each open
+issue in the formal records to a neutral check of current behavior. Supply
+these reconstructed checks as current review scenarios. Preserve the
+origin links in the implementation record and require independent evidence
+for each disposition. Without a validated originating machine result,
+never synthesize `follow_up.received` or import cached conclusions. Record a
+blocking coverage gap for any outstanding check that cannot be reconstructed
+or evaluated. The normal 7.3b handoff still applies to compatible rounds.
+
+Use `"status":"active"` at the top level before using results. In `rounds`,
+append each reservation's `round` (the 32 hexadecimal characters returned by
+`begin`) together with the result's `fingerprint`, `verdict` and full `review_scope`
+object. For each incremental review also record the exact baseline round
+when available.
+Never replace a previous round with the same fingerprint. Preserve the
+incremental PASS and the subsequent complete verdict separately.
+
+On resumption verify the round ID and fingerprint against the exact result
+under `rounds/<round>/`, checking ownership, scope, verdict, review scope
+and the match between `producer.json`, the ledger and the active version.
+Apply this to the last valid baseline and to each obligation's originating
+result or maintenance companion. Never substitute another round. For a
+missing round ID, ambiguity or any mismatch, use a fresh complete review
+and recheck outstanding work as for an incompatible ledger. Keep unresolved
+obligations until independently verified or superseded under 7.3b.
+
+Keep top-level arrays `pending` (scenario decisions), `obligations` (neutral follow-up) and
 `pending_maintenance` (unfinished maintenance). Retain these on interruption
 or uncertainty. Set `"status":"complete"` only after a final complete PASS
 and verified delivery under 7.7, with all three arrays empty and all consumers

@@ -178,13 +178,40 @@ Use the original commit graph for history checks and integration. Set
 for those Git calls. Do not edit the user's overrides. Stop if the real parents
 or either approved tip cannot be established.
 
-- **Cache.** Present verified idle disposable copies first. Confirm origin,
-  contents, intended retention and consumer exit independently. Inspect
-  active review sessions, callers, receipts, loop ledgers, holds, open handles
-  and reproduction needs. Check older layouts in place. Names, size and age
-  cannot establish ownership. Preserve active, shared, unverified and unknown
-  entries. Separate completed results and logs. Deletion can force a complete
-  review. Protect authored records and evidence still needed by any caller.
+- **Cache.** Inspect both layouts in place. Group results, logs, independent
+  rounds, temporary work and ledgers by the exact branch in `feature`. Show
+  each location, size, ownership evidence, eligibility and retention reason.
+  Report `merged` (true, false or null for unknown or inapplicable) with
+  `merge_evidence`. Keep attributable items visible after branch and worktree
+  removal, even without a registration. List unattributed items separately
+  outside feature selections. Explain conflicting claims and keep items
+  whose ownership is uncertain.
+  - **Feature caches.** Require evidence of that exact feature in the local
+    default branch's integrated history. If the branch still exists, also
+    verify ancestry of its current tip. A missing branch, a starting commit
+    already on the default branch or a reviewed HEAD alone cannot establish
+    a merge. For an unmerged or unverified feature, show its inventory with
+    no cache operation.
+  - A verified merge establishes delivery for cleanup. Offer every attributable
+    item from direct and workflow reviews, including all reports, evidence,
+    logs, private work and ledgers in both layouts. Ignore active reservations,
+    holds, pending work and missing completion fields. Do not check use or
+    search for consumers of feature caches. Never require workflow documents
+    as proof of delivery. Direct reviews need no ledger.
+  - Do not compare reports, supporting evidence, verdicts, reviewed versions
+    or fingerprints across results to decide retention. A formal record's
+    fingerprint creates no dependency. Never run a review, migrate caches or
+    rewrite formal records for cache cleanup.
+  - **Standalone reviews.** List these separately only without a feature
+    filter. A standalone review never resolved a feature. Branch removal
+    or uncertain ownership cannot make a review standalone. Check callers,
+    open handles, reservations, holds, receipts and reproduction needs for
+    these reviews. Protect running, held or uncertain work. Offer
+    completed, unused evidence for explicit selection. Require a verified
+    audit receipt before offering an audit. Never infer audit completion
+    from an older report or an interrupted defect review. Verify that
+    disposable copies are exclusive and consumers have exited. Standalone
+    activity cannot block feature cleanup.
 - **Local feature.** Reconcile the tip, actual checkout, Git registration and
   CodexSpec record. Inspect staged, unstaged, hidden, untracked and ignored
   files. Compare actual contents, history, destinations and intended uses.
@@ -193,18 +220,27 @@ or either approved tip cannot be established.
   `missing` commits and their changes with the local default, including squash
   or rebase. Local containment allows removal before push. Report tracking refs
   as potentially stale and unknown remote state explicitly. No automatic push.
-- **Dependencies.** Check running processes, working directories, open files,
-  local services, build jobs, scheduled tasks and project references to the path
-  or branch. Use available read-only platform tools and configuration. Check
-  other worktrees and sessions, including the invoking session. Missing
-  visibility leaves uncertainty. Never infer inactivity from a missing tool.
+- **Dependencies.** For branch and worktree operations, check running processes,
+  working directories, open files, local services, build jobs, scheduled
+  tasks and project references to the path or branch. Use available read-only
+  platform tools and configuration. Check other worktrees and sessions,
+  including the invoking session. Missing visibility leaves uncertainty.
+  Never infer inactivity from a missing tool.
 
 ## Authorization
 
+Before proposing a historical result, inspect and disclose the entire result
+directory. Selection includes all nested verification data. Never infer
+ownership from names or extensions. Keep the whole location if any content
+is unknown or unrelated.
+
 Show each exact object, evidence, risks, current logical bytes, estimated
 reclaimable bytes, recommended action or retention reason, order, dependencies
-and verification. Include targets with no available operation. Ask which
-steps to authorize. One answer may select all or part of this concrete plan.
+and verification. Include targets with no available operation. Identify all
+private work covered by a proposed result removal. Accept one explicit
+approval for all listed eligible locations or a named subset. A merge alone
+grants no authority. Explain that deleting evidence may require a fresh
+complete review. Ask which steps to authorize.
 Silence, analysis and a general cleanup request grant no execution authority.
 Require express selection of each unique discard and its contents, each
 historical result, each hold release, each service or task change, and each
@@ -212,11 +248,15 @@ remote deletion. Never combine local discard permission with remote authority.
 
 ## Execution
 
-Before every approved step check identity, contents, staging, users and relevant
-refs against the approved observation. After an intended change, reinspect and
-carry approval forward only for its disclosed effects. Pause affected steps
-on any new difference, failed check or new risk. Preserve unrelated staging,
-authored documents and formal review records. Use no blanket backup or archive.
+Before each cache removal verify the original location and contents against
+the approved snapshot. Recheck ownership, merge status for a feature and
+explicit authorization for this item. Recheck use only for standalone reviews.
+Before every branch or worktree step check identity, contents, staging, users
+and relevant refs against the approved observation. After an intended change,
+reinspect and carry approval forward only for its disclosed effects. Pause
+affected steps on any new difference, failed check or new risk. Preserve
+unrelated staging, authored documents and formal review records. Use no
+blanket backup or archive.
 
 1. **Preserve selected material.** Verify real source and destination ancestry,
    ownership, permissions and absence of collision. Compare existing data before
@@ -258,12 +298,25 @@ authored documents and formal review records. Use no blanket backup or archive.
    leave safely, retain the worktree. Protect the primary checkout, maintenance
    and auto-dev workspaces and their branches in every case.
 4. **Apply one component.** Send `apply` exactly the observed `id`,
-   `operation` and `snapshot` with `"authorized":true` and
-   `"dependencies_clear":true` only after establishing both facts. Never send
-   arbitrary paths. `remove-copy` reclaims verified disposable data.
-   `release-hold` also needs `release_hold` equal to the selected round ID
-   after its reason is resolved. `remove-result` also needs `delete_result`
-   equal to the selected fingerprint. `remove-worktree` preserves the branch.
+   `operation` and `snapshot` with `"authorized":true`. Never send arbitrary
+   paths. Omit `dependencies_clear` for feature caches. For standalone reviews
+   and branch or worktree operations, send `"dependencies_clear":true` only
+   after verifying dependencies.
+   `remove-copy` reclaims verified disposable data. For `release-hold` set
+   `release_hold` to the selected round ID. For standalone reviews first
+   resolve the reason for the hold. Releasing a hold reclaims only disposable
+   work. Preserve the report and evidence and reinspect before proposing
+   separate result removal.
+   `remove-result` also needs `delete_result` equal to the selected fingerprint.
+   For an audit, use the fingerprint from the inventory for that exact round.
+   For a merged feature, this includes the result's remaining private `work/`.
+   Approval covers only the exact location shown, even when another round has
+   the same fingerprint. Preview each ledger separately. After selected
+   results, use `remove-ledger` with `delete_ledger` equal to the explicitly
+   selected ledger ID. The helper prunes only verified empty directories
+   within the scope. Keep unselected items and unknown files. Report partial
+   failures and surviving entries.
+   `remove-worktree` preserves the branch.
    `remove-registration` addresses a verified missing checkout.
    `remove-branch` for unmerged history also needs `discard_tip` equal to the
    expressly surrendered full tip after disclosure. Otherwise keep the branch.
@@ -291,7 +344,13 @@ authored documents and formal review records. Use no blanket backup or archive.
 
 Verify every result against fresh observations. Distinguish completed,
 retained, failed and unattempted items. Include paths, preserved destinations,
-commit IDs, integration and service outcomes, before/after directory bytes
-and remaining work. Directory reductions can differ from actual free space.
+commit IDs, integration and service outcomes, measured before/after directory
+bytes for each removal and remaining work. Directory reductions can differ
+from actual free space.
+
+If optional pruning returns `prune_warning`, keep `"status":"removed"` and
+the measured `bytes_before` and `bytes_after` for the selected item.
+Report the retained ancestor directory's `path` and `reason` separately.
+
 After partial failure, report surviving state, pause dependent operations and
 reinspect before retry. Never replay a stale approval against new evidence.
