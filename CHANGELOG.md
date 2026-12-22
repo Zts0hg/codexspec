@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.36] - 2026-12-22
+
+### Added
+
+- `review-code` keeps each round's report, findings and evidence together,
+  even when two rounds review identical code. `implement-tasks` tracks the
+  exact round and its outstanding checks in the feature's review ledger.
+- `cleanup --feature <full-feature-name>` lists a feature's rounds, temporary
+  files and ledger with their sizes and ownership evidence. It can still
+  find verified entries after the branch or worktree has been removed.
+
+### Changed
+
+- Once `cleanup` verifies a merge into the local default branch, you can
+  approve all eligible items for that feature or select a subset. Other
+  reviews, active flags and unfinished ledger entries no longer block that
+  selection. Each removal rechecks the approved item. Standalone reviews
+  retain their checks for active use.
+- Older caches remain available for inspection and cleanup without migration.
+  When a review resumes after an upgrade or its version cannot be verified,
+  `implement-tasks` rechecks unfinished work against the code and formal
+  records and starts a fresh full review.
+
+### For contributors
+
+- The repository's `pre-push` hook checks installed copies at each outgoing
+  branch or tag tip. With the hook installed, product and installation
+  updates can land in separate local commits. CI and release checks still
+  verify the complete installation.
+- Synced the installed commands and helpers, recorded the review workflow
+  and added regression tests for cache ownership, selective cleanup and
+  pushes with multiple refs. Documented Node discovery and the Ruff version
+  used by commit hooks.
+- Updated the Claude marketplace entry to point to v0.7.35.
+
 ## [0.7.35] - 2026-12-20
 
 ### Fixed
