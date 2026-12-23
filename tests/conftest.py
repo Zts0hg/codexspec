@@ -1,10 +1,21 @@
 """Pytest configuration and fixtures for CodexSpec tests."""
 
 import os
+import tempfile
 from pathlib import Path
 from typing import Generator
 
 import pytest
+
+
+@pytest.fixture
+def short_git_root(tmp_path: Path) -> Generator[Path, None, None]:
+    """Leave room for Git metadata below nested worktrees and review caches."""
+    if os.name != "nt":
+        yield tmp_path
+        return
+    with tempfile.TemporaryDirectory(dir=os.getenv("RUNNER_TEMP"), prefix="") as root:
+        yield Path(root).resolve()
 
 
 @pytest.fixture(scope="session")

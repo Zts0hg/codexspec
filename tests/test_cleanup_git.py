@@ -1973,6 +1973,7 @@ def test_g2_file_definition_flags_checkout_without_parsing(tmp_path, kind):
     definition.parent.mkdir()
     definition.write_bytes(b"first")
     first = runtime.remote_files(admin)
+    assert first[0][0] == f"{kind}/exchange"
     definition.write_bytes(b"other")
     assert first and first != runtime.remote_files(admin)
 

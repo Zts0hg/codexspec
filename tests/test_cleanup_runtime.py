@@ -2441,9 +2441,12 @@ def test_approved_payload_with_hardlinks_keeps_external_name(repo, monkeypatch):
     assert source.read_bytes() == b"shared payload" and not work.exists()
 
 
-def test_private_local_clones_release_shared_git_objects(repo, monkeypatch):
+def test_private_local_clones_release_shared_git_objects(repo, monkeypatch, short_git_root):
     from codexspec import cleanup_runtime as rt
 
+    if os.name == "nt":
+        # Keep both full hashes and the complete checkout on the repository volume.
+        monkeypatch.setenv("LOCALAPPDATA", str(short_git_root))
     monkeypatch.chdir(repo)
     current = rt.Repository()
     job = rt.begin(current, {"feature": FEATURE})
@@ -2462,7 +2465,8 @@ def test_private_local_clones_release_shared_git_objects(repo, monkeypatch):
                 entry.chmod(entry.stat().st_mode | stat.S_IWRITE)
     for name in ("first", "second"):
         mirror = work / name
-        git(repo, "clone", "--local", str(repo), str(mirror))
+        cloned = git(repo, "clone", "--local", str(repo), str(mirror), check=False)
+        assert cloned.returncode == 0, cloned.stderr
         assert (mirror / relative).read_bytes() == original
         if not source.samefile(mirror / relative):
             # Git can fall back to copying. Exercise two links regardless.

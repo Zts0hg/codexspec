@@ -1,6 +1,7 @@
 """Evidence shared by local branch and review-directory cleanup."""
 
 import json
+from contextlib import chdir
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,10 +12,10 @@ from tests.cleanup_support import FEATURE, OTHER, approval, git, setup_repo, wor
 
 
 @pytest.fixture
-def repo(tmp_path, monkeypatch):
-    project = setup_repo(tmp_path, monkeypatch)
-    monkeypatch.chdir(project)
-    return project
+def repo(short_git_root, monkeypatch):
+    project = setup_repo(short_git_root, monkeypatch)
+    with chdir(project):
+        yield project
 
 
 def facts():
@@ -185,10 +186,11 @@ def test_detached_operation_compares_index_with_actual_checkout_tip(repo, operat
     git(checkout, "commit", "-m", "Later work")
     git(repo, "merge", "--ff-only", FEATURE)
     if operation == "bisect":
-        git(checkout, "bisect", "start", "HEAD", "HEAD~2")
+        stopped = git(checkout, "bisect", "start", "HEAD", "HEAD~2")
     else:
-        assert git(checkout, "rebase", "--exec", "false", "HEAD~2", check=False).returncode
-    assert git(checkout, "symbolic-ref", "--quiet", "HEAD", check=False).returncode == 1
+        stopped = git(checkout, "rebase", "--exec", "false", "HEAD~2", check=False)
+        assert stopped.returncode, stopped.stderr
+    assert git(checkout, "symbolic-ref", "--quiet", "HEAD", check=False).returncode == 1, stopped.stderr
     assert not (checkout / "later").exists()
     expected = local_edits(repo, checkout)
     item = protected_checkout(checkout)
@@ -405,7 +407,8 @@ def test_delivered_rebase_needs_complete_recovery_evidence_per_component(repo):
     original = git(repo, "rev-list", "main.." + FEATURE).stdout.splitlines()
     assert len(original) == 2
     git(repo, "commit", "--allow-empty", "-m", "Advance main")
-    git(checkout, "rebase", "main")
+    rebased = git(checkout, "rebase", "main", check=False)
+    assert rebased.returncode == 0, rebased.stderr
     git(repo, "merge", "--ff-only", FEATURE)
     tip = git(repo, "rev-parse", "main").stdout.strip()
     assert tip not in original
