@@ -241,7 +241,7 @@ def get_commands_metadata() -> list[CommandMetadata]:
         {
             "name": "cleanup",
             "display_name": "/codexspec:cleanup",
-            "description": "检查评审缓存、特性分支和工作树，按授权执行清理。",
+            "description": "特性交付后，检查本地评审缓存、工作树和分支，只清理你批准的内容。",
             "category": "git",
             "file_name": CLEANUP_TEMPLATE,
         },

@@ -181,7 +181,7 @@
     "argument-hint": "[-p] Utilisez -p pour seulement prévisualiser le message sans commettre"
   },
   "cleanup": {
-    "description": "Examine les caches de revue, les branches de fonctionnalité et leurs arbres de travail, puis effectue le nettoyage autorisé.",
+    "description": "Après livraison, examine les caches de revue, les arbres de travail et les branches en local, puis supprime les éléments approuvés.",
     "argument-hint": "[--feature <nom-complet>] [--cache | --branches]"
   },
   "pr": {

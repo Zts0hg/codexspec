@@ -553,8 +553,7 @@ name as `feature` and the reservation's `repository` identity. Record
 `producer_version` from Review round lifetime alongside those fields.
 On resumption verify all three before relying on any cached work. A missing,
 unknown, inconsistent or changed version makes the cache incompatible even
-if the standards are unchanged. Leave older layouts for inspection and
-cleanup only. Never import another feature's ledger or results.
+if the standards are unchanged. Never import another feature's ledger or results.
 
 Keep the ledger outside the repository so the loop
 survives long sessions and context compaction. It holds the round list,

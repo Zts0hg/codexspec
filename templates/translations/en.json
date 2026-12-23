@@ -181,7 +181,7 @@
     "argument-hint": "[-p] Use -p to only preview the message without committing"
   },
   "cleanup": {
-    "description": "Inspect review caches and feature worktrees, then carry out approved cleanup steps.",
+    "description": "Inspect local review caches, worktrees and branches after delivery and clean up approved items.",
     "argument-hint": "[--feature <full-name>] [--cache | --branches]"
   },
   "pr": {

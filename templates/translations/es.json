@@ -181,7 +181,7 @@
     "argument-hint": "[-p] Usa -p para solo previsualizar el mensaje sin hacer commit"
   },
   "cleanup": {
-    "description": "Inspecciona la caché de revisiones, las ramas de funcionalidad y sus árboles de trabajo y realiza la limpieza autorizada.",
+    "description": "Tras la entrega, revisa la caché de revisiones, los árboles de trabajo y las ramas locales y elimina solo lo autorizado.",
     "argument-hint": "[--feature <nombre-completo>] [--cache | --branches]"
   },
   "pr": {

@@ -78,7 +78,7 @@ Les tableaux suivants présentent la notation de Claude pour faciliter la lectur
 |---------|---------|
 | `/codexspec:commit-staged` | Générer des messages à partir des changements indexés ; prévisualiser ou exécuter un commit autorisé |
 | `/codexspec:pr` | Générer une description structurée de PR/MR |
-| `/codexspec:cleanup` | Examiner le cache des revues et les arbres de travail des fonctionnalités, puis choisir les éléments à conserver ou à supprimer |
+| `/codexspec:cleanup` | Examiner et approuver le nettoyage local du cache des revues, des arbres de travail et des branches après livraison |
 | `/codexspec:release-notes` | Maintenir une entrée du journal des changements et produire le texte d'une publication à partir de l'historique Git |
 | `/codexspec:review-code` | Examiner les changements sélectionnés comme contrôle de défauts ; utiliser `--audit` pour évaluer la qualité dans les chemins indiqués |
 
@@ -1165,7 +1165,7 @@ et les parents ; les avances rapides ne créent aucun commit.
 
 ### `/codexspec:cleanup`
 
-`/codexspec:cleanup` commence par dresser, en lecture seule, l’inventaire du cache des revues, des branches de fonctionnalité et des arbres de travail locaux. Vous choisissez ce qu’il faut conserver, intégrer ou supprimer. À la fin de chaque revue, CodexSpec ne supprime automatiquement que les copies temporaires réservées à cette revue, une fois que tous les processus ont cessé de les utiliser et que la transmission des éléments de preuve a été vérifiée. La branche et l’arbre de travail restent en place une fois la fonctionnalité terminée.
+Exécutez `/codexspec:cleanup` après la livraison. La branche et l’arbre de travail restent en place à la fin du développement. L’assistant présente d’abord un inventaire en lecture seule du dépôt courant, regroupé par fonctionnalité. Examinez les éléments de preuve, les opérations proposées, les risques et l’estimation de l’espace récupérable. Vous pouvez approuver tout ou partie des opérations recommandées en une seule fois.
 
 ```text
 /codexspec:cleanup
@@ -1173,13 +1173,23 @@ et les parents ; les avances rapides ne créent aucun commit.
 $codexspec:cleanup --branches --feature 2026-0714-1030ab-payment
 ```
 
-Utilisez `--cache` ou `--branches` pour limiter l’inventaire. Dans les deux cas, vous pouvez ajouter `--feature` suivi du nom complet de la fonctionnalité. Sans option, l’assistant examine les deux catégories dans le dépôt courant. L’utilitaire fourni lors de l’initialisation du projet et avec le plugin Claude nécessite Python 3.11 ou une version ultérieure, ainsi que Git.
+Par défaut, l’assistant examine les données des revues, les branches locales et les arbres de travail. Utilisez `--cache` pour limiter les opérations aux données des revues ou `--branches` pour les limiter aux branches locales, aux arbres de travail, à leurs enregistrements dans Git et aux enregistrements des espaces de travail de CodexSpec. Avec `--feature` suivi du nom complet et exact de la fonctionnalité, vous pouvez restreindre l’une ou les deux catégories à cette fonctionnalité. Ces limites s’appliquent à l’inventaire comme au nettoyage. L’utilitaire fourni lors de l’initialisation du projet et avec le plugin Claude nécessite Python 3.11 ou une version ultérieure, ainsi que Git.
 
-Examinez les étapes proposées, les risques et l’estimation de l’espace récupérable. Même après la fusion d’une branche, son arbre de travail peut contenir l’unique copie de ressources ignorées par Git ou servir à une tâche en cours. Vous pouvez autoriser certains transferts, des commits ou une intégration locale et supprimer l’arbre de travail tout en conservant la branche. L’assistant vérifie à nouveau la situation à chaque étape et suspend les opérations concernées en cas de changement.
+L’assistant recommande de nettoyer **toutes les fonctionnalités du flux standard dont le commit actuel a été intégré**. Il vérifie la filiation des commits Git ou, après un squash ou un rebase, les modifications intégrées et les commits ultérieurs. Rétablir un état antérieur de la branche par défaut ne remet pas en cause la fusion. Tout nouveau commit de la fonctionnalité exige une nouvelle vérification. Si les preuves manquent, vous pouvez confirmer explicitement la fusion de cette version précise. Sans confirmation, l’assistant conserve la fonctionnalité.
 
-Désignez explicitement chaque contenu sans autre copie à abandonner, chaque résultat antérieur à supprimer et chaque service ou tâche à modifier. La perte des éléments de preuve peut imposer une nouvelle revue complète. Le nettoyage local peut précéder le push. Si la branche locale par défaut ne contient pas le dernier commit de la branche de fonctionnalité, celle-ci est conservée sauf si vous acceptez expressément de renoncer à l’historique présenté. La suppression d’une branche distante nécessite une demande et une autorisation distinctes. Il faut aussi vérifier juste avant l’opération que la branche par défaut du dépôt distant contient bien le commit exact en tête de la branche visée.
+Sélectionnez **l’intégralité du cache des revues d’une fonctionnalité** en une seule fois. La suppression de `features/<full-feature-name>/` dans le cache partagé efface les rapports, les éléments de preuve, les journaux et les copies privées de chaque itération, ainsi que le registre de suivi des revues. Les documents officiels du projet restent intacts. Une nouvelle revue complète peut s’avérer nécessaire. Même après la suppression de la branche et de l’arbre de travail, les documents de la fonctionnalité intégrés à la branche par défaut peuvent encore attester de sa livraison. Sans filtre par fonctionnalité, les revues indépendantes s’affichent séparément. Vous devez les sélectionner explicitement. Seules les revues terminées et désormais inutilisées sont proposées.
 
-En cas d’échec partiel, refaites l’inventaire avant de réessayer. La réduction de la taille d’un répertoire peut différer du gain réel d’espace disque.
+Le chemin du répertoire commun de Git détermine la racine du cache. Le nom complet du répertoire de la fonctionnalité permet de sélectionner toutes les données de revue qu’il contient, y compris celles d’un clone précédent au même emplacement. L’assistant ne vérifie pas à quelle fonctionnalité se rattache chaque itération.
+
+Avant de supprimer un arbre de travail, l’assistant examine **les modifications indexées et non indexées, les fichiers non suivis et les fichiers ignorés**. Il vérifie que les doublons sont identiques et que les fichiers générés peuvent être reproduits avant de les supprimer. Il déplace les fichiers à conserver en local dans le répertoire de travail de la branche par défaut. Les fichiers ignorés par Git le restent. Si l’intérêt de conserver un fichier est incertain, l’assistant le déplace également dans ce répertoire avant de vous recommander une marche à suivre. Si les versions de l’index et du répertoire de travail diffèrent ou si un conflit survient à destination, il présente les différences et attend votre décision avant de déplacer les fichiers concernés. Une fois les fichiers vérifiés et en lieu sûr, il supprime l’arbre de travail, la branche locale et les enregistrements associés que vous avez sélectionnés.
+
+Si un autre arbre de travail dépend directement de l’élément sélectionné, l’utilitaire empêche sa suppression. Si la configuration de Git est complexe, l’assistant examine l’arbre de travail concerné hors ligne à l’aide de commandes Git en lecture seule. Si une dépendance existe ou ne peut être exclue, il conserve l’élément et en explique la raison.
+
+**Demandez le commit séparément** si vous souhaitez placer les fichiers sélectionnés sous gestion de versions. L’assistant attend votre demande pour indexer uniquement ces fichiers et créer un commit sur une branche distincte. Il respecte les contrôles et les procédures d’approbation du projet, effectue la fusion en local par défaut, vérifie le résultat et supprime la branche et l’espace de travail temporaires. Une livraison sur le dépôt distant nécessite votre autorisation et les droits requis par le projet.
+
+L’assistant vérifie à nouveau la situation à chaque étape et suspend les opérations concernées si la cible change ou si un arbre de travail est en cours d’utilisation. Il indique les éléments supprimés, les fichiers déplacés et leur destination, les éléments conservés, les échecs et les décisions en attente. Il distingue les variations mesurées de la taille des répertoires de l’espace libre sur le disque. En cas d’échec partiel, refaites l’inventaire pour reprendre les étapes restantes.
+
+Après chaque revue, CodexSpec ne supprime automatiquement que les copies temporaires réservées à cette revue, une fois que tous les processus ont cessé de les utiliser et que la transmission des éléments de preuve a été vérifiée.
 
 ---
 

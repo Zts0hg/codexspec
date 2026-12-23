@@ -215,7 +215,7 @@ independente de execução de commits. O roteamento de worktrees, blueprint/auto
 e a revisão manual do perfil continuam usando a CLI do CodexSpec. Deixe essa CLI
 disponível para esses fluxos de trabalho.
 
-Nas versões que oferecem `cleanup`, o utilitário é fornecido tanto na inicialização do projeto quanto no plugin do Claude. O comando funciona com Python 3.11 ou posterior e Git sem que seja preciso manter a CLI do CodexSpec instalada.
+O utilitário de `cleanup` é fornecido tanto na inicialização do projeto quanto no plugin do Claude. O comando funciona com Python 3.11 ou posterior e Git sem que seja preciso manter a CLI do CodexSpec instalada.
 
 #### Versões de desenvolvimento
 
@@ -683,7 +683,7 @@ Atualize as instalações existentes dos projetos para receber essas orientaçõ
   a Changelog e um texto de lançamento. A seção padrão é `[Unreleased]`;
   `--version` usa o rótulo informado. O comando não adiciona arquivos à área de preparação, não cria commits,
   não incrementa versões, não cria tags, não publica e não cria lançamentos.
-- **cleanup** começa com um levantamento somente para leitura do cache de revisões, das branches de funcionalidade e das árvores de trabalho locais. Você escolhe o que preservar, integrar ou remover. Ao fim de cada revisão, o CodexSpec remove automaticamente apenas as cópias temporárias exclusivas daquela rodada, depois que todos os processos deixam de usá-las e a entrega das evidências é verificada. A conclusão da funcionalidade mantém a branch e a árvore de trabalho intactas.
+- **cleanup** começa com um levantamento por funcionalidade, sem fazer alterações. Assim que o commit atual da branch da funcionalidade for integrado, você poderá autorizar a remoção de todo o cache de revisões dessa funcionalidade (`features/<full-feature-name>/`), da árvore de trabalho, da branch local e dos registros do espaço de trabalho. O assistente verifica até os arquivos ignorados pelo Git e preserva os que você decidir manter. A branch e a árvore de trabalho continuam intactas após a conclusão do desenvolvimento. Ao fim de cada revisão, o CodexSpec remove automaticamente apenas as cópias temporárias exclusivas daquela rodada, depois que todos os processos deixam de usá-las e a entrega das evidências é verificada.
 - **tasks-to-issues** cria issues do GitHub a partir de tarefas existentes,
   incluindo dependências e critérios de aceitação. Requer uma CLI do GitHub
   autenticada e verifica se o repositório das issues corresponde ao remoto configurado.
@@ -761,7 +761,7 @@ As tabelas abaixo usam a forma do Claude para facilitar a leitura.
 |---------|---------|
 | `/codexspec:commit-staged` | Gerar mensagens a partir das alterações na área de preparação; mostrar uma prévia ou executar um commit autorizado |
 | `/codexspec:pr` | Gerar uma descrição estruturada de PR/MR |
-| `/codexspec:cleanup` | Verificar o cache de revisões e as árvores de trabalho das funcionalidades e escolher o que manter ou remover |
+| `/codexspec:cleanup` | Conferir e aprovar a limpeza local do cache de revisões, das árvores de trabalho e das branches após a entrega |
 | `/codexspec:release-notes` | Manter uma entrada no changelog e gerar um texto de lançamento a partir do histórico Git |
 | `/codexspec:review-code` | Revisar as alterações selecionadas como gate de defeitos; usar `--audit` para avaliar a qualidade do código nos caminhos indicados |
 

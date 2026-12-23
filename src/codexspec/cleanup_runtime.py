@@ -8,7 +8,6 @@ import os
 import platform
 import re
 import secrets
-import shutil
 import stat
 import subprocess
 import sys
@@ -17,7 +16,6 @@ import unicodedata
 from collections.abc import Callable, Iterable
 from contextlib import ExitStack, contextmanager
 from functools import cache, partial
-from itertools import chain
 from pathlib import Path
 from typing import Any, BinaryIO, Iterator, Literal, NamedTuple, TypeVar, overload
 from urllib.parse import unquote_to_bytes, urlsplit
@@ -77,16 +75,13 @@ def git(
     cwd: Path,
     *args: str,
     codes: tuple[int, ...] = (0,),
-    transport: bool = False,
-    inspect_protocol: bool = False,
-    settings: dict[str, str] | None = None,
     revisions: list[str] | None = None,
 ) -> subprocess.CompletedProcess[bytes]:
     # Do not borrow a caller's checkout, index, config overrides, trace or object store.
     keep = {"GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_SYSTEM"}
     env = {key: value for key, value in os.environ.items() if key in keep or not key.startswith("GIT_")}
     env.update(
-        GIT_ALLOW_PROTOCOL=os.environ.get("GIT_ALLOW_PROTOCOL", "https:ssh:git:file") if transport else "",
+        GIT_ALLOW_PROTOCOL="",
         GIT_OPTIONAL_LOCKS="0",
         GIT_LITERAL_PATHSPECS="1",
         GIT_TERMINAL_PROMPT="0",
@@ -95,16 +90,6 @@ def git(
         GIT_NO_LAZY_FETCH="1",
         LC_ALL="C",
     )
-    if settings:
-        # Configured remote values can be sensitive. Keep them out of argv.
-        env["GIT_CONFIG_COUNT"] = str(len(settings))
-        for i, (key, value) in enumerate(settings.items()):
-            env[f"GIT_CONFIG_KEY_{i}"] = key
-            env[f"GIT_CONFIG_VALUE_{i}"] = value
-    if inspect_protocol:
-        # Only the client-side negotiation is inspected, in captured stderr.
-        # No trace file, diagnostics or remote data are returned to the caller.
-        env["GIT_TRACE_PACKET"] = "1"
     result = subprocess.run(
         ["git", "-c", "core.fsmonitor=false", "-c", "gc.auto=0", *args],
         cwd=cwd,
@@ -400,8 +385,49 @@ def contains_path(parent: Path, child: Path, sibling: Path) -> bool:
     return False
 
 
+class TreeEntry(NamedTuple):
+    info: os.stat_result
+    content: bytes | None = None
+
+
+TreeEntries = dict[Path, TreeEntry]
+ProofFiles = dict[Path, os.stat_result]
+
+
+def content_digest(path: Path, info: os.stat_result) -> bytes:
+    if stat.S_ISLNK(info.st_mode):
+        return encode(os.readlink(path))
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").digest()
+
+
+def private_work(scope: Path, parent: Path) -> bool:
+    parts = parent.relative_to(scope).parts
+    if len(parts) < 3:
+        return False
+    # Each alias must name the same physical entry at its own level.
+    work = scope.joinpath(*parts[:3])
+    return (
+        cache_spelling(work.parent.parent).name == "rounds"
+        and valid(ROUND, cache_spelling(work.parent).name)
+        and cache_spelling(work).name == "work"
+    )
+
+
+def metadata(info: os.stat_result) -> tuple[list[int], int, int, int, int]:
+    return identity(info), info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
 def tree(
-    path: Path, *, contents: bool = False, files: set[str] | None = None, private_round: bool = False
+    path: Path,
+    *,
+    contents: bool = False,
+    files: set[str] | None = None,
+    private_round: bool = False,
+    feature_cache: bool = False,
+    nested_repositories: list[str] | None = None,
+    entries: TreeEntries | None = None,
+    errors: list[str] | None = None,
 ) -> tuple[int, str]:
     """Count logical file bytes. Inspect links themselves. Never traverse a redirect."""
     root = checked(path)
@@ -410,46 +436,71 @@ def tree(
     total = 0
     fingerprint = hashlib.sha256()
     pending = [path]
+    if entries is not None:
+        entries[path] = TreeEntry(root)
     while pending:
         parent = pending.pop()
-        for child in sorted(parent.iterdir()):
-            info = child.lstat()
-            mode = info.st_mode
+        try:
+            if nested_repositories is not None and parent != path and git_storage(parent):
+                # A nested checkout has its own index and local files.
+                nested_repositories.append(parent.relative_to(path).as_posix())
+                continue
+            if feature_cache and not private_work(path, parent):
+                require(not git_storage(parent), "independent Git storage in feature cache")
+            children = sorted(parent.iterdir())
+        except OSError:
+            if errors is None or files is None:
+                raise
+            errors.append("incomplete file inventory")
+            files.add(parent.relative_to(path).as_posix())
+            continue
+        for child in children:
+            try:
+                info = child.lstat()
+                mode = info.st_mode
+                if not stat.S_ISLNK(mode):
+                    require(
+                        not redirected(info) and info.st_dev == root.st_dev and child not in forbidden,
+                        "unsafe nested path",
+                    )
+                    if stat.S_ISDIR(mode):
+                        check_volume(child, info, root.st_dev)
+            except (OSError, BlockedError):
+                if errors is None or files is None:
+                    raise
+                errors.append("incomplete file inventory")
+                files.add(child.relative_to(path).as_posix())
+                continue
+            if entries is not None:
+                require(child not in entries, "ambiguous directory entries")
+                entries[child] = TreeEntry(info)
             if files is not None and not stat.S_ISDIR(mode):
                 files.add(child.relative_to(path).as_posix())
             if contents or files is not None:
-                fingerprint.update(
-                    encode(
-                        [
-                            str(child.relative_to(path)),
-                            identity(info),
-                            mode,
-                            info.st_size,
-                            info.st_mtime_ns,
-                            info.st_ctime_ns,
-                        ]
-                    )
-                )
-            if stat.S_ISLNK(mode):
-                if contents:
-                    fingerprint.update(encode(os.readlink(child)))
-                continue
-            require(
-                not redirected(info) and info.st_dev == root.st_dev and child not in forbidden, "unsafe nested path"
-            )
-            if stat.S_ISDIR(mode):
-                check_volume(child, info, root.st_dev)
-                pending.append(child)
-            elif private_round and (stat.S_ISFIFO(mode) or stat.S_ISSOCK(mode)):
-                # Closed test fixtures have no file payload. Their lstat metadata
-                # already participates in manual approval. Never open a stream.
-                continue
-            else:
+                fingerprint.update(encode([str(child.relative_to(path)), *metadata(info)]))
+            if not stat.S_ISLNK(mode):
+                if stat.S_ISDIR(mode):
+                    pending.append(child)
+                    continue
+                if private_round and (stat.S_ISFIFO(mode) or stat.S_ISSOCK(mode)):
+                    # Closed test fixtures have no payload. Never open a stream.
+                    continue
+                if errors is not None and not stat.S_ISREG(mode):
+                    errors.append("unsafe special file")
+                    continue
                 require(stat.S_ISREG(mode), "unsafe special file")
                 total += info.st_size
-                if contents:
-                    with child.open("rb") as stream:
-                        fingerprint.update(hashlib.file_digest(stream, "sha256").digest())
+            if contents:
+                try:
+                    content = content_digest(child, info)
+                except UNREADABLE as exc:
+                    if errors is None:
+                        raise
+                    errors.append(unavailable_reason(exc))
+                    continue
+                fingerprint.update(content)
+                if entries is not None:
+                    entries[child] = TreeEntry(info, content)
     return total, digest(encode([identity(root), fingerprint.hexdigest()]))
 
 
@@ -479,20 +530,13 @@ def unlink_file(path: Path) -> None:
         retry_unlink(os.unlink, path, sys.exc_info())
 
 
-# Each layout lists the small identity entries in removal order. Directories
-# follow the files they contain, so a failed removal can restore them in reverse.
-ProofLayout = dict[str, Literal["file", "directory"]]
-RESULT_PROOF: ProofLayout = {"report.md": "file", "envelope.json": "file"}
-LEGACY_PROOF: ProofLayout = {
-    ".git/objects": "directory",
-    ".git/refs": "directory",
-    ".git/HEAD": "file",
-    ".git/config": "file",
-    ".git": "directory",
-}
+# Direct proof files survive until the payload is gone. Their order controls
+# unlink and, after an interruption, reverse-order recovery.
+ProofLayout = list[str]
+RESULT_PROOF = ["report.md", "envelope.json"]
 WORK_MARKER = ".codexspec-owner"
-WORK_PROOF: ProofLayout = {WORK_MARKER: "file"}
-OWNER_PROOF: ProofLayout = {"owner.json": "file"}
+WORK_PROOF = [WORK_MARKER]
+OWNER_PROOF = ["owner.json"]
 
 
 def proof_root(path: Path) -> os.stat_result:
@@ -504,97 +548,119 @@ def proof_root(path: Path) -> os.stat_result:
     return root
 
 
-def proof_entries(path: Path, layout: ProofLayout) -> dict[Path, os.stat_result]:
-    """Resolve verified identities to actual directory entries, without guessing case."""
+def proof_entries(path: Path, layout: ProofLayout) -> ProofFiles:
+    """Resolve direct proof files in removal order, preserving their actual spelling."""
     root = proof_root(path)
-    # Resolve a parent before its children. Only keep identities required by
-    # this proof, even if unrelated payload entries number in the thousands.
-    groups: dict[Path, list[str]] = {}
-    for name in sorted(layout, key=lambda key: len(Path(key).parts)):
-        groups.setdefault(Path(name).parent, []).append(name)
-    actual = {Path("."): path}
+    wanted: dict[DirectoryId, str] = {}
     verified = {}
-    for folder, names in groups.items():
-        parent = actual[folder]
-        wanted: dict[DirectoryId, Path] = {}
-        for name in names:
-            relative = Path(name)
-            expected = parent / relative.name
-            info = check_proof_file(expected) if layout[name] == "file" else checked(expected)
-            check_volume(expected, info, root.st_dev)
+    for name in layout:
+        require(Path(name).name == name and name not in ("", ".", ".."), "invalid proof file")
+        entry = path / name
+        info = check_proof_file(entry)
+        check_volume(entry, info, root.st_dev)
+        key = info.st_dev, info.st_ino
+        require(key not in wanted, "ambiguous identity entry")
+        wanted[key] = name
+        verified[name] = info
+    actual = {}
+    for child in path.iterdir():
+        observed = child.lstat()
+        if match := wanted.get((observed.st_dev, observed.st_ino)):
+            require(match not in actual, "ambiguous identity entry")
+            actual[match] = child
+    require(len(actual) == len(layout), "missing identity entry")
+    return {actual[name]: verified[name] for name in layout}
+
+
+def verify_entries(path: Path, entries: TreeEntries) -> None:
+    """Catch concurrent edits to entries already visited while hashing a large tree."""
+    require(path in entries, "changed target")
+    # Windows ctime can be the creation time. A copy can preserve mtime
+    # and size even when the approved file contents have changed.
+    for entry, (info, content) in entries.items():
+        require(metadata(entry.lstat()) == metadata(info), "changed entry")
+        if content is not None:
+            require(content_digest(entry, info) == content, "changed file contents")
+    # Check membership after the potentially long read, before any removal.
+    members = {path}
+    for entry, (info, _) in entries.items():
+        require(metadata(entry.lstat()) == metadata(info), "changed entry")
+        if stat.S_ISDIR(info.st_mode):
+            members.update(entry.iterdir())
+    require(members == entries.keys(), "changed directory contents")
+
+
+def clear_payload(path: Path, keep: ProofFiles, entries: TreeEntries) -> None:
+    """Remove only observed names, children first. A late addition keeps its directory alive."""
+    unlinked: dict[DirectoryId, int] = {}
+    for child, (info, content) in reversed(entries.items()):
+        if child == path or child in keep:
+            continue
+        checked(child.parent)
+        current = child.lstat()
+        if stat.S_ISDIR(info.st_mode):
+            # Unlinking our own children has changed directory timestamps.
+            require(os.path.samestat(info, current) and not redirected(current), "changed cache directory")
+            check_volume(child, current, info.st_dev)
+            child.rmdir()
+        else:
+            # Two private local clones can share a Git object. Each
+            # successful unlink changes the other names' ctime and link count.
             key = info.st_dev, info.st_ino
-            require(key not in wanted, "ambiguous identity entry")
-            wanted[key] = relative
-            verified[name] = info
-        for entry in parent.iterdir():
-            observed = entry.lstat()
-            if match := wanted.get((observed.st_dev, observed.st_ino)):
-                require(match not in actual, "ambiguous identity entry")
-                actual[match] = entry
-        require(all(item in actual for item in wanted.values()), "ambiguous identity entry")
-    return {actual[Path(name)]: verified[name] for name in layout}
-
-
-def clear_payload(path: Path, keep: dict[Path, os.stat_result]) -> None:
-    """Keep proof files and their directory structure usable after a failed deletion."""
-    children = list(path.iterdir())
-    require(len(set(children)) == len(children), "ambiguous directory entries")
-    for entry, info in keep.items():
-        if entry.parent == path:
-            require(entry in children and os.path.samestat(info, entry.lstat()), "missing identity during removal")
-    for child in children:
-        if stat.S_ISDIR(child.lstat().st_mode):
-            checked(child)
-            if child in keep:
-                clear_payload(child, keep)
-            else:
-                shutil.rmtree(child, onerror=retry_unlink)
-        elif child not in keep:
+            removed = unlinked.get(key, 0)
+            before, now = metadata(info), metadata(current)
+            require(
+                current.st_nlink == info.st_nlink - removed and (before[:-1] == now[:-1] if removed else before == now),
+                "changed cache file",
+            )
+            if content is not None:
+                require(content_digest(child, info) == content, "changed cache contents")
+                # The open stream can still refer to the old file after a replacement.
+                latest = child.lstat()
+                require(metadata(latest) == now and latest.st_nlink == current.st_nlink, "changed cache file")
             unlink_file(child)
+            if info.st_nlink > 1:
+                unlinked[key] = removed + 1
 
 
-def remove_proof(path: Path, entries: dict[Path, os.stat_result]) -> None:
-    """On a busy final entry, restore only the small identity records we just removed."""
+def remove_proof(path: Path, entries: ProofFiles, observed: TreeEntries | None = None) -> None:
+    """Restore direct proof files on failure, never replacing another writer's files."""
     root_id = identity(checked(path))
-    removed: list[tuple[Path, bytes | None]] = []
+    removed: list[tuple[Path, bytes]] = []
     try:
         for entry, info in entries.items():
-            require(os.path.samestat(info, entry.lstat()), "changed identity during removal")
-            if stat.S_ISDIR(info.st_mode):
-                checked(entry)
-                entry.rmdir()
-                removed.append((entry, None))
-            else:
-                check_proof_file(entry)
-                data = entry.read_bytes()
-                unlink_file(entry)
-                removed.append((entry, data))
+            require(metadata(check_proof_file(entry)) == metadata(info), "changed identity during removal")
+            data = entry.read_bytes()
+            if observed and (expected := observed[entry].content) is not None:
+                require(hashlib.sha256(data).digest() == expected, "changed identity contents")
+            require(metadata(check_proof_file(entry)) == metadata(info), "changed identity after read")
+            unlink_file(entry)
+            removed.append((entry, data))
         path.rmdir()
     except (OSError, BlockedError):
         require(identity(checked(path)) == root_id, "changed removal target")
         for entry, data_to_restore in reversed(removed):
             checked(entry.parent)
-            if data_to_restore is None:
-                entry.mkdir(mode=0o700)
-            else:
-                # Exclusive creation refuses replacement files and links.
-                flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
-                with os.fdopen(os.open(entry, flags, 0o600), "wb") as stream:
-                    stream.write(data_to_restore)
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+            with os.fdopen(os.open(entry, flags, 0o600), "wb") as stream:
+                stream.write(data_to_restore)
         raise
 
 
-def remove_tree(path: Path, size: int, *, proof_paths: ProofLayout) -> JsonObject:
-    checked(path)
+def remove_tree(path: Path, size: int, *, proof_paths: ProofLayout, entries: TreeEntries) -> JsonObject:
     try:
-        # Even the clone's object and ref directories may contain large or
-        # locked payloads. Empty these before removing any discovery metadata.
-        entries = proof_entries(path, proof_paths)
-        clear_payload(path, entries)
-        remove_proof(path, entries)
+        proof = proof_entries(path, proof_paths)
+        require(os.path.samestat(checked(path), entries[path].info), "changed removal target")
+        require(
+            all(p in entries and metadata(entries[p].info) == metadata(info) for p, info in proof.items()),
+            "changed removal proof",
+        )
+        clear_payload(path, proof, entries)
+        remove_proof(path, proof, entries)
         require(not os.path.lexists(path), "removal incomplete")
-    except OSError as exc:
-        raise BlockedError(f"partial removal possible ({exc.errno}), reinspect before retry") from exc
+    except (OSError, BlockedError) as exc:
+        reason = exc.errno if isinstance(exc, OSError) else str(exc)
+        raise BlockedError(f"partial removal possible ({reason}), reinspect before retry") from exc
     return {"status": "removed", "bytes_before": size, "bytes_after": 0}
 
 
@@ -627,20 +693,15 @@ def cache_views(root: Path, origins: dict[Path, tuple[bytes, Path]]) -> Iterator
             yield candidate
 
 
-def check_rounds(root: Path) -> None:
-    rounds = root / "rounds"
-    if checked(rounds, missing=True):
-        require(not git_storage(rounds), "unsafe cache inside Git directory")
-
-
 class Repository:
     """Resolve the invoking checkout and its shared Git and review storage."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, equivalence: JsonObject | None = None) -> None:
+        self.equivalence = equivalence
         self.cwd = Path.cwd()
         self.common = Path(line(self.cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"))
-        # The store path is stable across checkouts. Its previous occupants
-        # must not confer authority on another repository at the same path.
+        # Manual cleanup locates a feature by this path. A live grant or
+        # review handoff also needs the current repository identity.
         self.common_id = directory_id(self.common)
         self.key = digest(str(self.common).encode())
         self.owner_id = digest(encode([self.key, self.common_id]))
@@ -659,7 +720,7 @@ class Repository:
         checked(root, missing=True)
         # A bind mount can keep the device ID while replacing an entire
         # repository namespace, including the lock and ownership records.
-        boundary = (base, root.parent.parent, root.parent, root, root / "rounds", root / "cleanup.lock")
+        boundary = (base, root.parent.parent, root.parent, root, root / "cleanup.lock")
         forbidden = mounts()
         for part in boundary:
             require(part not in forbidden and not os.path.ismount(part), "unsafe mounted cache boundary")
@@ -696,25 +757,23 @@ def receipt(token: str, state: str) -> str:
 
 
 def proof(owner: JsonObject, state: str, key: str) -> str:
-    claims = {name: owner[name] for name in ("repository", "round", "feature", "folder", "work", "marker")}
-    if "uses" in owner:
-        claims["uses"] = owner["uses"]
+    claims = {name: owner[name] for name in ("repository", "round", "feature", "folder", "work", "marker", "uses")}
     if "audit" in owner:
         claims["audit"] = owner["audit"]
     return hmac.digest(key.encode(), encode([claims, state]), "sha256").hex()
 
 
 @contextmanager
-def lifecycle_lock(repo: Repository, *, legacy_rounds: bool = False) -> Iterator[Path]:
+def lifecycle_lock(repo: Repository, *, reservation: JsonObject | None = None) -> Iterator[Path]:
     """Verify that a queued lifecycle action still belongs to its original repository."""
     root = repo.store()
-    if legacy_rounds:
-        check_rounds(root)
+    # Reject an existing foreign container before creating a lock. The
+    # reservation checks it again after acquiring that lock.
+    if reservation is not None and checked(root, missing=True):
+        safe_container(root, scope_path(root, reservation.get("feature")) / "rounds")
     with locked(root / "cleanup.lock", wait=True):
         current = Repository()
         require(current.owner_id == repo.owner_id and current.store() == root, "repository changed while waiting")
-        if legacy_rounds:
-            check_rounds(root)
         yield root
 
 
@@ -758,7 +817,6 @@ def cache_children(path: Path) -> Iterator[Path]:
 
 
 def scopes(root: Path) -> Iterator[Path]:
-    yield root
     yield root / "standalone"
     features = root / "features"
     try:
@@ -789,14 +847,12 @@ def find_round(root: Path, key: str) -> Path:
 
 def check_round_scope(root: Path, path: Path, owner: JsonObject) -> None:
     scope = path.parent.parent
-    expected = scope_path(root, owner["feature"]) if "uses" in owner else root
+    expected = scope_path(root, owner["feature"])
     require(scope == expected, "conflicting round scope")
 
 
 def marker_digest(marker: bytes, owner: JsonObject) -> str:
     """Check an active reservation's claims before relying on its reader list."""
-    if "uses" not in owner:
-        return digest(marker)
     claims = {key: owner[key] for key in ("repository", "round", "feature", "folder", "work", "uses")}
     return digest(marker + encode(claims))
 
@@ -805,12 +861,10 @@ def begin(repo: Repository, request: JsonObject) -> JsonObject:
     """Reserve one exclusive directory and return its private handoff token."""
     fields(request, (), ("feature", "uses"))
     feature = feature_arg(request)
-    # Old callers cannot declare readers or locate a scoped reservation.
-    uses = request.get("uses")
-    if "uses" in request:
-        require(isinstance(uses, list) and all(valid(FINGERPRINT, key) for key in uses), "invalid readers")
-    with lifecycle_lock(repo, legacy_rounds=uses is None) as root:
-        scope = root if uses is None else scope_path(root, feature)
+    uses = request.get("uses", [])
+    require(isinstance(uses, list) and all(valid(FINGERPRINT, key) for key in uses), "invalid readers")
+    with lifecycle_lock(repo, reservation=request) as root:
+        scope = scope_path(root, feature)
         if not safe_container(root, scope / "rounds"):
             directory(scope / "rounds")
         require(safe_container(root, scope / "rounds"), "unsafe cache scope")
@@ -830,9 +884,8 @@ def begin(repo: Repository, request: JsonObject) -> JsonObject:
                 "state": "active",
                 "folder": identity(checked(folder)),
                 "work": identity(checked(work)),
+                "uses": uses,
             }
-            if uses is not None:
-                owner["uses"] = uses
             owner["marker"] = marker_digest(marker, owner)
             owner["proof"] = {state: proof(owner, state, receipt(token, state)) for state in FINAL_STATES}
             write_object(folder / "owner.json", owner)
@@ -847,19 +900,26 @@ def begin(repo: Repository, request: JsonObject) -> JsonObject:
         }
 
 
+def check_recorded_device(repo: Repository, record: JsonObject, reason: str) -> None:
+    """If a review receipt specifies a Git device, verify it for handoff or reuse."""
+    if "git_device" in record:
+        device = record["git_device"]
+        require(record.get("feature") is not None and type(device) is int and device == repo.common_id[0], reason)
+
+
 def round_owner(repo: Repository, folder: Path) -> JsonObject:
     proof_entries(folder, OWNER_PROOF)
     owner = read_object(folder / "owner.json")
     fields(
         owner,
-        ("repository", "round", "feature", "state", "folder", "work", "marker", "proof"),
-        ("reason", "receipt", "uses", "audit"),
+        ("repository", "round", "feature", "state", "folder", "work", "marker", "proof", "uses"),
+        ("reason", "receipt", "audit", "git_device"),
     )
-    if "uses" in owner:
-        require(
-            isinstance(owner["uses"], list) and all(valid(FINGERPRINT, key) for key in owner["uses"]), "invalid readers"
-        )
+    require(
+        isinstance(owner["uses"], list) and all(valid(FINGERPRINT, key) for key in owner["uses"]), "invalid readers"
+    )
     fields(owner["proof"], FINAL_STATES)
+    check_recorded_device(repo, owner, "invalid ownership")
     state = owner["state"]
     require(
         valid(ROUND, folder.name)
@@ -901,20 +961,19 @@ def round_owner(repo: Repository, folder: Path) -> JsonObject:
         check_volume(folder / "work", current, folder.stat().st_dev)
         check_volume(marker, info, current.st_dev)
         require(marker_digest(marker.read_bytes(), owner) == owner["marker"], "work identity changed")
-    if "uses" not in owner:
-        require({p.name for p in folder.iterdir()} <= {"owner.json", "work"}, "unexpected round contents")
     return owner
 
 
-def has_evidence(folder: Path, owner: JsonObject) -> bool:
-    return "uses" in owner and any(p.name not in {"work", "owner.json"} for p in cache_children(folder))
+def has_evidence(folder: Path) -> bool:
+    return any(p.name not in {"work", "owner.json"} for p in cache_children(folder))
 
 
-def release(folder: Path, size: int, owner: JsonObject) -> JsonObject:
+def release(folder: Path, size: int, owner: JsonObject, entries: TreeEntries) -> JsonObject:
     # Only work belongs to automatic release. Never remove evidence during
     # handoff, even if publication was interrupted or files are unfamiliar.
-    keep = has_evidence(folder, owner)
-    if owner["state"] == "active" or (keep and owner["state"] == "retained"):
+    require(owner["state"] in FINAL_STATES, "incomplete handoff")
+    keep = has_evidence(folder)
+    if keep and owner["state"] == "retained":
         # Manual release must be recoverable even if deletion stops between
         # the work directory and the publication or final owner record.
         key = secrets.token_hex(32)
@@ -922,8 +981,18 @@ def release(folder: Path, size: int, owner: JsonObject) -> JsonObject:
         owner.pop("reason", None)
         owner["proof"]["released"] = proof(owner, "released", key)
         write_object(folder / "owner.json", owner)
-    if checked(folder / "work", missing=True):
-        remove_tree(folder / "work", size, proof_paths=WORK_PROOF)
+    if keep:
+        size = 0
+    if current := checked(folder / "work", missing=True):
+        # Use the observed spelling only when it identifies the same private
+        # directory. Another case-sensitive sibling remains evidence.
+        matches = [p for p, item in entries.items() if p.parent == folder and os.path.samestat(item.info, current)]
+        require(len(matches) == 1 and identity(current) == owner["work"], "changed work directory")
+        work = matches[0]
+        payload = {p: item for p, item in entries.items() if p.is_relative_to(work)}
+        if keep:
+            size = sum(info.st_size for info, _ in payload.values() if stat.S_ISREG(info.st_mode))
+        remove_tree(work, size, proof_paths=WORK_PROOF, entries=payload)
     if keep:
         return {"status": "removed", "bytes_before": size, "bytes_after": 0, "evidence_retained": True}
     try:
@@ -965,9 +1034,17 @@ def finish(repo: Repository, request: JsonObject) -> JsonObject:
             require(sorted(declared) == sorted(records), "unexpected audit files")
             owner["audit"] = records
             owner["proof"]["released"] = proof(owner, "released", owner["receipt"])
-        size, _ = tree(folder / "work" if has_evidence(folder, owner) else folder, private_round=True)
+        entries: TreeEntries = {}
+        selected = folder / "work" if has_evidence(folder) else folder
+        size, _ = tree(selected, private_round=True, entries=entries)
+        verify_entries(selected, entries)
         write_object(folder / "owner.json", owner)
-        return release(folder, size, owner)
+        return release(folder, size, owner, entries)
+
+
+def merge_identity(evidence: JsonObject) -> JsonObject:
+    """Keep the observed default tip for display, outside the approval identity."""
+    return {key: value for key, value in evidence.items() if key != "default_tip"}
 
 
 def observation(repo: Repository, item: JsonObject, evidence: object) -> JsonObject:
@@ -975,16 +1052,15 @@ def observation(repo: Repository, item: JsonObject, evidence: object) -> JsonObj
     if item.get("operation"):
         if origin is not None:
             evidence = [evidence, origin]
-        item["snapshot"] = digest(encode([repo.key, repo.common_id, item, evidence]))
+        selected = item
+        if "merge_evidence" in item:
+            selected = dict(item, merge_evidence=merge_identity(item["merge_evidence"]))
+        item["snapshot"] = digest(encode([repo.key, repo.common_id, selected, evidence]))
     return item
 
 
 def protected(path: Path, label: str, reason: str) -> JsonObject:
     return {"path": str(path), "id": label, "kind": "unknown", "operation": None, "reason": reason, "bytes": None}
-
-
-class UnavailableCommitError(BlockedError):
-    """Missing local history is distinct from a contradictory comparison."""
 
 
 class HistorySources:
@@ -998,23 +1074,6 @@ class HistorySources:
         self.parents: dict[str, list[str]] = {}
         self.merge_bases: dict[tuple[str, str], set[str]] = {}
         self.empty_tree: str | None = None
-        self.legacy_rounds: dict[str, str | None] = {}
-        self.legacy_rounds_unavailable = False
-
-    def legacy_owners(self, rounds: list[Any]) -> set[str | None]:
-        """A released ID makes no claim. An existing ID must have a verified owner."""
-        # Some historical callers numbered their rows and kept the helper's
-        # ID in reservation. Only real IDs in this layout can claim ownership.
-        ids = {
-            row[field]
-            for row in rounds
-            if isinstance(row, dict)
-            for field in ("round", "reservation")
-            if valid(ROUND, row.get(field))
-        }
-        if ids and self.legacy_rounds_unavailable:
-            return {None}
-        return {self.legacy_rounds[key] for key in ids if key in self.legacy_rounds}
 
     def check_common(self) -> None:
         if self.common_checked is None:
@@ -1048,7 +1107,7 @@ class HistorySources:
                 self.repo.cwd, "rev-list", "--max-count=1", oid, "--not", "--all", "--reflog"
             )
         if not self.commits[oid]:
-            raise UnavailableCommitError("historical commit unavailable")
+            raise BlockedError("historical commit unavailable")
         return oid
 
     def comparison_base(self, target: JsonObject, head: str | None) -> None:
@@ -1141,7 +1200,7 @@ class HistorySources:
             # spelling and of the separately recorded, peeled commit.
             oid = root.lower()
             if line(self.repo.cwd, "cat-file", "--batch-check", revisions=[oid]) == f"{oid} missing":
-                raise UnavailableCommitError("historical revision root unavailable")
+                raise BlockedError("historical revision root unavailable")
         require(peeled and (expected is None or peeled == expected), "conflicting historical object")
         return self.commit(peeled)
 
@@ -1204,21 +1263,7 @@ def verify_comparison(
         sources.commit(head)
 
 
-def retired_checkout(sources: HistorySources, path: Path, retired: set[Path] | None) -> bool:
-    """Only historical attribution can admit an absent checkout, never a replacement."""
-    parent = sources.repo.parent
-    if retired is None or path.parent != parent or not valid(FEATURE, path.name):
-        return False
-    require(parent not in mounts() and not os.path.ismount(parent), "mounted workspace parent")
-    if checked(path, missing=True) is not None:
-        return False
-    retired.add(path)
-    return True
-
-
-def result_feature(
-    sources: HistorySources, value: str | None, retired: set[Path] | None = None
-) -> tuple[str | None, str | None]:
+def result_feature(sources: HistorySources, value: str | None) -> tuple[str | None, str | None]:
     """Bind absolute resolver paths to the checkout that establishes their scope."""
     if value is None or valid(FEATURE, value):
         return value, None
@@ -1226,8 +1271,6 @@ def result_feature(
     relative = Path(".codexspec/specs") / path.name
     require(valid(FEATURE, path.name) and ".." not in path.parts, "ambiguous feature")
     if path.is_absolute():
-        if path.parts[-3:] == relative.parts and retired_checkout(sources, path.parents[2], retired):
-            return path.name, str(path)
         checkouts = {Path(entry["worktree"]) for entry in sources.repo.entries if "bare" not in entry}
         require(any(path == checkout / relative for checkout in checkouts), "foreign feature")
         base = path.parents[2]
@@ -1246,7 +1289,6 @@ def resolver_feature(
     data: JsonObject,
     feature: str | None,
     origin: str | None,
-    retired: set[Path] | None = None,
 ) -> str | None:
     """Reconcile optional attribution without inferring a past branch from the current checkout."""
     details = data.get("feature", {})
@@ -1261,7 +1303,7 @@ def resolver_feature(
 
     root = Path(repository["root"])
     if "path" in details:
-        resolved, location = result_feature(sources, details["path"], retired)
+        resolved, location = result_feature(sources, details["path"])
         require(resolved == feature, "conflicting result feature")
         if location is not None:
             require(origin is None or location == origin, "conflicting feature checkout")
@@ -1271,7 +1313,7 @@ def resolver_feature(
     if source == "branch":
         require(repository.get("current_branch", feature) == feature, "conflicting feature branch")
         if origin is not None:
-            _, local = result_feature(sources, str(root / ".codexspec/specs" / str(feature)), retired)
+            _, local = result_feature(sources, str(root / ".codexspec/specs" / str(feature)))
             require(origin == local, "foreign branch feature")
     if "feature_override" in arguments:
         override = arguments["feature_override"]
@@ -1290,7 +1332,7 @@ def resolver_feature(
                     "ambiguous relative feature",
                 )
                 argument = destination
-            selected, location = result_feature(sources, str(root / argument), retired)
+            selected, location = result_feature(sources, str(root / argument))
             require(selected == feature and (origin is None or origin == location), "conflicting explicit feature")
             origin = location
     return origin
@@ -1313,8 +1355,6 @@ def result_history(
     origin: str | None,
     path: Path,
     proof: ProofLayout,
-    *,
-    retired: set[Path] | None = None,
 ) -> str | None:
     """Check the selector and bind any additional ownership evidence to the same result."""
     selector = target["selector"]
@@ -1357,9 +1397,8 @@ def result_history(
             # The review and the explicit feature can be in different checkouts.
             # Reconcile each origin independently before consulting Git history.
             root = Path(repository["root"])
-            checkout = str(root) if retired_checkout(sources, root, retired) else sources.origin(root)
-            feature_origin = resolver_feature(sources, data, feature, origin, retired)
-            require(retired is None or feature_origin is not None, "missing historical feature origin")
+            checkout = sources.origin(root)
+            feature_origin = resolver_feature(sources, data, feature, origin)
             origin = digest(encode([checkout, feature_origin]))
         # A bound publication already authenticates the original manifest and envelope.
         verify_comparison(sources, {**target, **recorded}, head, arguments)
@@ -1436,13 +1475,13 @@ def bind_result(repo: Repository, request: JsonObject) -> JsonObject:
         folder = find_round(root, request["round"])
         owner = round_owner(repo, folder)
         check_round_scope(root, folder, owner)
-        require("uses" in owner and owner["state"] == "active", "inactive publication")
+        require(owner["state"] == "active", "inactive publication")
         expected = proof(owner, "released", receipt(request["token"], "released"))
         require(hmac.compare_digest(owner["proof"]["released"], expected), "invalid ownership")
         path = folder
         require(safe_container(root, path), "missing result")
         require(not os.path.lexists(path / ORIGIN), "result already bound")
-        layout: ProofLayout = {}
+        layout: ProofLayout = []
         facts = result_facts(HistorySources(repo), path, layout)
         require(
             facts["feature"] == owner["feature"] and facts["fingerprint"] == key, "conflicting feature or fingerprint"
@@ -1467,23 +1506,18 @@ def recorded_feature(value: str | None) -> str | None:
 
 
 def result_envelope(path: Path, proof: ProofLayout) -> JsonObject:
-    proof.update(RESULT_PROOF)
+    proof.extend(RESULT_PROOF)
     checked(path)
     for name in ("maintenance.json", "manifest.json", ORIGIN):
         if checked(path / name, file=True, missing=True):
-            proof[name] = "file"
+            proof.append(name)
     proof_entries(path, proof)
     data = read_object(path / "envelope.json")
     fingerprint = data["target"]["fingerprint"]
     require(
-        isinstance(fingerprint, str)
-        and (
-            path.name == "sha256-" + fingerprint[7:]
-            if path.parent.name == "results"
-            else path.parent.name == "rounds" and valid(ROUND, path.name)
-        )
-        and fingerprint.startswith("sha256:")
-        and valid(DIGEST, fingerprint[7:])
+        path.parent.name == "rounds"
+        and valid(ROUND, path.name)
+        and valid(FINGERPRINT, fingerprint)
         and data.get("schema_version") == "3"
         and data.get("mode") == "defect"
         and data.get("verdict") in ("PASS", "FAIL", "INCONCLUSIVE")
@@ -1513,40 +1547,17 @@ def result_facts(sources: HistorySources, path: Path, proof: ProofLayout) -> Jso
         binding = read_object(path / ORIGIN)
         origin = digest(encode(binding))
         payload = binding.pop("payload", None)
+        check_recorded_device(sources.repo, binding, "changed result origin")
+        binding.pop("git_device", None)
         require(binding == result_binding(sources.repo, path, feature, proof), "changed result origin")
-        if path.parent.name == "rounds":
-            # Partial removal may leave a subset. Unrecorded neighbors are
-            # never added to a refreshed grant for the original publication.
-            try:
-                require(isinstance(payload, list) and set(published_entries(path)) <= set(payload), "unknown evidence")
-            except UNREADABLE:
-                return dict(
-                    kind="result",
-                    feature=feature,
-                    fingerprint=fingerprint,
-                    operation=None,
-                    reason="unknown or unreadable entries in published round",
-                )
+        # Partial removal may have reclaimed payload files. Never extend
+        # a verified grant to unrecorded material on a retry.
+        require(isinstance(payload, list) and set(published_entries(path)) <= set(payload), "unknown evidence")
     else:
         feature, origin = result_feature(sources, coverage["feature"])
-    # Binding checked the comparison before recording the exact evidence
-    # digests. A verified feature publication needs no second resolution of
-    # those Git inputs. Standalone and historical results still need history.
-    if ORIGIN not in proof or not feature:
-        try:
-            manifest = result_history(sources, data["target"], feature, origin, path, proof)
-        except UNREADABLE:
-            if ORIGIN not in proof:
-                raise
-            return dict(
-                kind="result",
-                feature=feature,
-                fingerprint=fingerprint,
-                operation=None,
-                reason="publication verified, review history unavailable",
-            )
-        if manifest is not None:
-            origin = digest(encode([origin, manifest]))
+    manifest = result_history(sources, data["target"], feature, origin, path, proof)
+    if manifest is not None:
+        origin = digest(encode([origin, manifest]))
     if not feature and data["verification"]["status"] != "complete":
         return dict(
             kind="result",
@@ -1676,136 +1687,6 @@ def live_origin(repo: Repository, source: Path, *, checks: HistorySources | None
     return digest(encode(evidence))
 
 
-def clone_branch(path: Path, ref: str, proof: ProofLayout) -> str:
-    """Read one validated branch without running Git in a historical checkout."""
-    root = path / ".git"
-    device = checked(root).st_dev
-    loose = root / ref
-    # Retain the exact evidence until the last removal step. Proof removal
-    # and restoration require children before their parent directories.
-    parents: ProofLayout = {}
-    for parent in reversed(loose.relative_to(root / "refs").parents):
-        folder = root / "refs" / parent
-        info = checked(folder, missing=True)
-        if info is None:
-            break
-        check_volume(folder, info, device)
-        if parent.parts:
-            parents[folder.relative_to(path).as_posix()] = "directory"
-    if checked(loose, file=True, missing=True):
-        proof[loose.relative_to(path).as_posix()] = "file"
-        proof.update(reversed(list(parents.items())))
-        proof.update(LEGACY_PROOF)
-        proof_entries(path, proof)
-        return loose.read_text(encoding="ascii").strip()
-
-    proof[".git/packed-refs"] = "file"
-    proof.update(LEGACY_PROOF)
-    proof_entries(path, proof)
-    name = ref.encode()
-    matches = []
-    with (root / "packed-refs").open("rb") as stream:
-        for row in stream:
-            oid, _, branch = row.rstrip(b"\r\n").partition(b" ")
-            if branch == name:
-                matches.append(oid.decode("ascii"))
-    require(len(matches) == 1, "missing or ambiguous historical branch")
-    return matches[0]
-
-
-def detached_feature(root: Path, device: int) -> str | None:
-    """Identify a clone's retained local branch independently of the checkout layout."""
-    heads = root / "refs/heads"
-    names: set[str] = set()
-    if info := checked(heads, missing=True):
-        check_volume(heads, info, device)
-        names.update(child.name for child in heads.iterdir())
-    packed = root / "packed-refs"
-    if checked(packed, file=True, missing=True):
-        check_volume(packed, check_proof_file(packed), device)
-        with packed.open("rb") as stream:
-            for row in stream:
-                ref = row.rstrip(b"\r\n").partition(b" ")[2]
-                if ref.startswith(b"refs/heads/"):
-                    names.add(os.fsdecode(ref.removeprefix(b"refs/heads/")))
-    if not any(valid(FEATURE, name) for name in names):
-        return None
-    require(len(names) == 1, "ambiguous detached mirror branches")
-    return names.pop()
-
-
-def mirror_facts(sources: HistorySources, path: Path, proof: ProofLayout) -> JsonObject:
-    repo = sources.repo
-    # A local clone must name one of this repository's real checkouts. Do
-    # not run repository commands in the copy or follow config includes.
-    # Verify the common proof before reading config and HEAD. Resolve
-    # the actual entry names together after HEAD identifies its branch.
-    device = proof_root(path).st_dev
-    root = path / ".git"
-    root_info = checked(root)
-    check_volume(root, root_info, device)
-    for folder in (root / "objects", root / "refs"):
-        check_volume(folder, checked(folder), device)
-    config = root / "config"
-    head = root / "HEAD"
-    config_info = check_proof_file(config)
-    head_info = check_proof_file(head)
-    check_volume(config, config_info, device)
-    check_volume(head, head_info, device)
-    origins = git(
-        repo.cwd, "config", "--no-includes", "--file", str(config), "-z", "--get-all", "remote.origin.url"
-    ).stdout
-    require(origins.count(b"\0") == 1, "ambiguous origin")
-    source = Path(os.fsdecode(origins[:-1]))
-    origin_identity = sources.origin(source)
-    ref = head.read_text(encoding="utf-8").strip()
-    feature: str | None
-    if ref.startswith("ref: refs/heads/"):
-        name = ref.removeprefix("ref: ")
-        git(repo.cwd, "check-ref-format", name)
-        commit = clone_branch(path, name, proof)
-        feature = name.removeprefix(HEADS)
-    else:
-        commit = sources.commit(ref)
-        feature = detached_feature(root, device)
-        if feature:
-            original = sources.commit(clone_branch(path, HEADS + feature, proof))
-            require(ancestor(repo, commit, original), "unverified detached mirror history")
-            # A managed checkout supplies additional evidence. It may have
-            # switched branches while retaining its original directory name.
-            if source.parent == repo.parent and valid(FEATURE, source.name):
-                entry = next(row for row in repo.entries if Path(row["worktree"]) == source)
-                require(
-                    feature == source.name and entry.get("branch") == HEADS + feature,
-                    "conflicting mirror source branch",
-                )
-                require(ancestor(repo, original, sources.commit(entry["HEAD"])), "changed mirror source history")
-        else:
-            require(not (source.parent == repo.parent and valid(FEATURE, source.name)), "missing mirror branch")
-            proof.update(LEGACY_PROOF)
-            proof_entries(path, proof)
-    require(
-        os.path.samestat(root_info, checked(root))
-        and os.path.samestat(config_info, check_proof_file(config))
-        and os.path.samestat(head_info, check_proof_file(head))
-        and ref == head.read_text(encoding="utf-8").strip(),
-        "changed historical proof",
-    )
-    sources.commit(commit)
-    require(not os.path.lexists(path / ".git" / "worktrees"), "other worktrees depend on copy")
-    feature = feature if valid(FEATURE, feature) else None
-    return {
-        "kind": "legacy",
-        "feature": feature,
-        "operation": "remove-copy",
-        "reason": "local clone, verify disposable contents"
-        if feature
-        else "local clone, verify disposable contents and inactivity",
-        "origin": str(source),
-        "origin_identity": origin_identity,
-    }
-
-
 def check_enclosing_index(owner: Path, path: Path) -> None:
     """An enclosing checkout can track the directory or a file below it independently."""
     prefix = path.relative_to(owner).as_posix()
@@ -1821,146 +1702,44 @@ def check_enclosing_index(owner: Path, path: Path) -> None:
         require(not rows, "tracked by enclosing checkout")
 
 
-def scoped_nodes(root: Path) -> Iterator[tuple[Path, str]]:
-    """Do not hide safe siblings or traverse an unreadable namespace."""
-    pending = [root / "standalone", root / "features"]
-    while pending:
-        folder = pending.pop()
-        try:
-            if not safe_container(root, folder):
-                continue
-            children = list(cache_children(folder))
-        except UNREADABLE:
-            yield folder, "unavailable"
-            continue
-        for child in children:
-            if folder == root / "features":
-                if valid(FEATURE, child.name):
-                    pending.append(child)
-                else:
-                    yield child, "unknown"
-            elif folder.name in {"results", "rounds"}:
-                yield child, folder.name
-            elif child.name in {"results", "rounds"}:
-                pending.append(child)
-            else:
-                yield child, "ledger" if child.name == "loop.json" else "unknown"
-
-
-def cache_nodes(root: Path) -> Iterator[tuple[Path, str]]:
-    """Split known containers at resource boundaries, retaining unknown siblings."""
-    containers = {"work", "inputs", "runs", "mirrors", "preparations"}
-    forbidden = mounts()
-    device = root.stat().st_dev
-    yield from scoped_nodes(root)
-    for entry in sorted(root.iterdir()):
-        try:
-            top = cache_spelling(entry)
-        except OSError:
-            require(entry.name.casefold() != "cleanup.lock", "unavailable cleanup lock")
-            yield entry, "unavailable"
-            continue
-        if top.name in {"features", "standalone"}:
-            continue
-        if top.name == "cleanup.lock":
-            checked(top, file=True)
-            continue
-        pending = [top]
-        while pending:
-            path = pending.pop()
-            try:
-                info = path.lstat()
-                if (
-                    redirected(info)
-                    or not stat.S_ISDIR(info.st_mode)
-                    or info.st_dev != device
-                    or path in forbidden
-                    or os.path.ismount(path)
-                ):
-                    yield path, "unknown"
-                    continue
-                depth = len(path.relative_to(root).parts)
-                if top.name in {"rounds", "results", "loops"}:
-                    if depth == 1 and top.name != "results" and git_storage(path):
-                        yield path, "unknown"
-                    elif depth == 1:
-                        pending.extend(reversed(list(cache_children(path))))
-                    else:
-                        yield path, top.name
-                elif (top.name in containers or top.name.startswith("prepare-")) and depth < 5:
-                    if os.path.lexists(path / ".git"):
-                        yield path, "legacy"
-                    elif git_storage(path):
-                        yield path, "unknown"
-                    else:
-                        pending.extend(sorted(path.iterdir(), reverse=True))
-                else:
-                    yield path, "unknown"
-            except UNREADABLE:
-                # Lookup, Git metadata probes and listing all require access.
-                # An unreadable location cannot authorize removal of its contents.
-                yield path, "unavailable"
-
-
-def complete_ledger(data: JsonObject) -> bool:
-    rounds = data.get("rounds")
-    return bool(
-        data.get("status") == "complete"
-        and all(data.get(k) == [] for k in ("pending", "obligations", "pending_maintenance"))
-        and not data.get("unfinished_maintenance")
-        and isinstance(rounds, list)
-        and rounds
-        and isinstance(rounds[-1], dict)
-        and rounds[-1].get("verdict") == "PASS"
-        and rounds[-1].get("review_scope") == {"kind": "complete", "since": None}
-        and valid(FINGERPRINT, rounds[-1].get("fingerprint"))
-    )
-
-
-def references_in(data: JsonObject) -> set[str]:
-    matches = re.findall(r"sha256[:-]([0-9a-f]{64})", encode(data).decode(), re.ASCII | re.IGNORECASE)
-    return {"sha256:" + value.lower() for value in matches}
-
-
-def read_ledger(root: Path, path: Path) -> JsonObject:
-    require(safe_container(root, path.parent) and path not in mounts(), "unsafe ledger storage")
-    check_volume(path, checked(path, file=True), root.stat().st_dev)
-    return read_object(path)
-
-
-def ledger_evidence(root: Path) -> dict[Path, JsonObject]:
-    """Read legacy claims through the canonical spelling, including aliased stores."""
-    folder = root / "loops"
-    if not safe_container(root, folder):
-        return {}
-    return {path: read_ledger(root, path) for path in cache_children(folder)}
-
-
 UNREADABLE = (OSError, ValueError, KeyError, TypeError, RecursionError, RuntimeError, subprocess.SubprocessError)
-
-
-def legacy_output(sources: HistorySources, root: Path, name: str, key: str) -> bool:
-    """Only a recorded output, never a borrowed input, corroborates legacy ownership."""
-    ledger = root / "loops" / (name[:16] + ".json")
-    data = read_ledger(root, ledger)
-    return (
-        data.get("feature") in (None, name)
-        and data.get("repository", sources.repo.owner_id) == sources.repo.owner_id
-        and isinstance(data.get("rounds"), list)
-        and sources.legacy_owners(data["rounds"]) <= {name}
-        and any(isinstance(row, dict) and row.get("fingerprint") == key for row in data["rounds"])
-    )
 
 
 class FeatureIntegration:
     """Read the integration branch once per inspection, independently of review versions."""
 
-    def __init__(self, sources: HistorySources) -> None:
+    def __init__(
+        self, sources: HistorySources, inventory: tuple[dict[str, tuple[str, str]], str] | None = None
+    ) -> None:
         self.sources = sources
         self.repo = sources.repo
+        self.inventory = inventory
         self._default = dependency_reader(self._read_default)
-        self._names = dependency_reader(self._read_names)
+        self._occupied = dependency_reader(self._registered_names)
         self._facts: dict[str, JsonObject] = {}
+
+    def _registered_names(self) -> dict[str, set[str]]:
+        """Associate current and original checkout names with their live branches."""
+        names: dict[str, set[str]] = {}
+        for i, entry in enumerate(self.repo.entries):
+            branch = entry.get("branch", "").removeprefix(HEADS)
+            names.setdefault(branch, set()).add(branch)
+            if i:
+                names.setdefault(Path(entry["worktree"]).name.casefold(), set()).add(branch)
+        parent = self.repo.common / "worktrees"
+        if checked(parent, missing=True):
+            for admin in parent.iterdir():
+                # Git keeps the original name after a move and can append
+                # digits for a collision. Consider each possible original.
+                candidate = admin.name.casefold()
+                if not valid(FEATURE, candidate):
+                    continue
+                branch = read_control(admin / "HEAD").removeprefix("ref: " + HEADS)
+                names.setdefault(candidate, set()).add(branch)
+                while candidate[-1].isdecimal():
+                    candidate = candidate[:-1]
+                    names.setdefault(candidate, set()).add(branch)
+        return names
 
     def _tip(self, refs: dict[str, tuple[str, str]], ref: str) -> str | None:
         # A dangling symbolic ref can be absent from for-each-ref. A loose
@@ -1981,32 +1760,12 @@ class FeatureIntegration:
 
     def _read_default(self) -> tuple[dict[str, tuple[str, str]], str, str]:
         self.sources.check_common()
-        refs, default = references(self.repo)
+        refs, default = self.inventory or references(self.repo)
         require(default and HEADS + default in refs, "unknown local default branch")
         tip = self._tip(refs, HEADS + default)
         if tip is None:
             raise BlockedError("missing local default tip")
         return refs, default, tip
-
-    def _read_names(self) -> set[str]:
-        refs, _, base = self._default()
-        names = set(branch_names(self.repo, None, refs))
-        # Old ledgers identify a feature by timestamp. Keep a stable source
-        # of exact names even after deleting the selected results and branch.
-        raw = git(self.repo.cwd, "ls-tree", "--full-tree", "-z", base, "--", ".codexspec/specs/").stdout
-        for entry in raw.split(b"\0"):
-            if entry.startswith(b"040000 tree "):
-                name = os.fsdecode(entry.partition(b"\t")[2]).removeprefix(".codexspec/specs/")
-                if valid(FEATURE, name):
-                    names.add(name)
-        return names
-
-    def resolve_legacy(self, stem: str) -> str | None:
-        try:
-            matches = [name for name in self._names() if name[:16] == stem]
-        except UNREADABLE:
-            return None
-        return matches[0] if len(matches) == 1 else None
 
     def facts(self, name: str) -> JsonObject:
         if name not in self._facts:
@@ -2016,385 +1775,184 @@ class FeatureIntegration:
                 self._facts[name] = dict(merged=None, merge_evidence=unavailable_reason(exc))
         return self._facts[name].copy()
 
+    def _identified(self, name: str, tip: str, *, retired: bool = False) -> bool:
+        if authored(self.repo, name, tip):
+            return True
+        # Direct reviews need no workflow documents. A verified workspace
+        # ties the branch to its starting commits, which alone prove nothing.
+        record = read_record(self.repo, name, self.repo.parent / name)
+        if record is None:
+            # After branch cleanup only the exact merge assessment survives.
+            return retired
+        if record.get("status") != "ready" or tip in record["baselines"]:
+            return False
+        return any(ancestor(self.repo, base, tip) for base in record["baselines"])
+
     def _inspect(self, name: str) -> JsonObject:
         require(valid(FEATURE, name), "invalid feature name")
         refs, default, base = self._default()
         require(name != default, "protected default branch")
         tip = self._tip(refs, HEADS + name)
-        evidence = dict(default=default, default_tip=base, feature=name, tip=tip)
-        if tip is not None:
-            if not ancestor(self.repo, tip, base):
-                return dict(merged=False, merge_evidence=evidence)
-            require(authored(self.repo, name, tip), "feature not established at branch tip")
+        evidence: JsonObject = dict(default=default, default_tip=base, feature=name, tip=tip)
+        registered = self._occupied().get(name, set())
+        if registered:
+            require(tip is not None and registered == {name}, "feature checkout or registration still present")
+        assessment = self.repo.equivalence
+        if tip is None:
+            require(checked(self.repo.parent / name, missing=True) is None, "feature checkout still present")
+            if assessment and assessment["feature"] == name:
+                # The branch was retired between approved components.
+                require(self._identified(name, assessment["tip"], retired=True), "missing merged feature record")
+                evidence.update(retired_tip=assessment["tip"], equivalence=assessment["evidence"])
+                return dict(merged=True, merge_evidence=evidence)
         else:
-            require(
-                all(entry.get("branch") != HEADS + name for entry in self.repo.entries),
-                "checkout still names missing branch",
-            )
-
-        # The reviewed HEAD can be the original default commit. Require
-        # independent integration evidence for this exact feature instead.
-        require(authored(self.repo, name, base), "no integrated feature record")
+            if assessment and (assessment["feature"], assessment["tip"]) == (name, tip):
+                # The default tip records context at inspection. Only new
+                # feature work invalidates a historical merge assessment.
+                evidence.update(default_tip=assessment["default_tip"], equivalence=assessment["evidence"])
+                if "recovery" in assessment:
+                    evidence["recovery"] = sorted(assessment["recovery"])
+            elif tip != base and not ancestor(self.repo, tip, base):
+                return dict(merged=False, merge_evidence=evidence)
+        # A starting commit alone proves nothing. The feature record can
+        # survive on the merged tip even after main reverts the change.
+        identified = self._identified(name, tip) if tip else authored(self.repo, name, base)
+        require(identified, "no integrated feature record")
         return dict(merged=True, merge_evidence=evidence)
 
 
-def direct_checkout(manifest: JsonObject, checkout: Path, name: str) -> bool:
-    """Git and the native resolver can use different separators on Windows."""
-    native = type(checkout)
-    return (
-        native(manifest["repository"]["root"]).parts == checkout.parts
-        and manifest["repository"].get("current_branch") == name
-        and native(manifest["feature"]["path"]).parts == (checkout / ".codexspec/specs" / name).parts
-    )
-
-
-def historical_feature(sources: HistorySources, path: Path, root: Path, selected: ProofLayout) -> JsonObject:
-    """Recover a retired result without treating a missing checkout as proof of ownership."""
-    proof: ProofLayout = {}
-    data = result_envelope(path, proof)
-    target = data["target"]
-    key = target["fingerprint"]
-    retired: set[Path] = set()
-    name, origin = result_feature(sources, data["requirements_coverage"]["feature"], retired)
-    require(name and ORIGIN not in proof and path.parent.parent in (root, scope_path(root, name)), "conflicting scope")
-    if "manifest.json" not in proof:
-        # Without an explicit resolver there is no evidence to explain a
-        # different checkout or a feature name alone.
-        require(name and sources.repo.parent / name in retired, "missing historical feature path")
-    observed = None
-    needs_ledger = False
+def feature_inventory(
+    sources: HistorySources, root: Path, feature: str | None, target: str | None, entries: TreeEntries | None
+) -> Iterator[JsonObject]:
+    integration = FeatureIntegration(sources)
+    features = root / "features"
     try:
-        observed = result_history(sources, target, name, origin, path, proof, retired=retired)
-    except UnavailableCommitError:
-        if "manifest.json" not in proof:
-            require(
-                path.parent == root / "results" and name and retired and legacy_output(sources, root, name, key),
-                "missing historical output evidence",
-            )
-            # Only this historical fallback actually borrowed the ledger
-            # to establish a missing origin. A shared digest cannot do so.
-            needs_ledger = True
-    require(retired, "no retired origin")
-    item = dict(kind="result", feature=name, fingerprint=key, reason="original managed checkout removed, display only")
-    if (
-        observed
-        and name
-        and path.parent == root / "results"
-        and "manifest.json" in proof
-        and sources.repo.parent / name in retired
-        and not any(Path(entry["worktree"]) in retired for entry in sources.repo.entries)
-    ):
-        # Only corroborated repository-level legacy output can be considered.
-        # A new result still needs its independent publication binding.
-        try:
-            # Direct reviews have no workflow ledger. Validate their own
-            # resolver identically before and after a workflow selection.
-            manifest = read_object(path / "manifest.json")
-            checkout = sources.repo.parent / name
-            direct = direct_checkout(manifest, checkout, name)
-            require(direct or legacy_output(sources, root, name, key), "missing historical branch evidence")
-            require(not git_storage(path) and not git_storage(path.parent), "nested repository")
-        except UNREADABLE:
-            return item
-        selected.update(proof)
-        item.update(operation="remove-result", origin_identity=observed, reason="corroborated historical result")
-    if needs_ledger:
-        item["needs_ledger"] = True
-    return item
+        if not safe_container(root, features):
+            return
+        paths = [features / feature] if feature else list(cache_children(features))
+    except UNREADABLE:
+        yield protected(features, "features", "unsafe or unreadable feature cache")
+        return
 
-
-def legacy_results(
-    sources: HistorySources, root: Path, ledgers: dict[Path, JsonObject], items: list[JsonObject]
-) -> dict[Path, list[JsonObject]]:
-    """Reconcile old output locations before filtering or granting either side."""
-    folder = root / "results"
-    present = {Path(item["path"]): item for item in items if Path(item["path"]).parent == folder}
-    unavailable = next((item for item in items if Path(item["path"]) == folder), None)
-    claims: dict[Path, list[JsonObject]] = {}
-    for ledger, data in ledgers.items():
-        rounds = data.get("rounds")
-        if ledger.parent != root / "loops" or not isinstance(rounds, list):
+    for scope in paths:
+        name = scope.name
+        label = "features/" + name
+        if not valid(FEATURE, name) or (target and label != target):
             continue
-        for row in rounds:
-            if not isinstance(row, dict) or not valid(FINGERPRINT, row.get("fingerprint")):
+        item = protected(scope, label, "feature delivery unverified")
+        item.update(kind="feature-cache", feature=name, merged=None)
+        evidence = None
+        try:
+            if not safe_container(root, scope):
                 continue
-            # In this layout the output field names a specific directory.
-            # A rejected entry or an unreadable parent cannot prove absence.
-            output = present.get(folder / row["fingerprint"].replace(":", "-"), unavailable)
-            if output is None:
-                continue
-            claims.setdefault(ledger, []).append(output)
-            name = output.get("feature")
-            if not name or ledger.name != name[:16] + ".json":
-                continue
-            # An ordinary branch manifest can also come from implement-tasks.
-            # Only the reservation on this exact output row is relevant here.
-            if (
-                data.get("repository") not in (None, sources.repo.owner_id)
-                or data.get("feature") not in (None, name)
-                or not sources.legacy_owners([row]) <= {name}
-            ):
-                output.update(feature=None, operation=None, reason="conflicting legacy output ownership")
-    return claims
+            # The selected directory is the unit of approval. Never use a
+            # round's claims or a surviving ledger to infer its eligibility.
+            proof_root(scope)
+            safe_container(root, scope / "rounds")
+            item.update(integration.facts(name))
+            if item["merged"] is True:
+                item.update(operation="remove-feature-cache", reason="removal can require a fresh review")
+            item["bytes"], evidence = tree(
+                scope, contents=bool(item["operation"]), private_round=True, feature_cache=True, entries=entries
+            )
+        except UNREADABLE:
+            item.update(operation=None, reason="unsafe or unreadable feature cache")
+        yield observation(sources.repo, item, evidence)
 
 
-def ledger_claims(
-    integration: FeatureIntegration, root: Path, path: Path, data: JsonObject, results: list[JsonObject]
-) -> JsonObject:
-    """Verify the ledger owner using identities from its own storage layout."""
-    legacy = path.parent == root / "loops"
-    name = data.get("feature")
-    rounds = data.get("rounds")
-    require(isinstance(rounds, list), "invalid ledger rounds")
-    repository = data.get("repository")
-    if repository is not None and repository != integration.repo.owner_id:
-        return dict(kind="ledger", reason="ledger belongs to a different repository")
-    if legacy:
-        require(path.suffix == ".json", "unknown legacy ledger")
-        resolved = integration.resolve_legacy(path.stem)
-        owners = {item.get("feature") for item in results}
-        owners.update(integration.sources.legacy_owners(rounds))
-        if name is None:
-            name = resolved or (next(iter(owners)) if len(owners) == 1 else None)
-        require(valid(FEATURE, name) and path.name == name[:16] + ".json", "conflicting ledger name")
-        require(owners <= {name} and resolved in (None, name), "conflicting ledger ownership")
-        proven = resolved == name
-        if "feature" not in data and not rounds:
-            proven = False
-        if any(item.get("needs_ledger") for item in results):
-            proven = False
-    else:
-        require(valid(FEATURE, name) and path == scope_path(root, name) / "loop.json", "conflicting ledger feature")
-        ids = {row.get("round") for row in rounds if isinstance(row, dict) and valid(ROUND, row.get("round"))}
-        for item in results:
-            if item.get("round") in ids and Path(item["path"]).parent != root / "rounds":
-                require(item.get("feature") == name, "conflicting output owner")
-        proven = repository == integration.repo.owner_id
-    if not proven or not all(isinstance(row, dict) for row in rounds):
-        return dict(kind="ledger", feature=name, reason="unverified ledger ownership")
-    return dict(kind="ledger", feature=name, operation="remove-ledger", reason="verified feature ledger")
-
-
-def inspect_round(repo: Repository, root: Path, path: Path, item: JsonObject) -> tuple[bool, JsonObject]:
-    """Distinguish the work reservation from the separately authorized publication."""
-    owner = round_owner(repo, path)
-    check_round_scope(root, path, owner)
+def standalone_action(
+    sources: HistorySources, path: Path, owner: JsonObject, item: JsonObject, layout: ProofLayout
+) -> None:
     state = owner["state"]
-    item.update(
-        kind="round", round=owner["round"], state=state, feature=owner["feature"], reason=owner.get("reason", state)
-    )
-    work = bool(checked(path / "work", missing=True))
-    published = has_evidence(path, owner)
-    if "audit" in owner and not work:
-        return True, owner
-    if owner["feature"] is not None and published and checked(path / ORIGIN, file=True, missing=True):
-        item["includes_work"] = work
-        return True, owner
+    item.update(kind="round", round=owner["round"], state=state, reason=owner.get("reason", state))
+    if state == "active":
+        return
     if state == "retained":
         item["operation"] = "release-hold"
-    elif state == "active" and owner["feature"] is None:
-        pass
-    elif work or not published:
+    elif checked(path / "work", missing=True) or not has_evidence(path):
         item.update(operation="remove-copy", reason="private work only")
+    elif "audit" in owner:
+        # Partial removal can reclaim logs. The scorecard and every
+        # remaining file must still match the verified handoff.
+        records = audit_records(path)
+        require(records.items() <= owner["audit"].items(), "changed audit evidence")
+        layout.extend(OWNER_PROOF)
+        layout.append("report.md")
+        proof_entries(path, layout)
+        item.update(
+            kind="result",
+            operation="remove-result",
+            reason="verified audit handoff",
+            fingerprint="sha256:" + digest(encode(owner["audit"])),
+        )
     else:
-        return True, owner
-    return False, owner
+        require(checked(path / ORIGIN, file=True, missing=True), "missing publication proof")
+        facts = result_facts(sources, path, layout)
+        require(facts["feature"] is None, "conflicting publication owner")
+        layout.extend(OWNER_PROOF)
+        item.update(facts)
 
 
-def protect_standalone(
-    visible: list[JsonObject],
-    reservations: list[JsonObject],
-    ledgers: dict[Path, JsonObject],
-    busy: bool,
-    uncertain_ledger: bool,
-) -> None:
-    """Apply use checks only to independent reviews that have no branch."""
-    readers: set[str] = set()
-    needed: set[str] = set()
-    for owner in reservations:
-        if owner["state"] in ("active", "retained"):
-            busy |= owner["feature"] is None
-            readers.update(owner.get("uses", []))
-    for data in ledgers.values():
-        if not complete_ledger(data):
-            keys = references_in(data)
-            needed.update(keys)
-            if not keys and not valid(FEATURE, data.get("feature")):
-                uncertain_ledger = True
-    for item in visible:
-        copy = item["kind"] == "legacy"
-        if item.get("feature") or not (item["operation"] == "remove-result" or copy):
-            continue
-        key = item.get("fingerprint")
-        if uncertain_ledger or key in needed or (copy and needed):
-            item.update(operation=None, reason="unresolved ledger use")
-        if busy or key in readers:
+def standalone_inventory(
+    sources: HistorySources, root: Path, target: str | None, proof: ProofLayout | None, entries: TreeEntries | None
+) -> Iterator[JsonObject]:
+    rounds = root / "standalone" / "rounds"
+    try:
+        if not safe_container(root, rounds):
+            return
+        paths = list(cache_children(rounds))
+    except UNREADABLE:
+        yield protected(rounds, "standalone/rounds", "unsafe or unreadable standalone reviews")
+        return
+
+    busy = False
+    rows = []
+    for path in paths:
+        label = path.relative_to(root).as_posix()
+        item = protected(path, label, "unverified standalone review")
+        item["feature"] = None
+        evidence = None
+        verified_owner = False
+        try:
+            require(safe_container(root, path), "missing round")
+            owner = round_owner(sources.repo, path)
+            check_round_scope(root, path, owner)
+            verified_owner = True
+            busy |= owner["state"] != "released"
+            if target and label != target:
+                continue
+            standalone_action(sources, path, owner, item, proof if proof is not None else [])
+            item["bytes"], evidence = tree(path, contents=bool(item["operation"]), private_round=True, entries=entries)
+        except UNREADABLE as exc:
+            busy |= not verified_owner
+            item.update(operation=None, reason=str(exc) if isinstance(exc, BlockedError) else "unverified review")
+        if not target or label == target:
+            rows.append((item, evidence))
+    for item, evidence in rows:
+        if busy and item["operation"] == "remove-result":
             item.update(operation=None, reason="active or unknown review use")
+        yield observation(sources.repo, item, evidence)
 
 
 def cache_inventory(
-    repo: Repository, feature: str | None, *, target: str | None = None, proof: ProofLayout | None = None
+    repo: Repository,
+    feature: str | None,
+    *,
+    target: str | None = None,
+    proof: ProofLayout | None = None,
+    entries: TreeEntries | None = None,
 ) -> list[JsonObject]:
-    """Separate branch integration from standalone use. Measure only selected resources."""
-    require(proof is None or (target and not proof), "invalid proof selection")
+    require((proof is None and entries is None) or (target and not proof and not entries), "invalid proof selection")
     root = repo.store()
     if not checked(root, missing=True):
         return []
-    # A retired result can consult its ledger during discovery. Establish
-    # the old reservation identities first, independent of enumeration order.
-    old_rounds = root / "rounds"
-    nodes = sorted(cache_nodes(root), key=lambda node: node[0].parent != old_rounds)
     sources = HistorySources(repo)
-    # The walker emits the container itself only when it cannot be traversed.
-    sources.legacy_rounds_unavailable = any(path == old_rounds for path, _ in nodes)
-    integration = FeatureIntegration(sources)
-    items: list[JsonObject] = []
-    ledgers: dict[Path, JsonObject] = {}
-    reservations: list[JsonObject] = []
-    inaccessible = set()
-    busy = uncertain_ledger = False
-    legacy = root / "loops"
-    try:
-        ledgers = ledger_evidence(root)
-    except UNREADABLE:
-        uncertain_ledger = True
-    has_ledgers = any(group == "ledger" or path.parent == legacy for path, group in nodes)
-    has_scopes = any(group == "rounds" and path.parent.parent != root for path, group in nodes)
-    for path, group in nodes:
-        label = path.relative_to(root).as_posix()
-        item = protected(path, label, "unknown ownership or use")
-        items.append(item)
-        if path.parent == old_rounds and valid(ROUND, path.name):
-            # Reserve the ID before reading its owner. Failure to verify an
-            # existing record (including a foreign repository) is not absence.
-            sources.legacy_rounds[path.name] = None
-        if group == "unavailable":
-            inaccessible.add(path)
-            busy = True
-            item["reason"] = "unavailable cache container"
-            continue
-        if group == "unknown" and path == legacy:
-            uncertain_ledger = True
-        if path == root / "rounds" or (path.parent == root / "rounds" and group != "rounds"):
-            busy = True
-        if group == "ledger" or path.parent == legacy:
-            try:
-                if path.parent != legacy or path not in ledgers:
-                    ledgers[path] = read_ledger(root, path)
-            except UNREADABLE:
-                uncertain_ledger = True
-            continue
-        selected = proof if target == label and proof is not None else {}
-        if group == "rounds":
-            try:
-                publication, owner = inspect_round(repo, root, path, item)
-                if path.parent == old_rounds:
-                    sources.legacy_rounds[owner["round"]] = owner["feature"]
-                reservations.append(owner)
-                if not publication:
-                    continue
-                if "audit" in owner:
-                    # A prior partial removal can have reclaimed logs. The
-                    # scorecard and every remaining file still need proof.
-                    records = audit_records(path)
-                    require(records.items() <= owner["audit"].items(), "changed audit evidence")
-                    selected.update(OWNER_PROOF)
-                    selected["report.md"] = "file"
-                    proof_entries(path, selected)
-                    item.update(
-                        kind="result",
-                        operation="remove-result",
-                        reason="verified audit handoff",
-                        fingerprint="sha256:" + digest(encode(owner["audit"])),
-                    )
-                    continue
-                group = "results"
-            except UNREADABLE:
-                busy = True
-                continue
-        if group not in ("results", "legacy"):
-            continue
-        if target and label != target:
-            # Without scoped rounds or ledger claims, only a matching
-            # old-style result directory can affect the selected resource.
-            if group == "legacy" or (not has_ledgers and not has_scopes and path.name != Path(target).name):
-                continue
-        try:
-            if group == "legacy":
-                item.update(mirror_facts(sources, path, selected))
-                continue
-            require(not git_storage(path), "result is a Git repository")
-            if git_storage(path.parent):
-                mirror_facts(sources, path.parent, {})
-                check_enclosing_index(path.parent, path)
-            facts = result_facts(sources, path, selected)
-            if path.parent.parent != root:
-                require(scope_path(root, facts["feature"]) == path.parent.parent, "mismatched publication scope")
-                if ORIGIN not in selected:
-                    facts.update(operation=None, reason="missing publication proof")
-                if path.parent.name == "rounds":
-                    require(item["feature"] == facts["feature"], "conflicting publication owner")
-                    selected.update(OWNER_PROOF)
-                    if item.get("includes_work"):
-                        if facts["operation"]:
-                            facts.update(reason="verified result including private work")
-            else:
-                require(ORIGIN not in selected, "misplaced publication")
-            item.update(facts)
-        except UNREADABLE as exc:
-            reason = "unverified identity or use"
-            if isinstance(exc, BlockedError) and str(exc) == "oversized identity file":
-                reason = str(exc)
-            item.update(operation=None, reason=reason)
-            if group == "results":
-                try:
-                    item.update(historical_feature(sources, path, root, selected))
-                except UNREADABLE:
-                    pass
-
-    recorded = legacy_results(sources, root, ledgers, items)
-    for item in items:
-        path = Path(item["path"])
-        if path not in ledgers:
-            continue
-        data = ledgers[path]
-        results = recorded.get(path, []) if path.parent == legacy else items
-        try:
-            item.update(ledger_claims(integration, root, path, data, results))
-        except UNREADABLE:
-            item["reason"] = "unverified ledger ownership"
-
-    visible = [
-        item
-        for item in items
-        if (not target or item["id"] == target) and (not feature or item.get("feature") == feature)
-    ]
-    if any(not item.get("feature") and item["operation"] for item in visible):
-        protect_standalone(visible, reservations, ledgers, busy, uncertain_ledger)
-
-    rows = []
-    for item in visible:
-        name = item.get("feature")
-        path = Path(item["path"])
-        if name:
-            item.update(integration.facts(name))
-            if item.get("merged") is not True and item["operation"]:
-                item.update(operation=None, reason="feature branch merge unverified")
-        evidence: object = None
-        try:
-            if path in inaccessible:
-                rows.append(item)
-                continue
-            if stat.S_ISREG(path.lstat().st_mode):
-                item["bytes"] = path.lstat().st_size
-                if item["operation"] == "remove-ledger":
-                    evidence = [identity(checked(path, file=True)), digest(path.read_bytes())]
-            else:
-                item["bytes"], evidence = tree(path, contents=bool(item["operation"]), private_round="round" in item)
-        except UNREADABLE:
-            item.update(operation=None, reason="unsafe or unreadable path")
-        rows.append(observation(repo, item, evidence))
-    return sorted(rows, key=lambda row: (not row["operation"], row["kind"] == "result", row["id"]))
+    rows: list[JsonObject] = []
+    if not target or target.startswith("features/"):
+        rows.extend(feature_inventory(sources, root, feature, target, entries))
+    if not feature and (not target or target.startswith("standalone/rounds/")):
+        rows.extend(standalone_inventory(sources, root, target, proof, entries))
+    return rows
 
 
 def verify_selection(items: list[JsonObject], request: JsonObject) -> JsonObject:
@@ -2408,11 +1966,9 @@ def verify_selection(items: list[JsonObject], request: JsonObject) -> JsonObject
     return item
 
 
-def prune_scope(root: Path, path: Path, item: JsonObject) -> JsonObject | None:
+def prune_scope(root: Path, path: Path) -> JsonObject | None:
     """Only release empty, recognized directories below a selected scope."""
-    scope = scope_path(root, item.get("feature"))
-    if not path.is_relative_to(scope):
-        return None
+    scope = root / "standalone"
     # Only ancestors of the removed item can have become empty. A sibling
     # may be unavailable and has no bearing on this operation's outcome.
     for folder in dict.fromkeys((path.parent, scope)):
@@ -2427,61 +1983,79 @@ def prune_scope(root: Path, path: Path, item: JsonObject) -> JsonObject | None:
     return None
 
 
-def remove_ledger(path: Path, request: JsonObject, item: JsonObject) -> JsonObject:
-    require(request.get("delete_ledger") == item["id"], "explicit ledger approval required")
-    checked(path, file=True)
-    path.unlink()
-    require(not os.path.lexists(path), "ledger removal incomplete")
-    return {"status": "removed", "bytes_before": item["bytes"], "bytes_after": 0}
-
-
 def apply_cache(repo: Repository, request: JsonObject) -> JsonObject:
-    operation = request["operation"]
     root = repo.store()
     require(checked(root, missing=True), "cache absent")
-    legacy_round = request["id"].startswith("rounds/")
-    if legacy_round:
-        check_rounds(root)
     with locked(root / "cleanup.lock"):
-        repo = Repository()
-        require(repo.store() == root, "changed cache location")
-        if legacy_round:
-            check_rounds(root)
-        proof_paths: ProofLayout = {}
-        item = verify_selection(cache_inventory(repo, None, target=request["id"], proof=proof_paths), request)
+        current = Repository(equivalence=repo.equivalence)
+        require(current.owner_id == repo.owner_id and current.store() == root, "changed cache location or repository")
+        layout: ProofLayout = []
+        entries: TreeEntries = {}
+        rows = cache_inventory(current, None, target=request["id"], proof=layout, entries=entries)
+        item = verify_selection(rows, request)
         path = Path(item["path"])
-        if not item.get("feature"):
-            require(request.get("dependencies_clear") is True, "unresolved dependencies")
+        verify_entries(path, entries)
+        operation = item["operation"]
+        if operation == "remove-feature-cache":
+            # Git writers can change the feature during the payload read.
+            fresh = Repository(equivalence=repo.equivalence)
+            require(fresh.owner_id == current.owner_id and fresh.store() == root, "changed cache repository")
+            facts = FeatureIntegration(HistorySources(fresh)).facts(item["feature"])
+            require(
+                facts["merged"] is True
+                and merge_identity(facts["merge_evidence"]) == merge_identity(item["merge_evidence"]),
+                "changed delivery",
+            )
+            require(safe_container(root, path), "missing feature cache")
+            return remove_tree(path, item["bytes"], proof_paths=[], entries=entries)
+
+        require(request.get("dependencies_clear") is True, "unresolved dependencies")
         if operation == "remove-result":
             require(request.get("delete_result") == item["fingerprint"], "explicit result approval required")
-            if item.get("includes_work"):
-                # Release the private copy first. A failed result removal
-                # leaves a valid, released publication for a new proposal.
-                owner = round_owner(repo, path)
-                require(has_evidence(path, owner), "missing publication")
-                release(path, tree(path / "work", private_round=True)[0], owner)
-        if item["kind"] == "round":
-            owner = round_owner(repo, path)
+            result = remove_tree(path, item["bytes"], proof_paths=layout, entries=entries)
+        else:
+            owner = round_owner(current, path)
             if operation == "release-hold":
                 require(request.get("release_hold") == owner["round"], "explicit hold release required")
-            size = item["bytes"]
-            if has_evidence(path, owner):
-                size = tree(path / "work", private_round=True)[0] if checked(path / "work", missing=True) else 0
-            result = release(path, size, owner)
-        elif operation == "remove-ledger":
-            result = remove_ledger(path, request, item)
-        else:
-            require(proof_paths, "missing historical proof")
-            result = remove_tree(path, item["bytes"], proof_paths=proof_paths)
-        if warning := prune_scope(root, path, item):
+            result = release(path, item["bytes"], owner, entries)
+        if warning := prune_scope(root, path):
             result["prune_warning"] = warning
         return result
 
 
+def delivery_assessment(request: JsonObject, name: str | None) -> JsonObject | None:
+    """Accept verified merge evidence or explicit user confirmation for one feature revision."""
+    if "equivalence" not in request:
+        return None
+    decision = request["equivalence"]
+    require(
+        isinstance(decision, dict)
+        and decision.keys() - {"recovery"} == {"feature", "tip", "default_tip", "evidence"}
+        and valid(FEATURE, name)
+        and name == decision["feature"]
+        and valid(OID, decision["tip"])
+        and valid(OID, decision["default_tip"])
+        and isinstance(decision["evidence"], str)
+        and decision["evidence"].strip(),
+        "invalid equivalence assessment",
+    )
+    if "recovery" in decision:
+        commits = decision["recovery"]
+        require(
+            isinstance(commits, list)
+            and commits
+            and all(valid(OID, oid) for oid in commits)
+            and len(set(commits)) == len(commits),
+            "invalid recovery equivalence",
+        )
+    return decision
+
+
 def inspect(repo: Repository, request: JsonObject) -> JsonObject:
     """Observe only the requested repository resources without creating state."""
-    fields(request, ("scope",), ("feature",))
+    fields(request, ("scope",), ("feature", "equivalence"))
     feature = feature_arg(request)
+    repo.equivalence = delivery_assessment(request, feature)
     scope = request["scope"]
     require(scope in ("all", "cache", "branches"), "invalid scope")
     response: JsonObject = {"status": "inspected", "repository": repo.key}
@@ -2497,24 +2071,32 @@ def apply(repo: Repository, request: JsonObject) -> JsonObject:
     operation = request.get("operation")
     if not isinstance(operation, str):
         raise BlockedError("invalid request")
-    options: dict[str, tuple[str, ...]] = {
+    options = {
         "remove-result": ("delete_result",),
-        "remove-ledger": ("delete_ledger",),
         "release-hold": ("release_hold",),
-        "remove-branch": ("discard_tip",),
+        "remove-feature-cache": ("equivalence",),
+        "remove-worktree": ("equivalence", "disposable", "dependency_evidence"),
+        "remove-registration": ("equivalence", "dependency_evidence"),
+        "remove-record": ("equivalence", "dependency_evidence"),
+        "remove-branch": ("equivalence", "dependency_evidence"),
     }
     fields(
         request,
         ("operation", "id", "snapshot", "authorized"),
         ("dependencies_clear", *options.get(operation, ())),
     )
-    if "discard_tip" in request:
-        require(valid(OID, request["discard_tip"]), "invalid discard tip")
     require(request["authorized"] is True, "authorization required")
-    require(isinstance(request["id"], str) and valid(DIGEST, request["snapshot"]), "invalid selection")
-    if request["operation"] in ("remove-copy", "remove-result", "remove-ledger", "release-hold"):
+    name = request["id"]
+    require(isinstance(name, str) and valid(DIGEST, request["snapshot"]), "invalid selection")
+    if operation == "remove-feature-cache":
+        prefix = "features/"
+        require(name.startswith(prefix), "invalid feature cache")
+        name = name.removeprefix(prefix)
+        require(valid(FEATURE, name), "invalid feature cache")
+    repo.equivalence = delivery_assessment(request, name)
+    if operation in ("remove-copy", "remove-result", "remove-feature-cache", "release-hold"):
         return apply_cache(repo, request)
-    if request["operation"] in ("remove-worktree", "remove-registration", "remove-branch", "remove-record"):
+    if operation in ("remove-worktree", "remove-registration", "remove-branch", "remove-record"):
         require(request.get("dependencies_clear") is True, "unresolved dependencies")
         return apply_branch(repo, request)
     raise BlockedError("invalid operation")
@@ -2579,14 +2161,12 @@ def recorded_history(paths: Iterable[Path]) -> set[str]:
     return history
 
 
-def check_history(common: Path, paths: Iterable[Path], refs: dict[str, tuple[str, str]] | None = None) -> None:
+def recovery_commits(common: Path, paths: Iterable[Path], refs: dict[str, tuple[str, str]]) -> list[str]:
     """The current tip is checked separately. Protect earlier commits outside all direct tips."""
     history = recorded_history(paths)
     if not history:
-        return
-    if refs is None:
-        refs = {name: (oid, target) for name, oid, target, _ in ref_rows(common, git_dir=True)}
-    # The selected tip itself is covered by ancestry or explicit local discard.
+        return []
+    # The selected tip itself is covered by the delivery check.
     # Private refs and other logs are not durable evidence of preservation.
     tips = {
         oid for name, (oid, target) in refs.items() if not target and name.startswith((HEADS, REMOTES, "refs/tags/"))
@@ -2594,14 +2174,15 @@ def check_history(common: Path, paths: Iterable[Path], refs: dict[str, tuple[str
     require(all(valid(OID, oid) for oid in tips), "unverified history refs")
     history -= tips
     if not history:
-        return
+        return []
     # Supply only validated object IDs on stdin. Even long logs need one walk.
     revisions = [oid + "^{commit}" for oid in sorted(history)] + ["^" + oid for oid in sorted(tips)]
     try:
-        missing = line(common, "--git-dir=.", "rev-list", "--max-count=1", "--stdin", revisions=revisions)
+        missing = line(common, "--git-dir=.", "rev-list", "--stdin", revisions=revisions).splitlines()
     except BlockedError as exc:
         raise BlockedError("history unavailable, preserve the recovery records") from exc
-    require(not missing, f"preserve unique history at {missing} before removal")
+    require(all(valid(OID, oid) for oid in missing), "unverified recovery history")
+    return sorted(missing)
 
 
 def references(repo: Repository) -> tuple[dict[str, tuple[str, str]], str]:
@@ -2667,7 +2248,6 @@ def read_record(repo: Repository, name: str, path: Path) -> JsonObject | None:
         and all(valid(OID, value) for value in bases),
         "workspace identity mismatch",
     )
-    require(data.get("status") == "ready", "unfinished workspace preparation")
     return data
 
 
@@ -2689,15 +2269,49 @@ def registration_index(common: Path) -> dict[Path, list[Path]]:
     return addresses
 
 
-def administration(repo: Repository, path: Path, branch: str, exists: bool, readers: "GitReaders") -> Path:
+def operation_branches(admin: Path) -> Iterator[str]:
+    """Identify a pending operation's original branch in its own checkout."""
+    for relative in ("rebase-merge/head-name", "rebase-apply/head-name", "BISECT_START"):
+        marker = admin / relative
+        if checked(marker, file=True, missing=True):
+            value = read_control(marker)
+            yield value if value.startswith("refs/") else HEADS + value
+
+
+def administration(
+    repo: Repository, path: Path, branch: str, exists: bool, readers: "GitReaders", detached_tip: str | None = None
+) -> Path:
     # Only discovery is shared. Check the selected registration and its reciprocal pointer.
     found = readers.registrations().get(path / ".git", [])
     require(len(found) == 1, "ambiguous Git registration")
     (admin,) = found
-    require(read_control(admin / "HEAD") == "ref: " + branch, "wrong registered branch")
     require(git_pointer(admin / "commondir") == repo.common, "wrong common Git directory")
+    if detached_tip is not None:
+        require(
+            exists and valid(OID, detached_tip) and list(operation_branches(admin)) == [branch],
+            "unverified detached checkout",
+        )
+    require(read_control(admin / "HEAD") == (detached_tip or "ref: " + branch), "wrong registered branch")
+    if exists:
+        require({path, path / ".git"}.isdisjoint(mounts()), "unsafe mounted Git pointer")
+        require(git_pointer(path / ".git", "gitdir: ") == admin, "wrong Git pointer")
+        require(
+            Path(line(path, "rev-parse", "--show-toplevel")) == path
+            and Path(line(path, "rev-parse", "--path-format=absolute", "--git-common-dir")) == repo.common,
+            "checkout mismatch",
+        )
+        if detached_tip is not None:
+            require(line(path, "rev-parse", "--verify", "HEAD^{commit}") == detached_tip, "checkout tip mismatch")
+        else:
+            require(line(path, "symbolic-ref", "HEAD") == branch, "checkout mismatch")
+    return admin
+
+
+def check_checkout_use(admin: Path, path: Path | None) -> None:
+    """Check removal-only restrictions separately from safe index discovery."""
     checked(admin / "index", file=True)
     operations = {
+        "locked",
         "MERGE_HEAD",
         "CHERRY_PICK_HEAD",
         "REVERT_HEAD",
@@ -2708,41 +2322,39 @@ def administration(repo: Repository, path: Path, branch: str, exists: bool, read
         "sequencer",
         "MERGE_AUTOSTASH",
         "modules",
-        "locked",
     }
     require(
         not any(p.name in operations or p.name.endswith(".lock") for p in admin.iterdir()),
         "Git operation pending, locked or submodule present",
     )
-    if exists:
-        require({path, path / ".git"}.isdisjoint(mounts()), "unsafe mounted Git pointer")
-        require(git_pointer(path / ".git", "gitdir: ") == admin, "wrong Git pointer")
-        require(
-            Path(line(path, "rev-parse", "--show-toplevel")) == path
-            and Path(line(path, "rev-parse", "--path-format=absolute", "--git-common-dir")) == repo.common
-            and line(path, "symbolic-ref", "HEAD") == branch,
-            "checkout mismatch",
-        )
-    return admin
+    if path is not None:
+        for owner in path.parents:
+            if os.path.lexists(owner / ".git"):
+                check_enclosing_index(owner, path)
 
 
 def check_single_index(admin: Path) -> None:
     # Reading the index can update a shared index timestamp even when
     # optional locks are disabled. This applies to stale registrations too.
-    require(
-        not any(p.name.startswith("sharedindex.") for p in admin.iterdir()), "possible split index, inspection unsafe"
-    )
+    for path in admin.iterdir():
+        require(not path.name.startswith("sharedindex."), "possible split index, inspection unsafe")
+        require(not path.name.endswith(".lock"), "active Git lock, inspection unsafe")
 
 
 WORKTREE_RECOVERY_PATHS = ("logs/HEAD", "logs/ORIG_HEAD", "ORIG_HEAD", "FETCH_HEAD")
 
 
-def registration_evidence(admin: Path) -> tuple[int, str]:
+def registration_evidence(admin: Path, tip: str, entries: TreeEntries | None) -> tuple[int, str]:
     """Git removes the entire private directory, including any private refs."""
-    check_single_index(admin)
     files: set[str] = set()
-    evidence = tree(admin, contents=True, files=files)
+    evidence = tree(admin, contents=True, files=files, entries=entries)
     disposable = {"HEAD", "COMMIT_EDITMSG", "commondir", "gitdir", "index", *WORKTREE_RECOVERY_PATHS}
+    if "AUTO_MERGE" in files:
+        # A completed rebase can leave the last merge tree. Only discard
+        # a pointer to the exact tree already retained by the current tip.
+        expected = line(admin, "--git-dir=.", "rev-parse", "--verify", tip + "^{tree}")
+        require(read_control(admin / "AUTO_MERGE") == expected, "unverified worktree merge tree")
+        disposable.add("AUTO_MERGE")
     for name in files:
         require(name in disposable, "unrecognized worktree metadata or private ref")
         checked(admin / name, file=True)
@@ -2750,26 +2362,39 @@ def registration_evidence(admin: Path) -> tuple[int, str]:
     return evidence
 
 
-def index_entries(repo: Repository, admin: Path) -> dict[str, tuple[str, str]]:
+def index_entries(repo: Repository, admin: Path) -> tuple[dict[str, tuple[str, str]], set[str], set[str]]:
     entries = {}
+    unmerged: set[str] = set()
+    submodules: set[str] = set()
     staged = git(repo.cwd, "--git-dir=" + str(admin), "ls-files", "--stage", "--full-name", "-z")
     for row in staged.stdout.split(b"\0"):
         if row:
             header, raw = row.split(b"\t", 1)
             mode, oid, stage = header.decode("ascii").split()
-            require(stage == "0" and mode in ("100644", "100755", "120000"), "unmerged index or submodule")
-            entries[os.fsdecode(raw)] = (mode, oid)
-    return entries
+            name = os.fsdecode(raw)
+            if mode == "160000":
+                submodules.add(name)
+            else:
+                require(mode in ("100644", "100755", "120000"), "unsupported index mode")
+            if stage == "0":
+                entries[name] = (mode, oid)
+            else:
+                # A conflict can have several versions and no stage-zero entry.
+                unmerged.add(name)
+    return entries, unmerged, submodules
 
 
-def crlf_checkouts(path: Path) -> set[str]:
+def crlf_checkouts(path: Path, paths: list[str]) -> set[str]:
     """Only permit Git's text checkout conversion, never infer it from layout alone."""
+    rows = git(path, "ls-files", "--eol", "-z", "--", *paths).stdout.split(b"\0")
+    if not any(row.startswith(b"i/lf ") and b"w/crlf" in row.partition(b"\t")[0] for row in rows):
+        return set()
     autocrlf = line(path, "config", "--get", "core.autocrlf", codes=(0, 1)).lower()
     enabled = autocrlf in {"true", "yes", "on", "1"}
     eol = line(path, "config", "--get", "core.eol", codes=(0, 1)).lower()
     text_crlf = autocrlf != "input" and (eol == "crlf" or (eol in ("", "native") and os.name == "nt"))
     allowed = set()
-    for row in git(path, "ls-files", "--eol", "-z").stdout.split(b"\0"):
+    for row in rows:
         if row:
             header, raw = row.split(b"\t", 1)
             index, work, attrs = header.split(maxsplit=2)
@@ -2817,45 +2442,95 @@ def tracked_content(path: Path, mode: str, oid: str, crlf: bool, plain_links: bo
     return checksum.hexdigest() == oid
 
 
-def file_changes(repo: Repository, admin: Path, path: Path, tip: str, actual: set[str] | None) -> dict[str, list[str]]:
-    index = index_entries(repo, admin)
+def file_changes(
+    repo: Repository, admin: Path, path: Path, tip: str, actual: set[str] | None, nested: list[str]
+) -> dict[str, list[str]]:
+    checked(admin / "index", file=True)
+    check_single_index(admin)
+    index, unmerged, submodules = index_entries(repo, admin)
     committed = {}
     for entry in git(repo.cwd, "ls-tree", "--full-tree", "-rz", tip).stdout.split(b"\0"):
         if entry:
             header, raw = entry.split(b"\t", 1)
             mode, kind, oid = header.decode("ascii").split()
-            require(kind == "blob", "submodule present")
-            committed[os.fsdecode(raw)] = (mode, oid)
-    staged = sorted(name for name in index.keys() | committed.keys() if index.get(name) != committed.get(name))
-    if actual is None:
-        return {"staged": staged}
-    crlf = crlf_checkouts(path)
-    plain_links = line(path, "config", "--bool", "--get", "core.symlinks", codes=(0, 1)) == "false"
-    unstaged = sorted(
-        name
-        for name, (mode, oid) in index.items()
-        if name not in actual or not tracked_content(path / name, mode, oid, name in crlf, plain_links)
+            name = os.fsdecode(raw)
+            if kind == "commit" and mode == "160000":
+                submodules.add(name)
+            else:
+                require(kind == "blob", "unsupported tree entry")
+            committed[name] = (mode, oid)
+    staged = sorted(
+        name for name in (index.keys() | committed.keys()) - unmerged if index.get(name) != committed.get(name)
     )
-    ignored = git(path, "ls-files", "--others", "--ignored", "--exclude-standard", "-z").stdout
+    changes = {"staged": staged}
+    if unmerged:
+        changes["unmerged"] = sorted(unmerged)
+    if submodules:
+        changes["submodules"] = sorted(submodules)
+    if actual is None:
+        return changes
+    # With nested repositories, constrain both working-tree queries to the
+    # files already observed outside those boundaries. An empty pathspec
+    # would ask Git to scan the entire checkout.
+    roots = {directory_id(path / root) for root in nested}
+
+    def inside_repository(name: str) -> bool:
+        # Resolve aliases from the outside in. Never inspect a child of a root.
+        parent = path
+        for part in Path(name).parts[:-1]:
+            parent /= part
+            try:
+                info = parent.lstat()
+            except FileNotFoundError:
+                break
+            if not stat.S_ISDIR(info.st_mode) or redirected(info):
+                break
+            if (info.st_dev, info.st_ino) in roots:
+                return True
+        return False
+
+    paths = sorted(actual - {".git"}) if roots else []
+    scan = not roots or bool(paths)
+    crlf = crlf_checkouts(path, paths) if scan else set()
+    plain_links = any(mode == "120000" for mode, _ in index.values()) and (
+        line(path, "config", "--bool", "--get", "core.symlinks", codes=(0, 1)) == "false"
+    )
+    unstaged = []
+    for name, (mode, oid) in index.items():
+        if roots and name not in actual and inside_repository(name):
+            continue  # Opaque descendants are neither inspected nor known to be missing.
+        if mode == "160000":
+            # A gitlink represents a directory. Never use it as a blob or descend with Git.
+            if name in actual:
+                unstaged.append(name)
+        elif name not in actual or not tracked_content(path / name, mode, oid, name in crlf, plain_links):
+            unstaged.append(name)
+    ignored = (
+        git(path, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", *paths).stdout if scan else b""
+    )
     ignored_files = {os.fsdecode(name) for name in ignored.split(b"\0") if name}
-    unknown = actual - index.keys() - ignored_files - {".git"}
-    return {"staged": staged, "unstaged": unstaged, "untracked": sorted(unknown), "ignored": sorted(ignored_files)}
+    unknown = actual - index.keys() - unmerged - ignored_files - {".git"}
+    return {**changes, "unstaged": sorted(unstaged), "untracked": sorted(unknown), "ignored": sorted(ignored_files)}
 
 
-def registrations_using(repo: Repository, path: Path, branch: str, readers: "GitReaders") -> list[dict[str, str]]:
+def registrations_using(
+    repo: Repository, path: Path, branch: str, readers: "GitReaders"
+) -> tuple[list[dict[str, str]], bool]:
     entries = []
+    nested = False
     for i, entry in enumerate(repo.entries):
         location = Path(entry["worktree"])
         if location == path or entry.get("branch") == branch:
-            require(i and location == path and entry.get("branch") == branch, "protected or conflicting checkout")
-            require("locked" not in entry, "locked worktree")
+            expected = None if "detached" in entry else branch
+            require(i and location == path and entry.get("branch") == expected, "protected or conflicting checkout")
             entries.append(entry)
         else:
             if location not in readers.locations:
                 readers.locations[location] = dependency_reader(location.resolve)
-            require(not readers.locations[location]().is_relative_to(path), "nested registration")
+            if readers.locations[location]().is_relative_to(path):
+                nested = True
     require(len(entries) <= 1, "ambiguous registrations")
-    return entries
+    return entries, nested
 
 
 def git_admins(common: Path) -> Iterator[Path]:
@@ -2904,212 +2579,6 @@ def root_symbols(admin: Path, *, immediate: bool = False) -> Iterator[tuple[str,
         yield path.name, target
 
 
-class GitInputs(NamedTuple):
-    merges: dict[str, tuple[str, str, list[str]]]
-    fetches: dict[str, set[str]]
-    pushes: set[str]
-    addresses: dict[str, str]
-    direct: set[str]
-    rewritten_push: set[str]
-
-
-def exact_inputs(admin: Path, mapping: str, *, push: bool) -> Iterator[str]:
-    """Keep both the branch used by a push expression and every selected ref."""
-    source = mapping.removeprefix("+").partition(":")[0]
-    if not source or source.startswith("^") or "*" in source:
-        return
-    if not push:
-        yield source
-        return
-    if literal := re.split(r"[~^]|@\{", source, maxsplit=1)[0]:
-        yield literal
-    # In this checkout @{-1}@{push} can require two different names.
-    # Resolve each prefix before a revision suffix turns it into an object ID.
-    for match in re.finditer(r"@\{(?:-[0-9]+|push|upstream|u)\}", source, re.IGNORECASE | re.ASCII):
-        result = git(
-            admin,
-            "--git-dir=.",
-            "rev-parse",
-            "--verify",
-            "--quiet",
-            "--symbolic-full-name",
-            "--end-of-options",
-            source[: match.end()],
-            codes=(0, 1, 128),
-        )
-        if result.returncode == 128:
-            # Git treats an explicitly disabled destination and a detached
-            # HEAD as fatal even with --quiet. Other failures are uncertain.
-            require(
-                result.stderr.startswith(
-                    (
-                        b"fatal: HEAD does not point to a branch",
-                        b"fatal: push has no destination (push.default is 'nothing')",
-                    )
-                ),
-                "unverified configured push source",
-            )
-        elif result.stdout:
-            yield os.fsdecode(result.stdout.removesuffix(b"\n"))
-
-
-def file_remote_inputs(
-    admin: Path, configured: dict[str, str], *, selected: str | None = None
-) -> Iterator[tuple[str, str, str]]:
-    """Read Git's older named transports only where no configured URL overrides them."""
-    marker = admin / "commondir"
-    common = git_pointer(marker) if checked(marker, file=True, missing=True) else admin
-    files: dict[str, dict[str, Path]] = {}
-    for location in ("remotes", "branches"):
-        directory = common / location
-        if not checked(directory, missing=True):
-            continue
-        for path in (directory / selected,) if selected else directory.iterdir():
-            if selected and not checked(path, file=True, missing=True):
-                continue
-            if path.name in configured or stat.S_ISDIR(path.lstat().st_mode):
-                continue
-            check_proof_file(path)
-            files.setdefault(path.name, {})[location] = path
-
-    for name, definitions in files.items():
-        require(name and not any(c in name for c in ":@\r\n"), "ambiguous remote name")
-        # Ask the installed Git without contacting a transport. On versions
-        # which no longer consume these files, the remote may not exist.
-        query = git(admin, "--git-dir=.", "remote", "get-url", "--", name, codes=(0, 2))
-        if query.returncode:
-            continue
-        has_url = False
-        if "remotes" in definitions:
-            for row in definitions["remotes"].read_bytes().split(b"\n"):
-                key, colon, raw = row.partition(b":")
-                option = {b"URL": "url", b"Pull": "fetch", b"Push": "push"}.get(key)
-                if option and colon:
-                    require(b"\0" not in raw, "ambiguous remote definition")
-                    value = os.fsdecode(raw.strip())
-                    if value:
-                        has_url |= option == "url"
-                        yield name, option, value
-        if not has_url and "branches" in definitions:
-            first = definitions["branches"].read_bytes().partition(b"\n")[0].strip()
-            require(b"\0" not in first, "ambiguous remote definition")
-            address, marker_text, branch = os.fsdecode(first).partition("#")
-            if not address:
-                continue
-            if not marker_text:
-                branch = line(admin, "--git-dir=.", "config", "--default", "master", "--get", "init.defaultBranch")
-            yield name, "url", address
-            yield name, "fetch", HEADS + branch
-            # The implicit push source is HEAD, already covered by root symbols.
-
-
-def configured_inputs(admin: Path, branches: set[str]) -> GitInputs:
-    """Collect effective branch, fetch and push readers in this checkout."""
-    result = git(
-        admin,
-        "--git-dir=.",
-        "config",
-        "--includes",
-        "-z",
-        "--get-regexp",
-        r"^(branch\..*\.(remote|merge|pushremote)|remote\.(pushdefault|.*\..*)|url\..*\.pushinsteadof)$",
-        codes=(0, 1),
-    )
-    sources: dict[str, list[str]] = {}
-    remotes: dict[str, str] = {}
-    urls: dict[str, str] = {}
-    fetches: dict[str, set[str]] = {}
-    pushes: set[str] = set()
-    named: set[str] = set()
-    publish: dict[str, str] = {}
-    push_rules: list[tuple[str, str]] = []
-
-    def add_remote(name: str, option: str, value: str) -> None:
-        # With no explicit URL, Git can use the remote name itself as a path.
-        named.add(name)
-        if option in ("url", "pushurl"):
-            require(value and len(value.splitlines()) == 1, "ambiguous remote URL")
-            if option == "url":
-                urls.setdefault(name, value)
-        elif option == "push":
-            pushes.update(exact_inputs(admin, value, push=True))
-        elif option == "fetch":
-            for source in exact_inputs(admin, value, push=False):
-                fetches.setdefault(name, set()).add(source)
-
-    for row in result.stdout.split(b"\0"):
-        if not row:
-            continue
-        key, _, value = os.fsdecode(row).partition("\n")
-        section, _, remainder = key.partition(".")
-        name, _, option = remainder.rpartition(".")
-        if section == "url":
-            push_rules.append((value, name))
-        elif section == "remote":
-            if remainder == "pushdefault":
-                publish[""] = value
-                continue
-            add_remote(name, option, value)
-        elif name in branches:
-            if option == "merge":
-                sources.setdefault(name, []).append(value)
-            elif option == "pushremote":
-                publish[name] = value
-            else:
-                remotes[name] = value
-
-    for name, option, value in file_remote_inputs(admin, urls):
-        add_remote(name, option, value)
-
-    merges = {}
-    for name, values in sources.items():
-        if name in remotes:
-            remote = remotes[name]
-            merges[name] = remote, urls.get(remote, remote), values
-    # Branch defaults can directly name paths, including in checkouts with no
-    # upstream. Git's remote get-url handles named remotes only. For an
-    # anonymous push, the longest pushInsteadOf prefix precedes insteadOf.
-    direct = set(remotes.values()) - named - {"."}
-    redirected_push = set()
-    outgoing = set(publish.values())
-    outgoing.update(value for name, value in remotes.items() if name not in publish and "" not in publish)
-    for address in outgoing - named - {"."}:
-        matches = (rule for rule in push_rules if address.startswith(rule[0]))
-        match = max(matches, key=lambda pair: len(pair[0]), default=None)
-        if match is None:
-            direct.add(address)
-        else:
-            prefix, replacement = match
-            redirected_push.add(replacement + address.removeprefix(prefix))
-    addresses = {name: urls.get(name, name) for name in named}
-    return GitInputs(merges, fetches, pushes, addresses, direct, redirected_push)
-
-
-def current_branches(roots: dict[str, str]) -> set[str]:
-    """HEAD can name a branch which has no first commit and thus no ref row."""
-    head = roots.get("HEAD", "")
-    return {head.removeprefix(HEADS)} if head.startswith(HEADS) else set()
-
-
-def mapped_merge(admin: Path, remote: str, source: str) -> str:
-    """Ask Git to map one additional input using its effective fetch refspecs."""
-    # A temporary configuration key gives this input first position without
-    # changing the actual branch, its config or any repository files.
-    branch = "codexspec-observe-" + secrets.token_hex(16)
-    return line(
-        admin,
-        "--git-dir=.",
-        "rev-parse",
-        "--verify",
-        "--quiet",
-        "--symbolic-full-name",
-        "--end-of-options",
-        branch + "@{upstream}",
-        settings={f"branch.{branch}.remote": remote, f"branch.{branch}.merge": source},
-        codes=(0, 1),
-    )
-
-
 DirectoryId = tuple[int, int]
 
 
@@ -3118,195 +2587,213 @@ def directory_id(path: Path) -> DirectoryId:
     return info.st_dev, info.st_ino
 
 
-def repository_admins(root: Path) -> Iterator[Path]:
-    """Git tries a checkout's inner marker before the literal directory itself."""
-    if stat.S_ISDIR(root.lstat().st_mode):
-        checked(root)
-        if os.path.lexists(root / ".git"):
-            yield root / ".git"
-    yield root
-
-
-def local_repository(path: Path, *, reader: bool) -> tuple[Path, Path] | None:
-    """Identify the served Git directory without running programs at a configured address."""
-    # For each spelling an unusable inner directory can coexist with a
-    # valid bare repository. Exhaust both before trying the .git suffix.
-    for root in (path, Path(str(path) + ".git")):
-        if not os.path.lexists(root):
-            continue
-        for admin in repository_admins(root):
-            if stat.S_ISREG(admin.lstat().st_mode):
-                require(reader, "indirect or local endpoint")
-                check_proof_file(admin)
-                admin = git_pointer(admin, "gitdir: ")
-            checked(admin)
-            head = admin / "HEAD"
-            if not checked(head, file=True, missing=True):
-                continue
-            if os.path.lexists(admin / "commondir"):
-                check_proof_file(admin / "commondir")
-                require(reader, "indirect or local endpoint")
-                # The private directory serves the common refs and objects.
-                common = git_pointer(admin / "commondir")
-            else:
-                common = admin
-            if not all(checked(common / entry, missing=True) for entry in ("objects", "refs")):
-                continue
-            with head.open("rb") as stream:
-                header = stream.read(256)
-            if re.match(rb"(?:[a-fA-F0-9]{40}|ref:\s*refs/)", header):
-                return root, admin
-    return None
-
-
-def fetch_locations(path: Path) -> Iterator[tuple[Path, DirectoryId]]:
-    """A reader can use a checkout, a gitfile or a Git administration directory."""
-    if path.name == ".." or path.parent == Path(path.anchor):
-        path = installation_directory(path)
-    else:
-        path = installation_directory(path.parent) / path.name
-    if found := local_repository(path, reader=True):
-        yield found[0], directory_id(found[1])
-
-
-class ServingDirectories:
-    """Visit each Git directory at most once, stopping at the first match."""
-
-    def __init__(self, common: Path):
-        self.pending = git_admins(common)
-        self.known: set[DirectoryId] = set()
-        self.error: str | None = None
-
-    def includes(self, locations: set[DirectoryId]) -> bool:
-        if not self.known.isdisjoint(locations):
-            return True
-        if self.error is not None:
-            raise BlockedError(self.error)
-        try:
-            for admin in self.pending:
-                key = directory_id(admin)
-                self.known.add(key)
-                if key in locations:
-                    return True
-        except UNREADABLE as exc:
-            # The failed iterator cannot prove that later targets are absent.
-            self.error = unavailable_reason(exc)
-            raise
-        return False
-
-
-class FetchOrigin(NamedTuple):
-    url: str
-    locations: set[DirectoryId] | None
-    addresses: tuple[Path, ...] = ()
-
-    def serves(self, target: ServingDirectories | str) -> bool:
-        if isinstance(target, str):
-            return self.url == target or (
-                self.locations is None and network_location(self.url) == network_location(target)
-            )
-        # Every registered administration directory serves the common refs.
-        locations = self.locations
-        return locations is not None and target.includes(locations)
-
-
-def fetch_origin(admin: Path, url: str, cwd: Path) -> FetchOrigin:
-    # --get-url applies insteadOf without contacting a server. Keep configured
-    # URLs, which can contain credentials, off the command line.
-    alias = "codexspec-observe-" + secrets.token_hex(16)
-    effective = line(
-        admin,
-        "--git-dir=.",
-        "ls-remote",
-        "--get-url",
-        alias,
-        settings={"remote." + alias + ".url": url},
-    )
-    require(effective and len(effective.splitlines()) == 1, "ambiguous merge URL")
-    return resolved_origin(admin, effective, cwd)
-
-
-def resolved_origin(admin: Path, effective: str, cwd: Path) -> FetchOrigin:
-    path = transport_path(effective, reader=True)
-    if path is None:
-        return FetchOrigin(effective, None)
-    if path.is_absolute():
-        bases = {cwd}  # Joining an absolute path ignores the base.
-    elif checked(admin / "commondir", file=True, missing=True):
-        bases = {git_pointer(admin / "gitdir").parent}
-    else:
-        primary = registrations(admin)[0]
-        bases = {Path(primary["worktree"])}
-        # Git retains cwd in a bare repository. Both the current invocation
-        # and a fetch from the registered root can have live consumers.
-        if "bare" in primary and cwd.is_relative_to(admin):
-            bases.add(cwd)
-    # A gitfile may live inside the checkout being removed even when the
-    # Git directory it points at will survive.
-    local = dict(pair for base in bases for pair in fetch_locations(base / path))
-    return FetchOrigin(effective, set(local.values()), tuple(local))
-
-
-def registration_origins(admin: Path, cwd: Path, config: GitInputs) -> Iterator[FetchOrigin]:
-    """Include named transports even if no branch uses them as its upstream."""
-    seen: set[str] = set()
-    urls = set(config.addresses.values()) | config.direct
-    for url in urls:
-        origin = fetch_origin(admin, url, cwd)
-        seen.add(origin.url)
-        yield origin
-    for address in config.rewritten_push - seen:
-        yield resolved_origin(admin, address, cwd)
-        seen.add(address)
-    for name in config.addresses:
-        # Push may use a list of URLs or pushInsteadOf, independently of fetch.
-        # Only pass a remote name to Git, never a configured URL.
-        require(name and not any(c in name for c in ":@\r\n"), "ambiguous remote name")
-        destinations = line(admin, "--git-dir=.", "remote", "get-url", "--push", "--all", "--", name)
-        require(destinations, "ambiguous push URL")
-        for address in destinations.split("\n"):
-            require(address, "ambiguous push URL")
-            if address not in seen:
-                yield resolved_origin(admin, address, cwd)
-                seen.add(address)
-
-
-class AdminQueries:
-    """Share read-only Git observations for the lifetime of one inventory."""
+class GitInputs:
+    """Record literal dependencies and leave complex Git semantics to the caller."""
 
     def __init__(self) -> None:
-        self.rows = cache(lambda admin: tuple(ref_rows(admin, git_dir=True)))
-        self.config = cache(lambda admin, branches: configured_inputs(admin, set(branches)))
+        self.direct: set[str] = set()
+        self.addresses: set[Path] = set()
+        self.questions: set[str] = set()
+        self.rewritten: set[str] = set()
+
+    def mapping(self, kind: str, mapping: str, *, local: bool = True) -> None:
+        value = mapping.removeprefix("+")
+        if kind == "fetch" and re.fullmatch(r"refs/heads/\*:refs/remotes/[^*]+/\*", value):
+            return
+        source, _, target = value.partition(":")
+        if not source or re.search(r"[\^~*]|@\{", source):
+            self.questions.add(f"{kind} expression")
+        elif local:
+            self.direct.add(source)
+        if kind == "fetch" and target and not target.startswith(REMOTES):
+            self.questions.add("fetch mapping")
+
+    def configure(
+        self, checkout: Path, config: dict[str, list[str]], remotes: dict[str, list[str]], local: set[Path]
+    ) -> None:
+        # Git expands both fetch and push addresses of a named remote.
+        # Leave anonymous addresses, overrides and mapping ambiguities visible.
+        def address(value: str) -> bool:
+            try:
+                path = transport_path(value)
+            except ValueError:
+                self.questions.add("complex Git address")
+                return False
+            if path is None:
+                return False
+            resolved = local_address(checkout, path)
+            self.addresses.add(resolved)
+            if resolved not in local:
+                self.questions.add("local Git address")
+            return resolved in local
+
+        here = {"."}
+        for name, urls in remotes.items():
+            if not urls:
+                self.questions.add("unresolved Git address")
+                continue
+            if address(urls[0]):
+                here.add(name)
+            for value in urls[1:]:
+                address(value)
+
+        # Bind all matching candidates. Leave precedence and actual use to Git.
+        def rewrites(suffix: str) -> list[tuple[str, str]]:
+            return [
+                (prefix, key[4 : -len(suffix)])
+                for key, values in config.items()
+                if key.startswith("url.") and key.endswith(suffix)
+                for prefix in values
+            ]
+
+        fetch_rewrites = rewrites(".insteadof")
+        push_rewrites = fetch_rewrites + rewrites(".pushinsteadof")
+        for key, values in config.items():
+            if key.endswith((".remote", ".pushremote")) or key == "remote.pushdefault":
+                rules = fetch_rewrites if key.endswith(".remote") else push_rewrites
+                for value in values:
+                    if value != "." and value not in remotes:
+                        candidates = [base + value[len(prefix) :] for prefix, base in rules if value.startswith(prefix)]
+                        if candidates:
+                            self.rewritten.update(candidates)
+                        elif address(value):
+                            here.add(value)
+                        self.questions.add("anonymous Git address")
+        for key, values in config.items():
+            prefix, _, kind = key.rpartition(".")
+            if prefix.startswith("remote.") and kind in {"fetch", "push"}:
+                for mapping in values:
+                    self.mapping(kind, mapping, local=kind == "push" or prefix.removeprefix("remote.") in here)
+            elif prefix.startswith("branch.") and kind == "merge":
+                remote = config.get(prefix + ".remote", [])
+                if any(name in here for name in remote):
+                    self.direct.update(values)
+                elif len(values) > 1 or len(remote) != 1:
+                    self.questions.add("additional merge inputs")
 
 
-def registration_targets(admin: Path, parent: Path, cwd: Path, queries: AdminQueries) -> Iterator[DirectoryId | Path]:
-    """Resolve immediate readers and fetch URLs that depend on a worktree registration."""
+def local_address(checkout: Path, path: Path) -> Path:
+    absolute = checkout / path
+    normalized = Path(os.path.normpath(absolute))
+    if ".." in absolute.parts:
+        require(absolute.resolve() == normalized.resolve(), "ambiguous local Git address")
+    return normalized
+
+
+def address_state(path: Path) -> list[object]:
+    """A local address can change its Git pointer without any config edit."""
+    state: list[object] = [str(path)]
+    for entry in (path, path / ".git"):
+        try:
+            info = entry.lstat()
+        except FileNotFoundError:
+            break
+        if stat.S_ISDIR(info.st_mode):
+            state.append(identity(checked(entry)))
+        else:
+            state.append(content_digest(entry, check_proof_file(entry)).hex())
+            break
+    return state
+
+
+def remote_files(common: Path) -> list[tuple[str, str]]:
+    """Bind file-based definitions without recreating Git's precedence rules."""
+    result = []
+    for name in ("remotes", "branches"):
+        folder = common / name
+        pending = [folder] if checked(folder, missing=True) else []
+        while pending:
+            for path in sorted(pending.pop().iterdir()):
+                if stat.S_ISDIR(path.lstat().st_mode):
+                    checked(path)
+                    pending.append(path)
+                else:
+                    check_proof_file(path)
+                    result.append((str(path.relative_to(common)), digest(path.read_bytes())))
+    return result
+
+
+class GitReader(NamedTuple):
+    checkout: Path
+    inputs: GitInputs
+    targets: set[str]
+    names: set[str]
+    fingerprint: str
+
+
+def configured_inputs(admin: Path, checkout: Path, local: set[Path], files: list[tuple[str, str]]) -> GitReader:
+    """Read effective configuration once per checkout. Never expose addresses in the response."""
     roots = dict(root_symbols(admin, immediate=True))
+    rows = list(ref_rows(admin, git_dir=True))
     targets = set(roots.values())
-    branches = current_branches(roots)
-    for name, _, symbolic, _ in queries.rows(admin):
-        if name.startswith(HEADS):
-            branches.add(name.removeprefix(HEADS))
+    for root, target in roots.items():
+        if not target.startswith(HEADS):
+            targets.add(line(admin, "--git-dir=.", "symbolic-ref", "--quiet", "--", root))
+    for name, _, symbolic, upstream in rows:
         if symbolic:
-            # %(symref) follows the chain and may only show its endpoint.
-            targets.add(line(admin, "--git-dir=.", "symbolic-ref", "--no-recurse", "--", name))
-    config = queries.config(admin, frozenset(branches))
-    targets.update(config.pushes)
-    for remote, _, sources in config.merges.values():
-        if remote == ".":
-            targets.update(sources)
-    for origin in registration_origins(admin, cwd, config):
-        yield from origin.locations or ()
-        yield from origin.addresses
-    for target in targets:
-        prefix, _, rest = target.removeprefix("main-worktree/").partition("/")
-        if prefix.casefold() != "worktrees":
+            targets.update((symbolic, line(admin, "--git-dir=.", "symbolic-ref", "--no-recurse", "--", name)))
+        if upstream:
+            targets.add(upstream)
+
+    result = git(
+        admin,
+        "--git-dir=.",
+        "config",
+        "--includes",
+        "-z",
+        "--get-regexp",
+        r"^(branch\..*\.(remote|merge|pushremote)|remote\..*|url\..*\.(push)?insteadof|push\.default)$",
+        codes=(0, 1),
+    )
+    config: dict[str, list[str]] = {}
+    for row in result.stdout.split(b"\0"):
+        if row:
+            key, _, value = os.fsdecode(row).partition("\n")
+            config.setdefault(key, []).append(value)
+    remotes: dict[str, list[str]] = {}
+    for key in config:
+        prefix = key.rpartition(".")[0]
+        if not prefix.startswith("remote."):
             continue
-        identifier = rest.partition("/")[0]
-        require(Path(identifier).parts == (identifier,) and identifier != "..", "ambiguous worktree reader")
-        candidate = checked(parent / identifier, missing=True)
-        if candidate:
-            yield candidate.st_dev, candidate.st_ino
+        remote = prefix.removeprefix("remote.")
+        if remote in remotes:
+            continue
+        remotes[remote] = []
+        if not remote or any(c in remote for c in ":@\r\n"):
+            continue
+        if prefix + ".url" not in config:
+            remotes[remote].append(line(admin, "--git-dir=.", "ls-remote", "--get-url", "--", remote))
+            remotes[remote].extend(config.get(prefix + ".pushurl", []))
+            continue
+        for flags in ((), ("--push",)):
+            effective = line(admin, "--git-dir=.", "remote", "get-url", *flags, "--all", "--", remote)
+            remotes[remote].extend(effective.split("\n"))
+
+    inputs = GitInputs()
+    inputs.configure(checkout, config, remotes, local)
+    if files:
+        inputs.questions.add("file-based remote configuration")
+    fingerprint = ""
+    if inputs.questions:
+        # A switch and switch back can change @{-1} without changing a single tip.
+        log = admin / "logs/HEAD"
+        history = ""
+        if checked(log, file=True, missing=True):
+            with log.open("rb") as stream:
+                history = hashlib.file_digest(stream, "sha256").hexdigest()
+        # Resolve legacy definitions offline, in this reader's config.
+        urls = {line(admin, "--git-dir=.", "ls-remote", "--get-url", "--", name.split("/", 1)[1]) for name, _ in files}
+        paths = inputs.addresses - local
+        for url in urls | inputs.rewritten:
+            if (transport := transport_path(url)) is not None:
+                paths.add(local_address(checkout, transport))
+        # Git also tries the sibling with a .git suffix for local transports.
+        candidates = paths | {Path(str(path) + ".git") for path in paths}
+        addresses = [address_state(path) for path in sorted(candidates)]
+        fingerprint = digest(
+            encode([directory_id(admin), digest(result.stdout), remotes, files, rows, roots, history, addresses])
+        )
+    return GitReader(checkout, inputs, targets, {row[0] for row in rows}, fingerprint)
 
 
 def unavailable_reason(exc: BaseException) -> str:
@@ -3335,152 +2822,112 @@ def dependency_reader(read: Callable[[], _T]) -> Callable[[], _T]:
 
 
 class GitReaders:
-    """Index registration and ref dependencies lazily within a single inventory."""
+    """Observe each verified Git directory once per inventory and again on approval."""
 
-    def __init__(self, common: Path, cwd: Path):
+    def __init__(self, common: Path, cwd: Path, primary: Path | None = None):
         self.common = common
         self.cwd = cwd
-        self.pending: set[Path] | None = None
-        self.unknown: set[Path] = set()
-        self.users: dict[DirectoryId, set[Path]] = {}
-        self.queries = AdminQueries()
-        self.addresses: dict[Path, set[Path]] = {}
-        self.refs = dependency_reader(partial(RefDependencies, common, cwd, self.queries))
+        self.primary = primary
+        self.readers = dependency_reader(self._readers)
         self.operations = dependency_reader(lambda: tuple(operation_users(common)))
         self.registrations = dependency_reader(partial(registration_index, common))
         self.locations: dict[Path, Callable[[], Path]] = {}
 
-    def require_unused(self, removed: Path, checkout: Path) -> None:
-        if self.pending is None:
-            self.pending = set(git_admins(self.common))
-        # A single-target inspection never needs the removed context. A
-        # subsequent candidate may need it, so leave it pending until then.
-        for admin in self.pending - {removed}:
-            try:
-                for target in registration_targets(admin, removed.parent, self.cwd, self.queries):
-                    if isinstance(target, Path):
-                        self.addresses.setdefault(target, set()).add(admin)
-                    else:
-                        self.users.setdefault(target, set()).add(admin)
-            except UNREADABLE:
-                self.unknown.add(admin)
-            self.pending.remove(admin)
-        require(not self.unknown - {removed}, "unverified worktree reader")
-        users = self.users.get(directory_id(removed), set())
-        require(not users - {removed}, "another ref uses this registration")
-        for address, consumers in self.addresses.items():
-            if consumers - {removed}:
+    def _readers(self) -> dict[Path, Callable[[], GitReader]]:
+        primary = self.primary or Path(registrations(self.cwd)[0]["worktree"])
+        directories = {self.common: primary}
+        if checked(self.common / "worktrees", missing=True):
+            for marker, admins in self.registrations().items():
+                directories.update((admin, marker.parent) for admin in admins)
+        require(set(directories) == set(git_admins(self.common)), "unverified Git registration")
+        local = set(directories) | set(directories.values()) | {path / ".git" for path in directories.values()}
+        files = remote_files(self.common)
+        return {
+            admin: dependency_reader(partial(configured_inputs, admin, checkout, local, files))
+            for admin, checkout in sorted(directories.items())
+        }
+
+    def _check_branch(self, reader: GitReader, branch: str, reason: str) -> None:
+        for name in reader.names:
+            if name != branch and (not name.isascii() or name.lower() == branch.lower()):
+                require(not same_reference(self.common, branch, name), reason)
+                require(not same_reference(self.common / "logs", branch, name), reason)
+        for target in reader.targets:
+            require(not same_reference(self.common, branch, target), reason)
+        for source in reader.inputs.direct:
+            for name in (branch, branch.removeprefix("refs/"), branch.removeprefix(HEADS)):
+                if source.casefold() == name.casefold():
+                    target = branch.removesuffix(name) + source
+                    require(not same_reference(self.common, branch, target), reason + ": configured source")
+
+    @staticmethod
+    def _check_registration(reader: GitReader, removed: Path, path: Path) -> None:
+        for target in reader.targets | reader.inputs.direct:
+            prefix, _, rest = target.removeprefix("main-worktree/").partition("/")
+            if prefix.casefold() == "worktrees":
+                identifier = rest.partition("/")[0]
+                require(Path(identifier).parts == (identifier,) and identifier != "..", "ambiguous worktree reader")
+                candidate = checked(removed.parent / identifier, missing=True)
                 require(
-                    not any(contains_path(base, address, base) for base in (checkout, removed)),
-                    "another checkout uses this Git address",
+                    not candidate or (candidate.st_dev, candidate.st_ino) != directory_id(removed),
+                    "another ref uses this registration",
                 )
+        for address in reader.inputs.addresses:
+            require(address not in {path, path / ".git", removed}, "another ref uses this registration")
+            require(
+                not any(contains_path(base, address, base) for base in (path, removed)),
+                "another checkout uses this Git address",
+            )
 
-
-def network_location(url: str) -> tuple[str, bytes]:
-    """Compare visible repository locations without credentials or another connection."""
-    if "://" not in url:
-        host, _, path = url.partition(":")
-        return host.rsplit("@", 1)[-1].casefold(), os.fsencode(path.strip("/").removesuffix(".git"))
-    parsed = urlsplit(url)
-    require(parsed.hostname, "ambiguous network address")
-    return (parsed.hostname or "").casefold(), unquote_to_bytes(parsed.path.strip("/").removesuffix(".git"))
-
-
-class RefDependencies:
-    """Snapshot checkout-specific readers for this inventory, never across approvals."""
-
-    def __init__(self, common: Path, cwd: Path, queries: AdminQueries | None = None):
-        queries = queries or AdminQueries()
-        self.common = common
-        self.cwd = cwd
-        self.visible_targets: set[str] = set()
-        self.names: set[str] = set()
-        self.merges: list[tuple[Path, str, str, list[str]]] = []
-        self.unmapped: list[tuple[Path, str, str]] = []
-        self.fetches: list[tuple[Path, str, str, set[str]]] = []
-        self.pushes: set[str] = set()
-        self.origins: dict[tuple[Path, str], Callable[[], FetchOrigin]] = {}
-        self.providers: dict[Path, ServingDirectories] = {}
-        self.targets = dependency_reader(self._targets)
-        for admin in git_admins(common):
-            checked(admin / "refs", missing=True)
-            roots = dict(root_symbols(admin))
-            self.visible_targets.update(roots.values())
-            branches = current_branches(roots)
-            for name, _, symbolic, upstream in queries.rows(admin):
-                self.names.add(name)
-                if name.startswith(HEADS):
-                    branches.add(name.removeprefix(HEADS))
-                self.visible_targets.update((symbolic, upstream))
-            config = queries.config(admin, frozenset(branches))
-            for branch, (remote, url, sources) in config.merges.items():
-                self.merges.append((admin, remote, url, sources))
-                # A materialized branch row already supplied its first upstream.
-                # Unborn branches have no row but can have a working upstream.
-                start = 1 if HEADS + branch in self.names else 0
-                self.unmapped.extend((admin, remote, value) for value in sources[start:])
-            for remote, required in config.fetches.items():
-                self.fetches.append((admin, remote, config.addresses.get(remote, remote), required))
-            self.pushes.update(config.pushes)
-
-    def _targets(self) -> set[str]:
-        # A fetch-only source can be valid without an upstream mapping. Resolve
-        # additional local targets only when checking a changed local ref.
-        targets = self.visible_targets.copy()
-        targets.update(mapped_merge(admin, remote, value) for admin, remote, value in self.unmapped)
-        targets.discard("")
-        return targets
-
-    def check_source(self, repository: Path | str, ref: str, reason: str) -> None:
-        """A merge, fetch or push may require a source without any tracking ref."""
-        names = {ref, ref.removeprefix("refs/"), ref.removeprefix(HEADS), ref.removeprefix(REMOTES)}
-        if repository == self.common:
-            # A push revision can resolve a loose ref with an alternate
-            # spelling. Packed names need not share that equivalence.
-            for source in self.pushes:
-                for name in names:
-                    if source.casefold() == name.casefold():
-                        alternate = ref.removesuffix(name) + source
-                        require(not same_reference(self.common, ref, alternate), reason + ": configured push source")
-        for admin, remote, url, sources in chain(self.merges, self.fetches):
-            if names.isdisjoint(sources):
+    def checks(self, item: JsonObject, removed: Path | None) -> list[JsonObject]:
+        checks = []
+        for admin, read in self.readers().items():
+            if admin == removed:
                 continue
-            if remote == ".":
-                uses = repository == self.common
+            reader = read()
+            if removed is not None:
+                self._check_registration(reader, removed, Path(item["path"]))
             else:
-                key = admin, url
-                if key not in self.origins:
-                    self.origins[key] = dependency_reader(partial(fetch_origin, admin, url, self.cwd))
-                origin = self.origins[key]()
-                if isinstance(repository, str):
-                    uses = origin.serves(repository)
-                else:
-                    if repository not in self.providers:
-                        self.providers[repository] = ServingDirectories(repository)
-                    uses = origin.serves(self.providers[repository])
-            require(not uses, reason + ": configured merge or fetch source")
+                reason = (
+                    "HEAD, symbolic ref, upstream or another name uses this branch"
+                    if item["tip"]
+                    else "branch still referenced"
+                )
+                self._check_branch(reader, HEADS + item["id"], reason)
+            for reason in sorted(reader.inputs.questions):
+                check = {"git_dir": str(admin), "checkout": str(reader.checkout), "reason": reason}
+                binding = [
+                    item["id"],
+                    item["operation"],
+                    item["path"],
+                    merge_identity(item["merge_evidence"]),
+                    check,
+                    reader.fingerprint,
+                ]
+                checks.append(dict(check, id=digest(encode(binding))))
+        return checks
 
-    def check(self, ref: str, reason: str) -> None:
-        self.check_source(self.common, ref, reason)
-        for name in self.names:
-            # A packed entry and another loose name can share physical storage.
-            if name != ref and (not name.isascii() or name.lower() == ref.lower()):
-                require(not same_reference(self.common, ref, name), reason)
-                require(not same_reference(self.common / "logs", ref, name), reason)
-        for target in self.targets():
-            require(not same_reference(self.common, ref, target), reason)
+
+def check_dependencies(item: JsonObject, request: JsonObject) -> None:
+    expected = {entry["id"] for entry in item.get("dependency_checks", [])}
+    if not expected:
+        require("dependency_evidence" not in request, "unexpected dependency evidence")
+        return
+    evidence = request.get("dependency_evidence")
+    require(
+        isinstance(evidence, dict)
+        and evidence.keys() == expected
+        and all(isinstance(note, str) and note.strip() for note in evidence.values()),
+        "missing or stale dependency evidence",
+    )
 
 
 def operation_users(common: Path) -> Iterator[tuple[str | None, str]]:
     """Rebase and bisect can detach HEAD while retaining a claim to a branch."""
     try:
         for admin in git_admins(common):
-            for relative in ("rebase-merge/head-name", "rebase-apply/head-name", "BISECT_START"):
-                marker = admin / relative
-                if checked(marker, file=True, missing=True):
-                    value = read_control(marker)
-                    target = value if value.startswith("refs/") else HEADS + value
-                    yield target, "branch in use by Git"
+            for target in operation_branches(admin):
+                yield target, "branch in use by Git"
             updates = admin / "rebase-merge/update-refs"
             if checked(updates, file=True, missing=True):
                 for target in read_control(updates).splitlines():
@@ -3497,6 +2944,68 @@ def check_in_progress(common: Path, branch: str, readers: GitReaders | None = No
         require(target is not None and not same_reference(common, branch, target), reason)
 
 
+class WorktreeGuard:
+    """Retain the two trees visited while rechecking one approved operation."""
+
+    def __init__(self) -> None:
+        self.checkout: TreeEntries = {}
+        self.registration: TreeEntries = {}
+        self.refs: dict[str, tuple[str, str]] = {}
+        self.record: JsonObject | None = None
+        self.storage = ""
+        self.marker: tuple[list[int], str] | None = None
+
+    def verify(self, repo: Repository, item: JsonObject) -> None:
+        # Workspace creation is serialized, but Git and ordinary file writers
+        # may have changed the checkout while the helper hashed its contents.
+        path = repo.parent / item["id"]
+        branch = HEADS + item["id"]
+        exists = item["operation"] == "remove-worktree"
+        check_git_mounts(repo.common, repo.parent, repo.records, repo.records / "create.lock", history=True)
+        current = Repository(equivalence=repo.equivalence)
+        default_ref = HEADS + item["default"]
+
+        def registrations_at_check(repository: Repository) -> list[dict[str, str]]:
+            return [dict(row, HEAD="") if row.get("branch") == default_ref else row for row in repository.entries]
+
+        require(
+            current.owner_id == repo.owner_id and registrations_at_check(current) == registrations_at_check(repo),
+            "changed Git registration",
+        )
+        require(read_record(current, item["id"], path) == self.record, "changed workspace record")
+        refs, default = references(current)
+        require(
+            default == item["default"] and default_ref in refs and not refs[default_ref][1], "changed default branch"
+        )
+        require(refs == {**self.refs, default_ref: refs[default_ref]}, "changed Git references")
+        if item["tip"]:
+            verify_direct_tip(current, branch, item["tip"])
+
+        readers = GitReaders(current.common, current.cwd, current.primary)
+        check_in_progress(current.common, branch, readers)
+        if item["operation"] in {"remove-record", "remove-branch"}:
+            require(readers.checks(item, None) == item.get("dependency_checks", []), "changed dependency checks")
+            require(checked(path, missing=True) is None, "checkout reappeared")
+            require(reference_storage(current.common, branch) == self.storage, "changed branch storage")
+            if self.marker:
+                marker = Path(item["path"])
+                require(
+                    (identity(checked(marker, file=True)), digest(marker.read_bytes())) == self.marker, "changed record"
+                )
+            return
+        admin = administration(current, path, branch, exists, readers)
+        check_checkout_use(admin, path if exists else None)
+        require(readers.checks(item, admin) == item.get("dependency_checks", []), "changed dependency checks")
+        try:
+            verify_entries(admin, self.registration)
+            if exists:
+                verify_entries(path, self.checkout)
+            else:
+                require(checked(path, missing=True) is None, "checkout reappeared")
+        except UNREADABLE as exc:
+            raise BlockedError("worktree or registration changed, reinspect") from exc
+
+
 def branch_facts(
     repo: Repository,
     refs: dict[str, tuple[str, str]],
@@ -3504,6 +3013,7 @@ def branch_facts(
     name: str,
     item: JsonObject,
     readers: GitReaders,
+    guard: WorktreeGuard | None,
 ) -> JsonObject:
     path = repo.parent / name
     branch = HEADS + name
@@ -3511,77 +3021,135 @@ def branch_facts(
     item.update(
         default=default,
         tip=tip,
-        remote={ref: oid for ref, (oid, _) in refs.items() if ref.startswith(REMOTES) and ref.endswith("/" + name)},
+        tracking={ref: oid for ref, (oid, _) in refs.items() if ref.startswith(REMOTES) and ref.endswith("/" + name)},
     )
     require(not symbolic and name != default, "protected default or symbolic branch")
-    check_in_progress(repo.common, branch, readers)
     record = read_record(repo, name, path)
     exists = checked(path, missing=True) is not None
-    matches = registrations_using(repo, path, branch, readers)
+    matches, nested_registration = registrations_using(repo, path, branch, readers)
     require(not exists or matches, "occupied worktree path")
-    require(record or (tip and authored(repo, name, tip)), "no verified CodexSpec identity")
+    # The delivery check already verified feature identity at this tip.
+    # Without that proof we still identify a checkout to report its local changes.
+    if not record:
+        require(tip and (item["merged"] is True or authored(repo, name, tip)), "no verified CodexSpec identity")
+    elif tip and item["merged"] is not True:
+        require(
+            tip in record["baselines"]
+            or any(ancestor(repo, oid, tip) for oid in record["baselines"])
+            or authored(repo, name, tip),
+            "branch no longer matches preparation",
+        )
     item["record"] = record is not None
+    if guard:
+        guard.refs, guard.record = refs, record
     evidence: list[object] = [record, matches]
-    if tip:
-        base, alias = refs.get(HEADS + default, (None, None))
-        if not base or alias:
-            raise BlockedError("unknown local default branch")
-        verify_direct_tip(repo, HEADS + default, base)
-        verify_direct_tip(repo, branch, tip)
-        if record:
-            require(
-                any(ancestor(repo, oid, tip) for oid in record["baselines"]) or authored(repo, name, tip),
-                "branch no longer matches preparation",
-            )
-        merged = ancestor(repo, tip, base)
-        missing = [] if merged else line(repo.cwd, "rev-list", tip, "^" + base).splitlines()
-        item.update(default_tip=base, merged=merged, missing=missing)
     if matches:
-        if not tip or matches[0].get("HEAD") != tip:
+        checkout_tip = matches[0].get("HEAD", "")
+        detached = "detached" in matches[0]
+        if not tip or (not detached and checkout_tip != tip):
             raise BlockedError("registered tip mismatch")
+        # A persistent worktree lock protects retirement. It need not hide
+        # a present checkout whose Git identity and index are safe to read.
+        locked = "locked" in matches[0]
+        require(not locked or exists, "locked worktree")
         require(exists != ("prunable" in matches[0]), "unverified missing path")
-        admin = administration(repo, path, branch, exists, readers)
-        readers.require_unused(admin, path)
+        admin = administration(repo, path, branch, exists, readers, checkout_tip if detached else None)
+        if detached:
+            item["checkout_tip"] = checkout_tip
+        nested: list[str] = []
         actual: set[str] | None = set() if exists else None
+        errors: list[str] = []
         if exists:
-            for owner in path.parents:
-                if os.path.lexists(owner / ".git"):
-                    check_enclosing_index(owner, path)
-            item["bytes"], content = tree(path, files=actual)
+            size, content = tree(
+                path,
+                contents=not locked,
+                files=actual,
+                errors=errors,
+                nested_repositories=nested,
+                entries=guard.checkout if guard else None,
+            )
+            if nested:
+                item["repositories"] = sorted(nested)
+            if not locked and not nested and not errors:
+                item["bytes"] = size
             evidence.append(content)
-        item["registration_bytes"], registration = registration_evidence(admin)
-        check_history(repo.common, (admin / file for file in WORKTREE_RECOVERY_PATHS), refs)
+        # Git classifies the independently observed paths. An unsafe index
+        # leaves those names available without guessing their status.
+        try:
+            require("incomplete file inventory" not in errors, "incomplete file inventory")
+            changes = file_changes(repo, admin, path, checkout_tip, actual, nested)
+        except UNREADABLE:
+            if actual is not None:
+                item["files"] = sorted((actual - {".git"}).union(nested))
+            raise
+        item["changes"] = changes
+        if errors:
+            raise BlockedError(errors[0])
+        require(not detached, "branch in use by Git")
+        require(not changes.get("submodules"), "submodule present")
+        require(not changes.get("unmerged"), "pending index conflicts")
+
+    # A pending operation or unfinished preparation can still have a safe,
+    # readable checkout. Only consider retirement after listing its files.
+    check_in_progress(repo.common, branch, readers)
+    require(record is None or record.get("status") == "ready", "unfinished workspace preparation")
+    require(not nested_registration, "nested registration")
+    if matches:
+        require(not locked, "locked worktree")
+        check_checkout_use(admin, path if exists else None)
+        if nested:
+            raise BlockedError("independent Git storage in worktree")
+        item["registration_bytes"], registration = registration_evidence(
+            admin, tip, guard.registration if guard else None
+        )
         evidence.append(registration)
         if not exists:
             item["bytes"] = item["registration_bytes"]
-        changes = file_changes(repo, admin, path, tip, actual)
-        item["changes"] = changes
-        require(not any(changes.values()), "resolve working files or index changes first")
+        item["recovery"] = recovery_commits(repo.common, (admin / file for file in WORKTREE_RECOVERY_PATHS), refs)
+        require(
+            not any(paths for kind, paths in changes.items() if kind != "ignored"),
+            "resolve working files or index changes first",
+        )
         require(not repo.cwd.is_relative_to(path), "leave the invoking worktree first")
         item.update(
-            operation="remove-worktree" if exists else "remove-registration", reason="verify no remaining users"
-        )
-    elif tip:
-        evidence.append(reference_storage(repo.common, branch))
-        readers.refs().check(branch, "HEAD, symbolic ref, upstream or another name uses this branch")
-        check_history(repo.common, [repo.common / "logs" / branch], refs)
-        item.update(
-            operation="remove-branch",
-            bytes=0,
-            reason="contained locally" if merged else "explicit history discard needed",
+            operation="remove-worktree" if exists else "remove-registration",
+            reason="verify no remaining users and approve disposable files"
+            if changes.get("ignored")
+            else "verify no remaining users",
         )
     else:
+        storage = reference_storage(repo.common, branch)
+        evidence.append(storage)
+        if guard:
+            guard.storage = storage
+    if not matches and tip:
+        item["recovery"] = recovery_commits(repo.common, [repo.common / "logs" / branch], refs)
+        item.update(operation="remove-branch", bytes=0, reason="verified delivery")
+    elif not matches:
         # A dangling symbolic branch and an alternate loose spelling can both
         # be missing from the exact keys returned by for-each-ref.
-        evidence.append(reference_storage(repo.common, branch))
         require(not os.path.lexists(repo.common / branch), "ambiguous remaining branch storage")
         query = git(repo.cwd, "symbolic-ref", "--quiet", "--no-recurse", branch, codes=(0, 1))
         require(query.returncode == 1, "remaining symbolic branch")
-        readers.refs().check(branch, "branch still referenced")
         marker = repo.records / (name + ".json")
         info = checked(marker, file=True)
         item.update(operation="remove-record", reason="obsolete workspace record", path=str(marker), bytes=info.st_size)
-        evidence.extend([identity(info), digest(marker.read_bytes())])
+        stamp = (identity(info), digest(marker.read_bytes()))
+        evidence.extend(stamp)
+        if guard:
+            guard.marker = stamp
+        item["recovery"] = []
+    if missing := item["recovery"]:
+        delivery = item["merge_evidence"]
+        require(
+            item["merged"] is True and delivery.get("equivalence") and delivery.get("recovery") == missing,
+            f"preserve unique history at {missing[0]} before removal",
+        )
+    else:
+        require(not (repo.equivalence or {}).get("recovery"), "unexpected recovery assessment")
+    require(item["merged"] is True, "feature delivery not established")
+    if checks := readers.checks(item, admin if matches else None):
+        item.update(dependency_checks=checks, reason="verify complex Git dependencies offline")
     return observation(repo, item, evidence)
 
 
@@ -3597,7 +3165,7 @@ def branch_names(repo: Repository, feature: str | None, refs: Iterable[str] = ()
     return sorted(name for name in names if valid(FEATURE, name) and (not feature or name == feature))
 
 
-def branch_inventory(repo: Repository, feature: str | None) -> list[JsonObject]:
+def branch_inventory(repo: Repository, feature: str | None, guard: WorktreeGuard | None = None) -> list[JsonObject]:
     try:
         check_git_mounts(repo.common, repo.parent, repo.records, repo.records / "create.lock")
     except RedirectedGitTreeError as exc:
@@ -3609,17 +3177,28 @@ def branch_inventory(repo: Repository, feature: str | None) -> list[JsonObject]:
         return [protected(repo.parent / name, name, str(exc)) | {"kind": "feature"} for name in names]
 
     refs, default = references(repo)
-    readers = GitReaders(repo.common, repo.cwd)
+    integration = FeatureIntegration(HistorySources(repo), (refs, default))
+    readers = GitReaders(repo.common, repo.cwd, repo.primary)
     result = []
     for name in branch_names(repo, feature, refs):
         item = protected(repo.parent / name, name, "unverified feature")
-        item.update(kind="feature")
+        item.update(kind="feature", **integration.facts(name))
         try:
-            branch_facts(repo, refs, default, name, item, readers)
+            branch_facts(repo, refs, default, name, item, readers, guard)
         except UNREADABLE as exc:
             item.update(operation=None, reason=unavailable_reason(exc))
         result.append(item)
     return result
+
+
+def check_disposable(ignored: list[str], submitted: object) -> None:
+    """Compare the approved file names against the fresh sorted inventory."""
+    require(
+        isinstance(submitted, list)
+        and all(isinstance(name, str) for name in submitted)
+        and sorted(submitted) == ignored,
+        "disposable paths must match all remaining ignored files",
+    )
 
 
 def apply_branch(repo: Repository, request: JsonObject) -> JsonObject:
@@ -3629,17 +3208,21 @@ def apply_branch(repo: Repository, request: JsonObject) -> JsonObject:
     check_git_mounts(repo.common, repo.parent, repo.records, repo.records / "create.lock")
     with locked(repo.records / "create.lock"):
         # Re-read registrations after acquiring the same lock as workspace preparation.
-        repo = Repository()
-        item = verify_selection(branch_inventory(repo, name), request)
+        repo = Repository(equivalence=repo.equivalence)
+        guard = WorktreeGuard()
+        item = verify_selection(branch_inventory(repo, name, guard), request)
+        check_dependencies(item, request)
         operation = request["operation"]
         path = Path(item["path"])
+        if operation == "remove-worktree":
+            check_disposable(item["changes"]["ignored"], request.get("disposable", []))
+        guard.verify(repo, item)
         if operation == "remove-record":
             checked(path, file=True)
             path.unlink()
             require(not os.path.lexists(path), "record still present")
         elif operation == "remove-branch":
             tip = item["tip"]
-            require(item["merged"] or request.get("discard_tip") == tip, "explicit discard of this tip required")
             git(repo.cwd, "update-ref", "--no-deref", "-d", HEADS + name, tip)
             require(HEADS + name not in references(repo)[0], "branch still present")
         else:
@@ -3652,36 +3235,9 @@ def apply_branch(repo: Repository, request: JsonObject) -> JsonObject:
         return {"status": "removed", "bytes_before": item["bytes"], "bytes_after": 0}
 
 
-def check_transport(repo: Repository, name: str, url: str) -> None:
-    # Never evaluate program settings supplied by this project. Include
-    # worktree and included configuration without logging any keys or values.
-    keys = git(repo.cwd, "config", "--includes", "--show-scope", "--name-only", "--list", "-z").stdout
-    require(keys.endswith(b"\0"), "unknown transport configuration")
-    parts = keys[:-1].split(b"\0")
-    require(len(parts) % 2 == 0 and all(parts), "unknown transport configuration")
-    if url.startswith("https://") and any(
-        key.lower().startswith(b"http.") and key.lower().endswith(b".savecookies") for key in parts[1::2]
-    ):
-        # A URL-scoped option can override a generic -c. Inspect all scopes
-        # without putting the URL or an embedded credential on a command line.
-        settings = git(repo.cwd, "config", "--includes", "-z", "--bool", "--get-regexp", r"^http(\..*)?\.savecookies$")
-        values = settings.stdout.removesuffix(b"\0").split(b"\0")
-        require(all(v.endswith(b"\nfalse") for v in values), "unsafe transport cookie persistence")
-    # Git normalizes section and variable names, but the remote subsection
-    # is case-sensitive. Even empty overrides in inherited config are unsafe.
-    blocked = {f"remote.{name}.{option}".encode("ascii") for option in ("vcs", "receivepack", "uploadpack")}
-    for scope, key in zip(parts[::2], parts[1::2]):
-        require(key not in blocked, "custom endpoint transport")
-        if scope in {b"local", b"worktree"}:
-            key = key.lower()
-            program = key in {b"core.sshcommand", b"core.askpass", b"core.gitproxy"} or (
-                key.startswith(b"credential.") and key.endswith(b".helper")
-            )
-            require(not program, "custom endpoint transport")
-
-
-def transport_path(url: str, *, reader: bool = False) -> Path | None:
+def transport_path(url: str) -> Path | None:
     """Separate local transports from network URLs without connecting."""
+    require(not url.startswith(("//", "\\\\")), "nonlocal file path")
     if url.startswith("file://"):
         parsed = urlsplit(url)
         require(parsed.netloc in ("", "localhost") and not parsed.query and not parsed.fragment, "unsafe file endpoint")
@@ -3689,14 +3245,15 @@ def transport_path(url: str, *, reader: bool = False) -> Path | None:
         if os.name == "nt" and re.match(r"^/[a-zA-Z]:/", name):
             name = name[1:]
         path = Path(name)
-        require(path.is_absolute(), "ambiguous file endpoint")
+        require(path.is_absolute() and not name.startswith(("//", "\\\\")), "ambiguous file endpoint")
     else:
         path = Path(url)
         if not path.is_absolute():
+            if re.fullmatch(r"[^/:@\s]+@[^/:@\s]+:.+", url):
+                return None
             if ":" in url and "/" not in url.split(":", 1)[0]:
                 require(
-                    url.startswith(("https://", "git://", "ssh://"))
-                    or (reader and url.startswith("http://"))
+                    url.startswith(("https://", "http://", "git://", "ssh://"))
                     or ("://" not in url and "::" not in url and not url.startswith("file:")),
                     "unsupported endpoint transport",
                 )
@@ -3705,284 +3262,12 @@ def transport_path(url: str, *, reader: bool = False) -> Path | None:
     return path
 
 
-def local_endpoint(repo: Repository, url: str) -> tuple[list[list[int]], Path] | None:
-    """Bind a local transport to its actual Git directory, never an indirect gitfile."""
-    path = transport_path(url)
-    if path is None:
-        return None
-    if not path.is_absolute():
-        # Git changes to the worktree root for an ordinary checkout.
-        # A bare caller resolves a relative transport in its working directory.
-        bare = line(repo.cwd, "rev-parse", "--is-bare-repository") == "true"
-        base = repo.cwd if bare else Path(line(repo.cwd, "rev-parse", "--show-toplevel"))
-        path = base / path
-    path = installation_directory(path)
-    candidate = local_repository(path, reader=False)
-    if candidate is None:
-        raise BlockedError("missing local endpoint path")
-    path, admin = candidate
-    result = [identity(checked(path)), identity(checked(admin))]
-    require(
-        admin != repo.common and directory_id(admin) != repo.common_id and not os.path.lexists(admin / "commondir"),
-        "indirect or local endpoint",
-    )
-    for name in ("objects", "refs", "HEAD", "config"):
-        result.append(identity(checked(admin / name, file=name in ("HEAD", "config"))))
-    require(
-        not any(m.is_relative_to(admin) or m == path for m in mounts()) and not os.path.ismount(path),
-        "unsafe mounted endpoint",
-    )
-    check_git_mounts(admin, admin)
-    require(Path(line(path, "rev-parse", "--absolute-git-dir")) == admin, "ambiguous local endpoint")
-    return result, admin
-
-
-def receiver_state(admin: Path, ref: str, client: tuple[Path, str] | None) -> str:
-    """An older local upload-pack may advertise a symbolic branch as a direct ref."""
-    storage = reference_storage(admin, ref)
-    query = git(admin, "symbolic-ref", "--quiet", "--no-recurse", ref, codes=(0, 1))
-    require(query.returncode == 1, "symbolic receiving branch")
-    check_in_progress(admin, ref)
-    readers = RefDependencies(admin, admin)
-    readers.check(ref, "receiving default, checkout or symbolic ref depends on branch")
-    if client is not None:
-        readers.check_source(*client, "receiving checkout uses client tracking ref")
-    check_history(admin, [admin / "logs" / ref])
-    return storage
-
-
-def tracking_state(
-    repo: Repository, name: str, feature: str, receiver: Path | str, *, mapped: bool
-) -> tuple[str | None, str]:
-    """A named push changes the receiver and only the tracking ref it maps."""
-    tracking = REMOTES + name + "/" + feature
-    storage = reference_storage(repo.common, tracking) if mapped else ""
-    if mapped:
-        check_in_progress(repo.common, tracking)
-    readers = RefDependencies(repo.common, repo.cwd)
-    reason = "dependent tracking ref or checkout"
-    readers.check_source(receiver, HEADS + feature, reason)
-    if not mapped:
-        return None, ""
-    readers.check(tracking, reason)
-    result = git(repo.cwd, "symbolic-ref", "--quiet", "--no-recurse", tracking, codes=(0, 1))
-    require(result.returncode == 1, "symbolic tracking ref")
-    tip = None
-    for ref, value, target, _ in ref_rows(repo.cwd):
-        if ref == tracking:
-            require(not target and valid(OID, value), "invalid tracking ref")
-            tip = value
-    require(tip or not os.path.lexists(repo.common / tracking), "ambiguous tracking ref")
-    return tip, storage
-
-
-class LocalReceiver(NamedTuple):
-    admin: str
-    storage: str
-
-
-class Endpoint(NamedTuple):
-    address: str
-    receiving: LocalReceiver | None
-    mapped: bool
-    tracking: tuple[str | None, str]
-
-
-def endpoint_mappings(repo: Repository, name: str) -> list[str]:
-    """A named push can prune a local destination supplied by a legacy Pull line."""
-    prefix = "remote." + name + "."
-    configured = git(repo.cwd, "config", "-z", "--get-all", prefix + "fetch", codes=(0, 1))
-    mappings = [os.fsdecode(row) for row in configured.stdout.split(b"\0")[:-1]]
-    # Only a fetch URL suppresses the file definition. A separate push URL
-    # or an existing fetch refspec can coexist with a file-based mapping.
-    if git(repo.cwd, "config", "--get-all", prefix + "url", codes=(0, 1)).returncode:
-        admin = Path(line(repo.cwd, "rev-parse", "--absolute-git-dir"))
-        mappings.extend(value for _, option, value in file_remote_inputs(admin, {}, selected=name) if option == "fetch")
-    require(
-        all(value.removeprefix("+") == f"refs/heads/*:refs/remotes/{name}/*" for value in mappings),
-        "ambiguous endpoint tracking",
-    )
-    return mappings
-
-
-def endpoint(repo: Repository, name: str, feature: str) -> Endpoint:
-    current = line(repo.cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    require(Path(current) == repo.common and directory_id(repo.common) == repo.common_id, "sender repository changed")
-    require(
-        valid(re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*"), name) and name in line(repo.cwd, "remote").splitlines(),
-        "unknown remote",
-    )
-    mappings = endpoint_mappings(repo, name)
-    fetch = line(repo.cwd, "remote", "get-url", "--all", name)
-    push = line(repo.cwd, "remote", "get-url", "--push", "--all", name)
-    require(fetch and len(fetch.splitlines()) == 1 and fetch == push, "ambiguous remote endpoint")
-    mirror = line(repo.cwd, "config", "--bool", "--get", f"remote.{name}.mirror", codes=(0, 1))
-    require(mirror != "true", "mirror endpoint")
-    check_transport(repo, name, fetch)
-    # Never return URLs or Git diagnostics to the caller.
-    local = local_endpoint(repo, fetch)
-    address = digest(encode([fetch, mappings, local[0] if local else None]))
-    client = (repo.common, REMOTES + name + "/" + feature) if mappings else None
-    receiving = LocalReceiver(str(local[1]), receiver_state(local[1], HEADS + feature, client)) if local else None
-    tracking = tracking_state(repo, name, feature, local[1] if local else fetch, mapped=bool(mappings))
-    if mappings:
-        check_history(repo.common, [repo.common / "logs" / (REMOTES + name + "/" + feature)])
-    return Endpoint(address, receiving, bool(mappings), tracking)
-
-
-def remote_name_matches(name: str, target: str) -> bool:
-    """The network cannot prove whether two spellings share loose storage."""
-    # The selected feature ref is restricted to lowercase ASCII.
-    return unicodedata.normalize("NFC", name).casefold() == target
-
-
-def remote_heads(repo: Repository, name: str, target: str, *, network: bool) -> tuple[str, dict[str, str]]:
-    # A tag or note can be a symbolic user even when all branch tips are direct.
-    result = git(repo.cwd, "ls-remote", "--symref", name, transport=True, inspect_protocol=network)
-    if network:
-        # Protocol v0 can hide non-HEAD symrefs. Requesting v2 does not prove
-        # the server negotiated it. Require the actual ls-refs exchange.
-        packets = [row.split(b"packet:", 1)[1].strip() for row in result.stderr.splitlines() if b"packet:" in row]
-        require(
-            b"ls-remote< version 2" in packets
-            and b"ls-remote> command=ls-refs" in packets
-            and b"ls-remote> symrefs" in packets,
-            "remote symbolic reference reporting unavailable",
-        )
-    output = result.stdout
-    heads = {}
-    symbolic: dict[str, str] = {}
-    default = None
-    for row in output.splitlines():
-        value, ref = os.fsdecode(row).split("\t")
-        if network and ref != target:
-            require(not remote_name_matches(ref, target), "ambiguous remote ref spelling")
-            if value.startswith("ref: "):
-                require(not remote_name_matches(value[5:], target), "dependent remote ref")
-        if ref != "HEAD" and not ref.startswith(HEADS):
-            require(value != "ref: " + target, "dependent remote ref")
-            continue
-        if ref == "HEAD" and value.startswith("ref: " + HEADS):
-            require(default is None, "ambiguous remote default")
-            default = value[5:]
-        elif value.startswith("ref: "):
-            # A v2 symbolic branch has both a declaration and an object row.
-            destination = value.removeprefix("ref: ")
-            require(ref != "HEAD" and ref != target and ref not in symbolic, "ambiguous remote ref")
-            require(destination.startswith("refs/") and destination != target, "dependent remote ref")
-            symbolic[ref] = destination
-        else:
-            require(valid(OID, value) and ref not in heads, "ambiguous remote ref")
-            heads[ref] = value
-    for ref, destination in symbolic.items():
-        require(ref in heads and ref != destination and ref != default, "ambiguous remote ref")
-        if destination.startswith(HEADS):
-            require(heads[ref] == heads.get(destination), "ambiguous remote ref")
-    if not default or not heads.get("HEAD") or heads.get(default) != heads["HEAD"]:
-        raise BlockedError("unknown remote default")
-    return default, heads
-
-
-def remote_merged(repo: Repository, observed: Endpoint, tip: str, default: str) -> bool:
-    """A complete sender may be able to walk beyond the receiver's shallow boundary."""
-    try:
-        if not ancestor(repo, tip, default):
-            return False
-        if observed.receiving is None:
-            return True
-        admin = Path(observed.receiving.admin)
-        result = git(admin, "--git-dir=.", "merge-base", "--is-ancestor", tip, default, codes=(0, 1))
-        return result.returncode == 0
-    except BlockedError as exc:
-        raise BlockedError("remote history unavailable") from exc
-
-
-def remote(repo: Repository, request: JsonObject) -> JsonObject:
-    """Observe a requested remote or delete one approved merged ref with a lease."""
-    execute = "delete_ref" in request
-    required = ("feature", "remote", "requested")
-    fields(request, required + (("authorized", "delete_ref", "snapshot") if execute else ()))
-    require(request["requested"] is True, "direct remote request required")
-    feature = feature_arg(request)
-    if not feature:
-        raise BlockedError("invalid feature")
-    name = request["remote"]
-    ref = HEADS + feature
-    if execute:
-        require(
-            request["authorized"] is True and request["delete_ref"] == ref and valid(DIGEST, request["snapshot"]),
-            "separate remote authorization required",
-        )
-    check_git_mounts(repo.common, repo.records)
-    observed = endpoint(repo, name, feature)
-    default, heads = remote_heads(repo, name, ref, network=observed.receiving is None)
-    require(default != ref, "protected remote default")
-    require(ref in heads, "remote branch changed or absent")
-    tip = heads[ref]
-    merged = remote_merged(repo, observed, tip, heads[default])
-    # A named push also prunes the mapped tracking ref and its reflog.
-    # The lease covers only the receiving branch, which may have moved
-    # away from history still held locally.
-    tracking_tip = observed.tracking[0] if observed.mapped else None
-    facts = {
-        "remote": name,
-        "tracking_tip": tracking_tip,
-        "ref": ref,
-        "tip": tip,
-        "default": default.removeprefix(HEADS),
-        "default_tip": heads[default],
-        "merged": merged,
-    }
-    snapshot = digest(encode([repo.owner_id, facts, observed]))
-    if execute:
-        require(merged, "remote history not merged")
-        require(request["snapshot"] == snapshot, "remote observation changed")
-    if merged and tracking_tip and tracking_tip != tip:
-        require(
-            ancestor(repo, tracking_tip, heads[default]),
-            f"preserve unmerged local tracking history at {tracking_tip} before remote deletion",
-        )
-    record = read_record(repo, feature, repo.parent / feature)
-    require(
-        authored(repo, feature, tip) or (record and any(ancestor(repo, base, tip) for base in record["baselines"])),
-        "unverified remote feature",
-    )
-    if not execute:
-        return {"status": "inspected", **facts, "snapshot": snapshot if merged else None}
-    require(endpoint(repo, name, feature) == observed, "endpoint or tracking changed")
-    require(remote_merged(repo, observed, tip, heads[default]), "remote history not merged")
-    git(
-        repo.cwd,
-        "push",
-        "--porcelain",
-        "--no-follow-tags",
-        "--recurse-submodules=no",
-        f"--force-with-lease={ref}:{tip}",
-        name,
-        ":" + ref,
-        transport=True,
-    )
-    require(endpoint(repo, name, feature).address == observed.address, "endpoint changed after push, reinspect")
-    after_default, after = remote_heads(repo, name, ref, network=observed.receiving is None)
-    final = endpoint(repo, name, feature)
-    require(
-        final.address == observed.address
-        and (final.tracking[0] is None if observed.mapped else final.tracking == observed.tracking)
-        and ref not in after
-        and after_default == default
-        and after[default] == heads[default],
-        "remote removal unverified, reinspect",
-    )
-    return {"status": "removed", **facts}
-
-
 OPERATIONS = {
     "bind-result": bind_result,
     "begin": begin,
     "finish": finish,
     "inspect": inspect,
     "apply": apply,
-    "remote": remote,
 }
 
 

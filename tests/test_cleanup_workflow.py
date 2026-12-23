@@ -127,81 +127,140 @@ def test_standalone_audit_handoff_binds_only_the_declared_scorecard_and_logs():
     )
 
 
-def test_standalone_audit_cleanup_requires_a_verified_handoff_and_result_approval():
-    cleanup = ROOT / "internal/command_templates/sources/cleanup.md"
+def test_cleanup_selections_and_delivery():
+    text = " ".join(rendered()["cleanup"].split())
     in_order(
-        " ".join(cleanup.read_text(encoding="utf-8").split()),
-        "**Standalone reviews.**",
-        "completed, unused evidence for explicit selection",
-        "verified audit receipt",
-        "older report or an interrupted defect review",
-        "Recheck use only for standalone reviews",
-        '"dependencies_clear":true',
-        "`remove-result`",
-        "`delete_result`",
-        "For an audit, use the fingerprint from the inventory",
-    )
-
-
-def test_cleanup_discloses_nested_evidence_before_authorizing_a_historical_result():
-    cleanup = ROOT / "internal/command_templates/sources/cleanup.md"
-    in_order(
-        " ".join(cleanup.read_text(encoding="utf-8").split()),
-        "Do not compare reports",
+        text,
+        "## Read-only inventory",
+        "inspect",
+        "scope",
+        "feature",
+        "merged",
+        "merge_evidence",
+        "squash",
+        "later commits",
+        "equivalence",
+        "default_tip",
+        "evidence",
         "## Authorization",
-        "inspect and disclose the entire result directory",
-        "Selection includes all nested verification data",
-        "Never infer ownership from names or extensions",
-        "Keep the whole location if any content is unknown or unrelated",
+        "all verified",
         "one explicit approval",
         "## Execution",
     )
+    for term in ("--feature", "--branches", "--cache", "independent checkout", "auto-dev", "maintenance"):
+        assert term in text
+    assert "every root in `repositories`" in text
+    for canceled in ("discard_tip", "delete_ref", "tracking_tip", "remove-ledger", "delete_ledger"):
+        assert canceled not in text
 
 
-def test_cleanup_reports_prune_warning_separately_from_measured_removal():
-    cleanup = ROOT / "internal/command_templates/sources/cleanup.md"
+def test_whole_feature_directory_and_independent_standalone_selection():
+    text = " ".join(rendered()["cleanup"].split())
     in_order(
-        " ".join(cleanup.read_text(encoding="utf-8").split()),
+        text,
+        "features/<full-feature-name>/",
+        "one selection",
+        "unfinished",
+        "fresh complete review",
+        "standalone/",
+        "completed",
+        "idle",
+        "explicit selection",
+        "verified audit receipt",
+        "## Authorization",
+        "## Execution",
+        "remove-feature-cache",
+        "dependencies_clear",
+        "remove-result",
+        "delete_result",
+        "fingerprint",
+    )
+    assert "release-hold" in text and "release_hold" in text
+    assert "prune_warning" in text and "retained" in text
+    in_order(
+        text,
         "## Report and retry",
-        "`prune_warning`",
-        'keep `"status":"removed"`',
-        "`bytes_before` and `bytes_after`",
-        "Report the retained ancestor directory's `path` and `reason` separately",
+        "reinspect",
+        "removed",
+        "moved",
+        "retained",
+        "failed",
+        "pending",
+        "bytes_before",
+        "bytes_after",
+        "actual free space",
     )
 
 
-def test_s9_s13b_explicit_lifecycle_exceptions_and_recovery():
-    command = " ".join(rendered()["cleanup"].split())
-    assert command.index("## Read-only inventory") < command.index("## Authorization") < command.index("## Execution")
-    for term in (
-        "--branches",
-        "--cache",
-        "--feature",
-        "no worktree",
-        "no blanket",
-        "/codexspec:commit-staged",
-        "unrelated staging",
-        "ignored",
-        "local services",
-        "conflict",
-        "collision",
-        "verification",
-        "delete_result",
-        "release_hold",
-        "discard_tip",
+def test_manual_cache_scope_is_independent_of_review_reuse():
+    text = " ".join(rendered()["cleanup"].split())
+    in_order(
+        text,
+        "features/<full-feature-name>/",
+        "Git common directory",
+        "same path",
+        "individual rounds",
+        "original logs",
+        "fresh complete review",
+        "reuse",
+        "standalone/",
+    )
+    lifetime = (ROOT / "internal/command_templates/fragments/review-lifetime.md").read_text(encoding="utf-8")
+    assert "Never use another feature's cache" in lifetime
+
+
+def test_local_dependency_assessment_stays_offline_and_bound_to_each_check():
+    text = " ".join(rendered()["cleanup"].split())
+    in_order(
+        text,
+        "dependency_checks",
+        "checkout",
+        "read-only Git",
+        "remote get-url",
+        "rev-parse",
+        "Never fetch or push",
+        "direct dependency",
+        "uncertain",
+        "## Authorization",
         "dependencies_clear",
-        "delete_ref",
-        "tracking_tip",
-        "local tracking ref",
-        "requested",
-        "retained",
-        "failed",
+        "dependency_evidence",
+        "each check ID",
         "reinspect",
-        "actual free space",
-        "complete review",
-        "snapshot",
-    ):
-        assert term in command, term
+    )
+
+
+def test_preservation_before_removal_and_explicit_follow_up():
+    text = " ".join(rendered()["cleanup"].split())
+    in_order(
+        text,
+        "staged",
+        "unstaged",
+        "untracked",
+        "ignored",
+        "submodule",
+        "classification",
+        "preserve the checkout",
+        "## Authorization",
+        "## Execution",
+        "conflict",
+        "wait for the user's choice",
+        "exclusive",
+        "verify",
+        "ignored",
+        "uncertain",
+        "recommendation",
+        "decision",
+        "explicitly requests a commit",
+        "separate branch",
+        "unrelated staging",
+        "/codexspec:commit-staged",
+        "verify delivery",
+        "remove-worktree",
+        "remove-registration",
+        "remove-branch",
+        "remove-record",
+    )
+    assert "disposable" in text and "no worktree" in text
 
 
 def test_s5a_delivery_signals_end_of_review_ledger_use():
@@ -221,7 +280,7 @@ def test_s5a_delivery_signals_end_of_review_ledger_use():
 
 def integration_steps():
     execution = " ".join(rendered()["cleanup"].split()).split("## Execution", 1)[1]
-    return execution.split("2. **Commit and integrate", 1)[1].split("3. **Release dependencies", 1)[0]
+    return execution.split("### Requested follow-up", 1)[1].split("### Remove approved components", 1)[0]
 
 
 def test_s9_require_original_graph_before_staged_analysis_and_each_integration():
@@ -251,7 +310,7 @@ def test_s9_receiving_checkout_can_be_clean_but_hide_an_incoming_collision(repo,
     ignored = git(receiver, "ls-files", "--others", "--ignored", "--exclude-standard", "-z").stdout.split("\0")
     assert (set(incoming) & set(ignored)) - {""} == {"image.png"}
     steps = integration_steps()
-    preflight = steps.split("git merge", 1)[0]
+    preflight = steps.split("git merge", 1)[0].casefold()
     for term in ("receiving checkout", "ignored", "incoming tree", "ancestor", "collision", "before either merge"):
         assert term in preflight
     assert "--ff-only --no-overwrite-ignore" in steps and "--no-commit --no-ff --no-overwrite-ignore" in steps
@@ -265,56 +324,173 @@ def test_s9_receiving_checkout_can_be_clean_but_hide_an_incoming_collision(repo,
     assert hidden.read_bytes() == b"tracked" and saved.read_bytes() == b"unique"
 
 
-def test_s9_s13b_mixed_preservation_partial_authority_and_retry(repo):
-    from codexspec.commit_runtime import commit_snapshot, snapshot
+def test_local_proposal_distinguishes_tracking_and_verified_rewrites():
+    inventory = " ".join(rendered()["cleanup"].split()).split("## Authorization", 1)[0]
+    for term in ("`tracking`", "before pushing", "stale", "unknown remote", "`recovery`", "each commit", "unique work"):
+        assert term in inventory
+
+
+def test_follow_up_uses_preview_and_the_same_guarded_index():
+    in_order(
+        integration_steps(),
+        "commit-staged-helper.py",
+        "snapshot",
+        "/codexspec:commit-staged -p",
+        "same worktree",
+        "default_message",
+        "analysis",
+        "message",
+        "committed",
+    )
+    steps = integration_steps()
+    for term in ("commit-automatic-merge", "pre-merge-commit", "post-merge", "conflict resolution"):
+        assert term in steps
+
+
+def test_follow_up_automatic_merge_cli_requires_original_index(monkeypatch):
+    from typer.testing import CliRunner
+
+    from codexspec import app
+
+    monkeypatch.setenv("GIT_INDEX_FILE", "unrelated-index")
+    result = CliRunner().invoke(
+        app,
+        ["_commit-staged-helper", "commit-automatic-merge"],
+        input=json.dumps({"analysis": {"merge_heads": ["a" * 40]}, "message": "merge"}),
+    )
+    assert result.exit_code == 1 and "automatic_merge_requires_original_merge_index" in result.stderr
+
+
+def test_preserve_ignored_material_and_deliver_a_separate_follow_up(repo):
+    import subprocess
+    import sys
+
+    from codexspec.worktrees import read_worktrees
+
+    def commit_helper(action, body=None, *, refusal=None):
+        helper = ROOT / "src/codexspec/commit_runtime.py"
+        response = subprocess.run(
+            [sys.executable, "-I", "-S", str(helper), action],
+            input=json.dumps(body).encode(),
+            cwd=follow_up,
+            capture_output=True,
+            env=sanitized_git_env(),
+        )
+        if refusal:
+            assert response.returncode == 1 and refusal in response.stderr, response
+            return
+        assert response.returncode == 0, response.stderr
+        return json.loads(response.stdout)
+
+    def finalize(analysis, message, action="commit"):
+        assert read_worktrees(follow_up / ".codexspec/config.yml")
+        assert Path(analysis["workspace"]) == follow_up
+        assert (
+            Path(analysis["index_file"])
+            == Path(git(follow_up, "rev-parse", "--absolute-git-dir").stdout.strip()) / "index"
+        )
+        assert commit_helper("snapshot") == analysis
+        result = commit_helper(action, {"analysis": analysis, "message": message})
+        assert result["state"] == "committed"
+        return result
 
     path, marker = workspace(repo)
-    ignores = repo / ".git/info/exclude"
-    ignores.write_text("*.png\n")
+    record = path / ".codexspec" / "specs" / FEATURE / "requirements.md"
+    record.parent.mkdir(parents=True)
+    record.write_text("Feature delivered\n")
+    git(path, "add", ".codexspec")
+    git(path, "commit", "-m", "feat: deliver original change")
+    git(repo, "merge", "--ff-only", FEATURE)
+    original = git(repo, "rev-parse", FEATURE).stdout
+    (repo / ".git/info/exclude").write_text("*.png\n")
     asset = path / "unique.png"
     asset.write_bytes(b"illustration")
-    (path / "regression.py").write_bytes(b"assert 2 + 2 == 4\n")
-    service = repo.parent / "local-service.conf"
-    service.write_text(str(path))
+    existing = repo / asset.name
+    existing.write_bytes(b"other")
+    pending = path / "regression.py"
+    pending.write_bytes(b"assert 2 + 2 == 4\n")
     (repo / "unrelated").write_text("staged")
     git(repo, "add", "unrelated")
     staging = git(repo, "diff", "--cached", "--binary").stdout
 
     (row,) = inspect(repo, "branches", FEATURE)
     assert row["changes"]["ignored"] == ["unique.png"] and not row["operation"]
-    # A collision pauses the transfer. Select a different destination and verify it independently.
-    existing = repo.parent / "image.png"
-    existing.write_bytes(b"other")
+    assert row["changes"]["untracked"] == ["regression.py"]
+    # Stop at the collision until a distinct destination is chosen.
+    with pytest.raises(FileExistsError), existing.open("xb"):
+        pytest.fail("the existing version must remain intact")
     assert existing.read_bytes() != asset.read_bytes()
-    destination = repo.parent / "approved.png"
-    with destination.open("xb") as stream:
-        stream.write(asset.read_bytes())
-    assert destination.read_bytes() == asset.read_bytes()
-    asset.unlink()
-    git(path, "add", "regression.py")
-    analysis = snapshot(path, use_caller_index=False)
-    committed = commit_snapshot(path, analysis, "test: cover regression", use_caller_index=False)
+    destination = repo / "approved.png"
+    saved = repo / pending.name
+    for source, target in ((asset, destination), (pending, saved)):
+        with target.open("xb") as stream:
+            stream.write(source.read_bytes())
+        shutil.copymode(source, target)
+        assert target.read_bytes() == source.read_bytes() and target.stat().st_mode == source.stat().st_mode
+        if source == asset:
+            git(repo, "check-ignore", "--", target.name)
+        source.unlink()
     assert git(repo, "diff", "--cached", "--binary").stdout == staging
-    # Keep unrelated staging untouched. Simulate its owner independently finishing it.
+    assert git(repo, "ls-files", "--others", "--exclude-standard").stdout.strip() == saved.name
+
+    # The user now asks to commit only the regression test.
+    follow_up = repo.parent / "follow-up"
+    git(repo, "worktree", "add", "-b", "preserve-test", str(follow_up), "main")
+    copy = follow_up / saved.name
+    shutil.copy2(saved, copy)
+    git(follow_up, "add", "--", copy.name)
+    analysis = commit_helper("snapshot")
+    commit_helper(
+        "commit-automatic-merge",
+        {"analysis": analysis, "message": "test: cover regression"},
+        refusal=b"automatic_merge_requires_original_merge_index",
+    )
+    committed = finalize(analysis, "test: cover regression")
+    assert git(repo, "diff", "--cached", "--binary").stdout == staging
+    assert git(repo, "diff", "--name-only", "main", committed["commit"]).stdout.splitlines() == [saved.name]
+    # The receiving checkout is occupied. Keep both copies until its owner finishes.
+    assert saved.read_bytes() == copy.read_bytes()
     git(repo, "commit", "-m", "chore: finish unrelated change")
-    assert git(repo, "merge", "--ff-only", FEATURE, check=False).returncode
-    assert path.is_dir() and marker.exists()
-    git(path, "merge", "--no-commit", "--no-ff", "--no-overwrite-ignore", "main")
-    merge = snapshot(path, use_caller_index=False)
-    assert committed["commit"] == merge["head"] and (path / "regression.py").read_bytes() == b"assert 2 + 2 == 4\n"
-    integrated = commit_snapshot(path, merge, "chore: integrate unrelated change", use_caller_index=False)
+    assert git(repo, "merge", "--ff-only", "preserve-test", check=False).returncode
+    assert saved.is_file() and follow_up.is_dir() and marker.is_file()
+    git(follow_up, "merge", "--no-commit", "--no-ff", "--no-overwrite-ignore", "main")
+    merge = commit_helper("snapshot")
+    assert committed["commit"] == merge["head"] and saved.read_bytes() == copy.read_bytes()
+    assert merge["merge_heads"] == [git(repo, "rev-parse", "main").stdout.strip()]
+    hooks = repo / ".git/hooks"
+    events = repo.parent / "merge-events"
+
+    def hook(name, script):
+        target = hooks / name
+        target.write_text("#!/bin/sh\n" + script + "\n", encoding="utf-8", newline="\n")
+        target.chmod(0o755)
+
+    hook("pre-merge-commit", "echo merge-policy-refused >&2; exit 1")
+    message = "chore: integrate unrelated change"
+    action = "commit-automatic-merge"
+    commit_helper(action, {"analysis": merge, "message": message}, refusal=b"merge-policy-refused")
+    assert commit_helper("snapshot") == merge and git(repo, "diff", "--cached", "--quiet").returncode == 0
+    hook("pre-merge-commit", "echo allowed >> ../merge-events")
+    hook("prepare-commit-msg", 'echo "$2 $(basename "$1")" >> ../merge-events')
+    hook("post-merge", 'echo "merged $1" >> ../merge-events')
+    integrated = finalize(merge, message, action)
+    assert events.read_text().splitlines() == ["allowed", "merge MERGE_MSG", "merged 0"]
+    assert git(repo, "show", integrated["commit"] + ":" + saved.name).stdout.encode() == saved.read_bytes()
+    saved.unlink()
     git(repo, "merge", "--ff-only", "--no-overwrite-ignore", integrated["commit"])
+    assert saved.read_bytes() == copy.read_bytes()
+    git(repo, "merge-base", "--is-ancestor", committed["commit"], "main")
+    git(repo, "worktree", "remove", str(follow_up))
+    git(repo, "branch", "-d", "preserve-test")
+    assert not follow_up.exists() and not git(repo, "branch", "--list", "preserve-test").stdout
     (row,) = inspect(repo, "branches", FEATURE)
-    assert row["merged"]
-    invoke(repo, "apply", approval(row, dependencies_clear=service.read_text() != str(path)), error="dependenc")
-    assert service.read_text() == str(path) and path.is_dir()
-    # Separate approval for redirection followed by a fresh observation.
-    service.write_text(str(repo))
+    invoke(repo, "apply", approval(row, dependencies_clear=False), error="dependenc")
+    assert path.is_dir()
     (fresh,) = inspect(repo, "branches", FEATURE)
-    invoke(repo, "apply", approval(fresh, dependencies_clear=service.read_text() == str(repo)))
-    assert (repo / "regression.py").exists() and marker.exists() and not path.exists()
+    invoke(repo, "apply", approval(fresh))
+    assert saved.read_bytes() == b"assert 2 + 2 == 4\n" and marker.exists() and not path.exists()
     assert destination.read_bytes() == b"illustration" and existing.read_bytes() == b"other"
-    assert git(repo, "rev-parse", FEATURE).stdout.strip() == integrated["commit"]
+    assert git(repo, "rev-parse", FEATURE).stdout == original
 
 
 def test_s9_conflict_preserves_both_tips_and_working_files(repo):
@@ -325,8 +501,26 @@ def test_s9_conflict_preserves_both_tips_and_working_files(repo):
     tips = git(repo, "show-ref").stdout
     result = git(path, "merge", "--no-commit", "--no-ff", "main", check=False)
     assert result.returncode != 0
+    conflicts = git(path, "ls-files", "--unmerged").stdout
+    assert len(conflicts.splitlines()) == 3
+    (repo / ".git/info/exclude").write_text("*.local\n")
+    (path / "independent").write_bytes(b"in index")
+    git(path, "add", "independent")
+    (path / "independent").write_bytes(b"working copy")
+    (path / "notes").write_bytes(b"personal")
+    (path / "config.local").write_bytes(b"ignored")
     (row,) = inspect(repo, "branches", FEATURE)
-    assert not row["operation"] and "pending" in row["reason"]
+    assert row.get("changes") == {
+        "unmerged": ["README.md"],
+        "staged": ["independent"],
+        "unstaged": ["independent"],
+        "untracked": ["notes"],
+        "ignored": ["config.local"],
+    }
+    assert not row["operation"] and not row.get("snapshot") and "pending" in row["reason"]
+    assert git(path, "ls-files", "--unmerged").stdout == conflicts
+    assert git(path, "show", ":independent").stdout == "in index"
+    assert (path / "independent").read_bytes() == b"working copy"
     assert marker.exists() and b"<<<<<<<" in (path / "README.md").read_bytes()
     assert tips == git(repo, "show-ref").stdout
 
@@ -415,7 +609,11 @@ def test_s15a_each_catalog_advertises_the_full_interface():
         descriptions.add(entry["description"])
         assert all(arg in entry["argument-hint"] for arg in ("--cache", "--branches", "--feature"))
         if path.stem == "en":
+            assert "after delivery" in entry["description"] and "local" in entry["description"]
             assert "description: " + entry["description"] in rendered()["cleanup"]
+        if path.stem == "zh-CN":
+            assert "交付后" in entry["description"] and "本地" in entry["description"]
+            assert commands["cleanup"]["description"] == entry["description"]
     assert len(descriptions) == len(catalogs) == 8
 
 
@@ -1098,22 +1296,49 @@ def test_s15b_nested_repository_owns_deletions(tmp_path, monkeypatch, initial_in
     assert dest.read_bytes() == original
 
 
+@pytest.mark.parametrize(
+    "auto,policies",
+    [
+        ("true", {"!text !eol -crlf": True, "!text eol=crlf -crlf": True, "text=unset": False, "text=other": False}),
+        ("input", {"crlf=unset": False}),
+        (
+            "false",
+            {
+                "!text !eol crlf": False,
+                "text=set": True,
+                "crlf=set": True,
+                "text=input": False,
+                "text=auto eol=crlf": False,
+                "text -crlf": False,
+            },
+        ),
+    ],
+)
+def test_s15b_conversion_rules_match_git(project, auto, policies):
+    """One real index per config, independent paths for every attribute policy."""
+    from codexspec.installations.discovery import ReadOnlyGit
+    from codexspec.installations.upgrade import _normalizes_crlf
+
+    git(project, "config", "core.autocrlf", auto)
+    git(project, "config", "core.attributesfile", os.devnull)
+    names = {f"case-{i}.py": policy for i, policy in enumerate(policies)}
+    (project / ".gitattributes").write_bytes("".join(f"{p} {v}\n" for p, v in names.items()).encode())
+    for name in names:
+        (project / name).write_bytes(b"print('old')\n")
+    git(project, "add", "--", ".gitattributes", *names)
+    for name in names:
+        (project / name).write_bytes(b"print('old')\r\n")
+    changed = git(project, "diff", "--no-ext-diff", "--no-textconv", "--name-only", "--", *names).stdout.splitlines()
+    reader = ReadOnlyGit()
+    for name, policy in names.items():
+        assert (name in changed) == policies[policy], policy
+        assert _normalizes_crlf(reader, project, name) is (name not in changed), policy
+
+
 @pytest.mark.parametrize("mode", ["codex", "claude", "both"])
 @pytest.mark.parametrize(
     "policy,auto,edited_in_git",
-    [
-        pytest.param("!text !eol -crlf", "true", True, id="!text !eol -crlf"),
-        pytest.param("!text eol=crlf -crlf", "true", True, id="!text eol=crlf -crlf"),
-        pytest.param("!text !eol crlf", "false", False, id="!text !eol crlf"),
-        ("text=set", "false", True),
-        ("crlf=set", "false", True),
-        ("text=input", "false", False),
-        ("text=unset", "true", False),
-        ("crlf=unset", "input", False),
-        ("text=other", "true", False),
-        ("text=auto eol=crlf", "false", False),
-        ("text -crlf", "false", False),
-    ],
+    [("!text !eol -crlf", "true", True), ("!text !eol crlf", "false", False)],
 )
 def test_s15b_effective_legacy_conversion_policy(
     project, monkeypatch, initial_install, mode, policy, auto, edited_in_git
@@ -3362,73 +3587,6 @@ def test_feature_cache_publication_and_cleanup_contract():
     assert "bind-result" in procedure and "review-origin.json" in procedure
     assert "directly in `rounds/<round>/`" in procedure
     assert "round ID and fingerprint" in commands["implement-tasks"]
-
-
-def test_feature_cache_cleanup_uses_merge_and_independent_approvals():
-    command = " ".join(rendered()["cleanup"].split())
-    in_order(
-        command,
-        "## Read-only inventory",
-        "`feature`",
-        "`merged`",
-        "`merge_evidence`",
-        "after branch and worktree removal",
-        "Do not compare reports, supporting evidence",
-        "## Authorization",
-        "one explicit approval",
-        "fresh complete review",
-        "## Execution",
-        "original location and contents",
-        "ownership, merge status",
-        "Omit `dependencies_clear` for feature caches",
-        '"dependencies_clear":true',
-        "release-hold",
-        "remove-result",
-        "private `work/`",
-        "remove-ledger",
-        "delete_ledger",
-        "empty directories",
-        "## Report and retry",
-        "before/after directory bytes",
-    )
-    assert "Compare the reports" not in command
-    assert "Retain conflicting or incomparable copies" not in command
-    assert "independent rounds" in command
-    assert "Recheck closure, empty queues" not in command
-
-
-def test_feature_cache_eligibility_requires_merge_and_ownership_without_use_checks():
-    command = " ".join(rendered()["cleanup"].split())
-    inventory = command.split("## Read-only inventory", 1)[1].split("## Authorization", 1)[0]
-    in_order(
-        inventory,
-        "no cache operation",
-        "A verified merge establishes delivery",
-        "every attributable item",
-        "direct and workflow reviews",
-        "active reservations, holds, pending work",
-        "missing completion fields",
-        "Do not check use",
-        "workflow documents",
-        "Do not compare reports",
-    )
-    assert "Check actual use across worktrees and layouts before filtering" not in inventory
-    assert "require completed handoff and empty queues" not in inventory
-
-
-def test_feature_cache_keeps_standalone_use_and_worktree_checks_separate():
-    command = " ".join(rendered()["cleanup"].split())
-    in_order(
-        command,
-        "only without a feature filter",
-        "running, held or uncertain",
-        "completed, unused",
-        "cannot block feature cleanup",
-        "branch and worktree",
-        "running processes",
-        "## Execution",
-        "Recheck use only for standalone reviews",
-    )
 
 
 def test_feature_cache_resumption_preserves_distinct_results_for_unchanged_content():
