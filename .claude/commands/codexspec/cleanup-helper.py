@@ -2709,7 +2709,7 @@ def remote_files(common: Path) -> list[tuple[str, str]]:
                     pending.append(path)
                 else:
                     check_proof_file(path)
-                    result.append((str(path.relative_to(common)), digest(path.read_bytes())))
+                    result.append((path.relative_to(common).as_posix(), digest(path.read_bytes())))
     return result
 
 
