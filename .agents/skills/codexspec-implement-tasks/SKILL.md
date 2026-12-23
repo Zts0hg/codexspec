@@ -397,9 +397,8 @@ their existing boundaries.
    feature, otherwise `{"uses":[]}`. For `--audit` always send `{"uses":[]}`
    without a feature.
    Reservations and holds do not block authorized cleanup after a feature merges.
-   Never use another feature's cache. Older layouts are for inspection and
-   cleanup only. Start new features from repository code, tests and formal
-   documents. Reviews without a feature keep their own work separate.
+   Never use another feature's cache. Start each feature from
+   repository code, tests and formal documents. Reviews without a feature keep their own work separate.
    Use the returned absolute `scope` under `features/<full-feature-name>/` or
    `standalone/` for a review without a feature. Check the resolved feature
    against that scope before use. A direct command can also review a feature.
@@ -746,8 +745,7 @@ name as `feature` and the reservation's `repository` identity. Record
 `producer_version` from Review round lifetime alongside those fields.
 On resumption verify all three before relying on any cached work. A missing,
 unknown, inconsistent or changed version makes the cache incompatible even
-if the standards are unchanged. Leave older layouts for inspection and
-cleanup only. Never import another feature's ledger or results.
+if the standards are unchanged. Never import another feature's ledger or results.
 
 Keep the ledger outside the repository so the loop
 survives long sessions and context compaction. It holds the round list,

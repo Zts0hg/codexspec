@@ -104,8 +104,8 @@ standalone review, verify independent delivery before release. Resource status
 stays outside the result and maintenance schemas.
 
 For recovery and baseline reads, use only a verified round of the same
-feature in this repository. Reject redirects and ambiguous ownership. Older
-layouts are for inspection and cleanup only. Before reusing any evidence,
+feature in this repository. Reject redirects and ambiguous ownership. Before
+reusing any evidence,
 check the active version under Review round lifetime against `producer.json`
 and, for workflow recovery, the caller's ledger. If version evidence is
 missing, inconsistent or changed, run a fresh complete review from code and
