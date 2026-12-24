@@ -181,7 +181,7 @@
     "argument-hint": "[-p] -p verwenden um nur die Nachricht ohne Commit voranzuzeigen"
   },
   "cleanup": {
-    "description": "Prüfe Review-Caches, Feature-Branches und Worktrees und führe die genehmigten Bereinigungsschritte aus.",
+    "description": "Prüfe nach der Auslieferung lokale Review-Caches, Worktrees und Branches und entferne die freigegebenen Einträge.",
     "argument-hint": "[--feature <vollständiger-Feature-Name>] [--cache | --branches]"
   },
   "pr": {

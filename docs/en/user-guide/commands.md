@@ -78,7 +78,7 @@ The tables below use Claude's spelling for readability.
 |---------|---------|
 | `/codexspec:commit-staged` | Generate messages from staged changes; preview or execute an authorized commit |
 | `/codexspec:pr` | Generate a structured PR/MR description |
-| `/codexspec:cleanup` | Inspect review caches and feature worktrees, then choose what to keep or remove |
+| `/codexspec:cleanup` | Review and approve local cleanup of review caches, worktrees and branches after delivery |
 | `/codexspec:release-notes` | Maintain a changelog entry and generate a release body from Git history |
 | `/codexspec:review-code` | Review selected changes as a defect gate; use `--audit` for path quality |
 
@@ -1187,7 +1187,7 @@ create no commit.
 
 ### `/codexspec:cleanup`
 
-`/codexspec:cleanup` starts with a read-only inventory of local review caches, feature branches and worktrees. You choose what to preserve, integrate or remove. After each review, CodexSpec automatically removes only that round’s disposable copies once all users of the copies have finished and the evidence handoff is verified. Completing a feature leaves its branch and worktree intact.
+Run `/codexspec:cleanup` after delivery. Finishing a feature leaves its branch and worktree intact. The assistant first shows a read-only inventory for the current repository, grouped by feature. Review the evidence, proposed actions, risks and estimated space savings. You can approve all recommended actions or a subset in one step.
 
 ```text
 /codexspec:cleanup
@@ -1195,13 +1195,23 @@ create no commit.
 $codexspec:cleanup --branches --feature 2026-0714-1030ab-payment
 ```
 
-Use `--cache` or `--branches` to limit the inventory. Add `--feature` with the full feature name to narrow either scope. With no options, the assistant inspects both categories in the current repository. The bundled helper requires Python 3.11+ and Git. Project initialization and the Claude plugin both include it.
+By default, the assistant checks review data, local branches and worktrees. Use `--cache` for review data alone or `--branches` for local branches, worktrees, Git registrations and CodexSpec workspace records. Use `--feature` with the exact full feature name to narrow either scope or both. These limits apply to inspection and cleanup. Project initialization and the Claude plugin both include the helper. It requires Python 3.11+ and Git.
 
-Review the proposed steps, risks and estimated savings. A merged worktree may still contain unique ignored assets or serve a running task. You can approve selected transfers, commits or local integration and remove a worktree while keeping its branch. The assistant rechecks each step and pauses affected work if the evidence changes.
+The assistant recommends cleanup for **every ordinary feature whose current commit has been merged**. It checks Git ancestry or, for a squash or rebase, the integrated changes and later commits. A default branch rollback does not undo a merge. New feature commits need new evidence. If the record is inconclusive, you can explicitly confirm the merge of that exact version. Otherwise the assistant keeps the feature.
 
-Explicitly select any unique content to discard, historical result to delete or service or task to change. Losing review evidence can require a complete review. Local cleanup can precede a push. If the local default branch lacks the feature tip, keep the branch unless you explicitly discard the disclosed history. Remote deletion requires a separate request and approval, plus fresh proof that the remote default branch contains the exact tip.
+Select **the entire review cache for a feature** as one item. Removing `features/<full-feature-name>/` from the shared cache deletes every round’s reports, evidence, logs and private copies, along with the review ledger. Formal project records remain intact. Deleting the evidence may mean repeating a full review. If the branch and worktree are gone, integrated feature records can still establish delivery. Without a feature filter, standalone reviews appear separately. Only completed, idle standalone reviews can be explicitly selected.
 
-After a partial failure, inspect again before retrying. A smaller directory does not guarantee the same increase in free disk space.
+The path of the Git common directory determines the cache root. Selecting a feature by its full directory name includes all review data in that directory, even from a previous clone at the same path. The assistant does not check ownership round by round.
+
+Before removing a worktree, the assistant checks **staged and unstaged changes, untracked files and ignored files**. It checks that duplicates match and that generated files can be reproduced before deleting them. It moves files you want to keep locally to the default branch’s working directory, where ignored files stay ignored. It also moves files of uncertain value there before recommending what to do with them. If staged and working versions differ or destinations conflict, it shows the differences and waits for your choice before moving the affected files. It checks that the files are safe before removing the selected worktree, local branch and associated records.
+
+The helper blocks removal when another checkout directly depends on the selected item. For complex Git settings, the assistant checks the affected checkout offline with read-only Git commands. If a dependency exists or remains unclear, it keeps that item and explains why.
+
+**Request a commit separately** if you want to put selected files under version control. On request, the assistant stages and commits only those files on a separate branch. It follows project checks and approvals, merges locally by default, verifies the merge and removes the temporary branch and workspace. Remote delivery requires your authorization and project permissions.
+
+The assistant rechecks each step and pauses affected operations if a target changes or a worktree is in use. It reports removals, transfers and their destinations, retained items, failures and pending decisions. It lists measured changes in directory size separately from free disk space. After a partial failure, inspect again to resume the remaining steps.
+
+After each review, CodexSpec automatically removes only that round’s disposable copies once all processes have stopped using them and the evidence handoff is verified.
 
 ---
 

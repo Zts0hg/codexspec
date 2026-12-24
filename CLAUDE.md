@@ -329,7 +329,7 @@ Also togglable via `/codexspec:config` or `codexspec config --auto-distill on|of
 **Feature**: Keep `review-code`'s complete-feature acceptance while removing redundant review work, so the `implement-tasks` final review loop converges. The gate is not weakened: every admitted P0–P3 finding still fails, and the final `PASS` always comes from one fresh complete review.
 
 - **Incremental rounds**: `review-code --incremental-from <fingerprint>` re-reviews only the repair delta, the review partitions and contracts it touches (mapped through each inventory entry's `partition_ids`), and the carried-over follow-up obligations. Coverage of unchanged, unaffected entries is carried; the fresh reviewer never receives prior evidence, statuses, or findings, and carried coverage never suppresses a finding. `implement-tasks` runs complete → incremental after each green repair set → complete after an incremental `PASS`; only a complete `PASS` succeeds. There is no round cap.
-- **Review state store**: records live outside the repository at `${XDG_CACHE_HOME:-~/.cache}/codexspec/review/<repo-id>/` (Windows: `%LOCALAPPDATA%\codexspec\review\<repo-id>\`). New reviews use `features/<full-feature-name>/` or `standalone/`, with one result per `rounds/<round-id>/` directory and `loop.json` for the feature loop. The fingerprint identifies content, so retries of unchanged content keep separate round IDs. See [Review storage and feature cleanup](#review-storage-and-feature-cleanup) for older layouts and ownership checks. Only the six-section report and the envelope go to the conversation.
+- **Review state store**: records live outside the repository at `${XDG_CACHE_HOME:-~/.cache}/codexspec/review/<repo-id>/` (Windows: `%LOCALAPPDATA%\codexspec\review\<repo-id>\`). Reviews use `features/<full-feature-name>/` or `standalone/`, with one result per `rounds/<round-id>/` directory and `loop.json` for the feature loop. The fingerprint identifies content, so retries of unchanged content keep separate round IDs. See [Review storage and feature cleanup](#review-storage-and-feature-cleanup) for ownership checks and delivery evidence. Only the six-section report and the envelope go to the conversation.
 - **Decision mode (`review.decided_by`)**: `reviewer` (default) keeps today's behavior. With `ask`, a finding whose trigger lies outside the project's real operating context becomes a pending scenario decision (a blocking gap, never `PASS`) instead of a failure; `implement-tasks` asks the user once and records the answer in `requirements.md` as a confirmed `OUT` (accept) or `CON` (fix) entry. Set it with `codexspec config --decided-by reviewer|ask` or `/codexspec:config`; `--decided-by` overrides one run. The coordinator strips `--decided-by` and `--incremental-from` before calling the resolver, which is unchanged.
 - **Schema 3 envelope**: adds `review_scope`, `decided_by`, and `scenario_decisions`; `implement-tasks` and the eval harness accept only schema `3`.
 - **Environment and isolation rules**: verification mirrors keep their own Git metadata and copied (not linked) dependencies and never share the original Git directory; the coordinator is the only spawner (depth 1); Codex reviewers use `spawn_agent` with `fork_turns: "none"` and Claude Code reviewers use a fresh non-fork subagent.
@@ -542,7 +542,7 @@ Current sessions must load the selected checkout's actual command/skill files.
 | -------------------------- | --------------------------------------------------- |
 | `/codexspec:commit-staged` | Generate commit from staged changes strictly from the staged diff |
 | `/codexspec:pr`            | Generate PR/MR descriptions                         |
-| `/codexspec:cleanup` | Inspect the current repository and apply only approved cleanup steps |
+| `/codexspec:cleanup` | Review and approve local cleanup of review caches, worktrees and branches after delivery |
 | `/codexspec:release-notes` | Draft release notes for a project |
 
 ### Code Review Commands (1)
@@ -891,7 +891,7 @@ with main-checkout writes. Keep prepared worktrees after completion.
 
 The `review-lifetime.md` fragment binds each complete, incremental or audit
 round to a separate temporary area. The caller owns workflow handoff. Direct
-reviews own their delivery checks. New callers pass `"uses":[]`. Keep evidence
+reviews own their delivery checks. Callers pass `"uses":[]`. Keep evidence
 outside disposable `work/`.
 For each defect review save `producer.json` next to the report before the
 outer coordinator calls `bind-result`. Record `producer_version` there and
@@ -902,24 +902,34 @@ version, recheck outstanding work from code and formal documents and run
 a fresh complete review. Only exclusive work whose consumers have finished
 and whose evidence has been accepted can be released automatically.
 
-`/codexspec:cleanup` starts with a local read-only inventory. It can limit
-scope to `--cache`, `--branches` or a full `--feature` name. The assistant
-inspects historical caches in place alongside current rounds. It verifies
-branch ownership and integration into the local default branch even after
-branch and worktree removal. A verified merge establishes delivery for cleanup.
-Offer all attributable rounds, private work and ledgers, even with active
-reservations, holds, pending work or missing completion fields. Do not check
-use, compare reviews or require workflow delivery records. Show unmerged and
-unverified features without a cache removal action.
+`/codexspec:cleanup` starts with a read-only inventory grouped by feature.
+Use `--feature` with an exact full name, `--cache` for reviews or `--branches`
+for local Git work and workspace records. Check whether the current feature
+commit was merged. For a squash or rebase compare actual changes and
+later commits. A default branch rollback cannot undo a merge. New feature
+commits need new evidence. When evidence is insufficient the user may
+explicitly confirm the merge of that exact version. Removal approval is
+separate. Integrated records can establish delivery after retirement.
 
-List standalone reviews without an associated feature separately in unfiltered
-inventories. Check use for these reviews only. Protect running, held or
-uncertain work and offer completed, unused evidence. Explain evidence loss
-before asking for one approval of all eligible locations or a subset.
-Recheck ownership, merge evidence for features, location, contents and
-authorization before each removal. Process selected results before the
-ledger. Preserve unknown files, unselected items and formal records.
+Recommend all verified delivered ordinary features. One approval can cover
+all or a subset. A feature's entire `features/<full-feature-name>/` directory
+is one selection, including incomplete rounds and the ledger. The Git common
+directory path and exact feature name define manual cache scope even after
+a new clone at the same path. Never infer permission to reuse results from
+this selection. Preserve formal records and explain when removing evidence requires a fresh review.
+List standalone reviews separately without a feature filter. Offer only
+completed idle reviews for explicit selection.
+
+Before worktree removal, account for all changes, including ignored files.
+Resolve conflicts first. Verify transfers to the default checkout, preserve
+ignore status and leave decisions on uncertain material to the user.
+A requested commit uses a separate branch, project checks, verified merge
+and cleanup of that branch. Keep undelivered work and unrelated staging.
 `src/codexspec/cleanup_runtime.py` binds each removal to a fresh observation.
+The helper blocks direct dependencies. For complex configuration, verify
+every reported dependency in the affected checkout using read-only Git
+offline. Keep the affected item if still needed or uncertain.
+Reinspect and report actual outcomes, destinations and remaining work.
 Keep the published plugin menu tied to its tag. Check upcoming commands and
 helper bytes separately through the distribution gate.
 

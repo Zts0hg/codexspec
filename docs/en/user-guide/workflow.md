@@ -374,7 +374,7 @@ Refresh existing project installations to receive this guidance.
 - **release-notes** derives a Keep a Changelog entry and release body from Git
   history. The default section is `[Unreleased]`; `--version` uses a supplied
   label. It does not stage, commit, bump versions, tag, publish, or create a release.
-- **cleanup** starts with a read-only inventory of local review caches, feature branches and worktrees. You choose what to preserve, integrate or remove. After each review, CodexSpec automatically removes only that round’s disposable copies once all users of the copies have finished and the evidence handoff is verified. Completing a feature leaves its branch and worktree intact.
+- **cleanup** starts with a read-only inventory grouped by feature. Once the current feature commit has been merged, you can approve removal of its entire review cache (`features/<full-feature-name>/`), worktree, local branch and workspace records. The assistant checks even the files Git ignores and preserves the files you choose to keep. Finishing a feature leaves its branch and worktree intact. After each review, CodexSpec automatically removes only that round’s disposable copies once all processes have stopped using them and the evidence handoff is verified.
 - **tasks-to-issues** creates GitHub issues from existing tasks, including
   dependencies and acceptance criteria. It requires an authenticated GitHub CLI
   and verifies that the issue repository matches the configured remote.

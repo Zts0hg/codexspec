@@ -224,9 +224,8 @@ their existing boundaries.
    feature, otherwise `{"uses":[]}`. For `--audit` always send `{"uses":[]}`
    without a feature.
    Reservations and holds do not block authorized cleanup after a feature merges.
-   Never use another feature's cache. Older layouts are for inspection and
-   cleanup only. Start new features from repository code, tests and formal
-   documents. Reviews without a feature keep their own work separate.
+   Never use another feature's cache. Start each feature from
+   repository code, tests and formal documents. Reviews without a feature keep their own work separate.
    Use the returned absolute `scope` under `features/<full-feature-name>/` or
    `standalone/` for a review without a feature. Check the resolved feature
    against that scope before use. A direct command can also review a feature.

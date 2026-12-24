@@ -78,7 +78,7 @@ As tabelas abaixo usam a forma do Claude para facilitar a leitura.
 |---------|---------|
 | `/codexspec:commit-staged` | Gerar mensagens a partir das alterações na área de preparação; mostrar uma prévia ou executar um commit autorizado |
 | `/codexspec:pr` | Gerar uma descrição estruturada de PR/MR |
-| `/codexspec:cleanup` | Verificar o cache de revisões e as árvores de trabalho das funcionalidades e escolher o que manter ou remover |
+| `/codexspec:cleanup` | Conferir e aprovar a limpeza local do cache de revisões, das árvores de trabalho e das branches após a entrega |
 | `/codexspec:release-notes` | Manter uma entrada no changelog e gerar um texto de lançamento a partir do histórico Git |
 | `/codexspec:review-code` | Revisar as alterações selecionadas como gate de defeitos; usar `--audit` para avaliar a qualidade do código nos caminhos indicados |
 
@@ -1203,7 +1203,7 @@ validam a árvore e os commits pais. Fast-forwards não criam commit.
 
 ### `/codexspec:cleanup`
 
-`/codexspec:cleanup` começa com um levantamento somente para leitura do cache de revisões, das branches de funcionalidade e das árvores de trabalho locais. Você escolhe o que preservar, integrar ou remover. Ao fim de cada revisão, o CodexSpec remove automaticamente apenas as cópias temporárias exclusivas daquela rodada, depois que todos os processos deixam de usá-las e a entrega das evidências é verificada. A conclusão da funcionalidade mantém a branch e a árvore de trabalho intactas.
+Execute `/codexspec:cleanup` após a entrega. Ao fim do desenvolvimento, a branch e a árvore de trabalho continuam intactas. Primeiro, o assistente apresenta um levantamento do repositório atual por funcionalidade, sem fazer alterações. Confira as evidências, as ações propostas, os riscos e a estimativa de espaço que poderá ser liberado. Você pode aprovar todas as ações recomendadas ou apenas algumas de uma só vez.
 
 ```text
 /codexspec:cleanup
@@ -1211,13 +1211,23 @@ validam a árvore e os commits pais. Fast-forwards não criam commit.
 $codexspec:cleanup --branches --feature 2026-0714-1030ab-payment
 ```
 
-Use `--cache` ou `--branches` para limitar o levantamento. Em ambos os casos, você pode acrescentar `--feature` e o nome completo da funcionalidade. Sem opções, o assistente examina as duas categorias no repositório atual. O utilitário incluído na inicialização do projeto e no plugin do Claude requer Python 3.11 ou posterior e Git.
+Por padrão, o assistente verifica os dados das revisões, as branches locais e as árvores de trabalho. Use `--cache` para tratar apenas dos dados das revisões ou `--branches` para limitar as operações às branches locais, às árvores de trabalho, aos respectivos registros no Git e aos registros dos espaços de trabalho do CodexSpec. Com `--feature` e o nome completo e exato da funcionalidade, você pode restringir uma ou ambas as categorias a essa funcionalidade. Esses limites valem para o levantamento e a limpeza. O utilitário incluído na inicialização do projeto e no plugin do Claude requer Python 3.11 ou posterior e Git.
 
-Confira as etapas propostas, os riscos e a estimativa de espaço que poderá ser liberado. Mesmo após o merge, a árvore de trabalho pode conter a única cópia de um recurso ignorado pelo Git ou estar em uso por uma tarefa. Você pode autorizar transferências específicas, commits ou a integração local e remover a árvore de trabalho sem excluir a branch. O assistente verifica cada etapa novamente e pausa as operações afetadas se as condições mudarem.
+O assistente recomenda limpar **todas as funcionalidades comuns cujo commit atual já foi integrado**. Ele verifica a ancestralidade dos commits do Git ou, após squash ou rebase, as alterações integradas e os commits posteriores. Restaurar a branch padrão a um estado anterior não invalida a integração. Novos commits na branch da funcionalidade exigem nova verificação. Se faltarem evidências, você pode confirmar explicitamente a integração dessa versão exata. Sem confirmação, o assistente mantém a funcionalidade.
 
-Indique explicitamente quais conteúdos sem outra cópia podem ser descartados, quais resultados anteriores podem ser excluídos e quais serviços ou tarefas podem ser alterados. A perda de evidências pode exigir uma nova revisão completa. A limpeza local pode ocorrer antes do push. Se a branch padrão local ainda não contiver o último commit da branch de funcionalidade, esta será mantida, a menos que você autorize expressamente o descarte do histórico apresentado. Para excluir uma branch remota, é preciso fazer um pedido separado e autorizar a exclusão. Também é necessário confirmar novamente que a branch padrão do repositório remoto contém exatamente o último commit da branch em questão.
+Selecione **todo o cache de revisões de uma funcionalidade** como um único item. A remoção de `features/<full-feature-name>/` do cache compartilhado exclui os relatórios, as evidências, os logs e as cópias privadas de todas as rodadas, além do registro de acompanhamento das revisões. Os registros formais do projeto permanecem intactos. Pode ser necessário refazer a revisão completa. Mesmo depois da remoção da branch e da árvore de trabalho, os registros da funcionalidade integrados à branch padrão ainda podem comprovar a entrega. Sem filtro por funcionalidade, as revisões independentes aparecem separadamente. Só é possível remover as que já terminaram e não estão mais em uso, e você precisa selecioná-las explicitamente.
 
-Se alguma etapa falhar, refaça o levantamento antes de tentar de novo. A redução no tamanho de um diretório pode ser diferente do espaço efetivamente liberado em disco.
+O caminho do diretório comum do Git determina a raiz do cache. O nome completo do diretório da funcionalidade seleciona todos os dados de revisão que ele contém, inclusive os de um clone anterior no mesmo caminho. O assistente não verifica a qual funcionalidade pertence cada rodada.
+
+Antes de remover uma árvore de trabalho, o assistente verifica **as alterações preparadas e não preparadas para commit, os arquivos não rastreados e os arquivos ignorados**. Antes de excluir arquivos duplicados ou gerados, ele verifica se as cópias são idênticas e se os arquivos gerados podem ser reproduzidos. Os arquivos que você deseja manter localmente são movidos para o diretório de trabalho da branch padrão. O Git continua ignorando os arquivos que já ignorava. Se não estiver claro se vale a pena guardar um arquivo, o assistente também o move para esse diretório antes de recomendar o que fazer com ele. Se as versões da área de preparação e do diretório de trabalho forem diferentes ou houver conflito no destino, o assistente mostra as diferenças e aguarda sua decisão antes de mover os arquivos afetados. Só depois de confirmar que os arquivos estão a salvo é que ele remove a árvore de trabalho, a branch local e os registros associados que você selecionou.
+
+Se outra árvore de trabalho depender diretamente do item selecionado, o utilitário impede a remoção. Quando a configuração do Git é complexa, o assistente verifica a árvore de trabalho afetada sem acesso à rede, usando comandos do Git somente para leitura. Se houver uma dependência ou se não for possível descartá-la, o assistente mantém o item e explica o motivo.
+
+**Peça o commit à parte** se quiser incluir os arquivos selecionados no controle de versão. O assistente só prepara os arquivos e faz o commit quando você pede. Para isso, usa uma branch separada e inclui apenas os arquivos selecionados. Ele segue os procedimentos de verificação e aprovação do projeto, faz o merge localmente por padrão, confere o resultado e remove a branch e o espaço de trabalho temporários. A entrega no repositório remoto exige sua autorização e as permissões necessárias no projeto.
+
+O assistente verifica cada etapa novamente e pausa as operações afetadas se o alvo mudar ou se uma árvore de trabalho estiver em uso. Informa o que foi removido, o que foi movido e para onde, o que foi mantido, quais operações falharam e quais decisões estão pendentes. As variações medidas no tamanho dos diretórios e o espaço livre em disco são apresentados separadamente. Em caso de falha parcial, refaça o levantamento para retomar as etapas pendentes.
+
+Ao fim de cada revisão, o CodexSpec remove automaticamente apenas as cópias temporárias exclusivas daquela rodada, depois que todos os processos deixam de usá-las e a entrega das evidências é verificada.
 
 ---
 

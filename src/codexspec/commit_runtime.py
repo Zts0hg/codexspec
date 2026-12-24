@@ -24,6 +24,7 @@ from typing import Any, Sequence
 
 GIT_TIMEOUT_SECONDS = 600
 GIT_COMMIT_TIMEOUT_SECONDS = 3600
+JSON_ACTIONS = frozenset({"commit", "commit-automatic-merge", "distill-prepare", "distill-commit", "distill-close"})
 _FALLBACK_LOCAL_ENV_VARS = {
     "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     "GIT_COMMON_DIR",
@@ -931,10 +932,15 @@ def dispatch(action: str, body: Any = None) -> dict[str, Any]:
     """Serve the same strict machine protocol through CLI and standalone entry."""
     if action == "snapshot":
         return snapshot(Path.cwd())
-    if action == "commit":
+    if action in {"commit", "commit-automatic-merge"}:
         if not isinstance(body, dict) or set(body) != {"analysis", "message"} or not isinstance(body["analysis"], dict):
             raise AutomationError("analysis_required")
-        return commit_snapshot(Path.cwd(), body["analysis"], body["message"])
+        # The caller observed whether merge preparation needed conflict
+        # resolution. MERGE_HEAD alone cannot tell those two paths apart.
+        automatic = action == "commit-automatic-merge"
+        if automatic and (not body["analysis"].get("merge_heads") or os.environ.get("GIT_INDEX_FILE")):
+            raise AutomationError("automatic_merge_requires_original_merge_index")
+        return commit_snapshot(Path.cwd(), body["analysis"], body["message"], merge_hook=automatic)
     if action.startswith("distill-"):
         return _distill_dispatch(Path.cwd().resolve(), action, body)
     raise AutomationError("unsupported_commit_staged_action", action)
@@ -960,11 +966,7 @@ def main(arguments: list[str]) -> int:
             return _hook_main(arguments[1], arguments[2], arguments[3:])
         if len(arguments) != 1:
             raise AutomationError("invalid_arguments", "expected snapshot or commit")
-        body = (
-            json.loads(sys.stdin.buffer.read().decode("utf-8"))
-            if arguments[0] in {"commit", "distill-prepare", "distill-commit", "distill-close"}
-            else None
-        )
+        body = json.loads(sys.stdin.buffer.read().decode("utf-8")) if arguments[0] in JSON_ACTIONS else None
         print(json.dumps(dispatch(arguments[0], body)))
         return 0
     except (AutomationError, OSError, ValueError) as exc:

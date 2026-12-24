@@ -86,13 +86,13 @@ def test_s1_s2_same_target_two_owners(repo):
     first, second = Path(a["work"]), Path(b["work"])
     key = hashlib.sha256(str(repo / ".git").encode()).hexdigest()
     store = repo.parent / "cache/codexspec/review" / key
-    assert first == store / "rounds" / a["round"] / "work"
+    assert first == store / "features" / FEATURE / "rounds" / a["round"] / "work"
     assert first != second and first.parents[1] == second.parents[1]
     assert a["token"] not in (first.parent / "owner.json").read_text()
     (first / "copy").write_bytes(b"a" * 99)
     (second / "copy").write_bytes(b"b")
-    evidence = store / "results/report.md"
-    evidence.parent.mkdir()
+    evidence = store / "features" / FEATURE / "report.md"
+    evidence.parent.mkdir(exist_ok=True)
     evidence.write_text("evidence")
     invoke(other, "finish", {**complete(a), "token": b["token"]}, error="ownership")
     assert first.is_dir()
@@ -155,14 +155,16 @@ def cache_root(repo):
     return repo.parent / "cache/codexspec/review" / hashlib.sha256(str(repo / ".git").encode()).hexdigest()
 
 
-def review_result(repo, feature=FEATURE):
-    folder = cache_root(repo) / "results" / ("sha256-" + "a" * 64)
-    folder.mkdir(parents=True)
+def review_result(repo, feature=FEATURE, *, folder=None):
+    """The publication parser receives a private result directory before binding."""
+    if folder is None:
+        folder = repo.parent / "rounds" / ("1" * 32)
+        folder.mkdir(parents=True)
     report = {
         "schema_version": "3",
         "mode": "defect",
         "target": {
-            "fingerprint": folder.name.replace("-", ":"),
+            "fingerprint": "sha256:" + "a" * 64,
             "selector": "default",
             "base_ref": "main",
             "merge_base_sha": git(repo, "rev-parse", "HEAD").stdout.strip(),
@@ -179,6 +181,33 @@ def review_result(repo, feature=FEATURE):
     return folder
 
 
+def snapshot(root):
+    """Keep the complete fixture tree without following redirected entries."""
+    import stat
+
+    entries = {}
+    for path in root.rglob("*"):
+        mode = path.lstat().st_mode
+        entries[path.relative_to(root)] = (
+            path.readlink() if stat.S_ISLNK(mode) else path.read_bytes() if stat.S_ISREG(mode) else mode
+        )
+    return entries
+
+
+def standalone_review(repo):
+    """Deliver a real idle standalone result using the current round format."""
+    from codexspec import cleanup_runtime as rt
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.chdir(repo)
+        current = rt.Repository()
+        job = rt.begin(current, {"uses": []})
+        folder = review_result(repo, None, folder=Path(job["work"]).parent)
+        rt.bind_result(current, {"round": job["round"], "token": job["token"], "fingerprint": "sha256:" + "a" * 64})
+        rt.finish(current, complete(job))
+        return folder
+
+
 def standalone_result(rows):
     (item,) = [row for row in rows if row["kind"] == "result"]
     assert item["feature"] is None
@@ -191,95 +220,13 @@ def test_s4a_read_only_and_selectors(repo):
     for packet in ({}, {"scope": "any"}, {"scope": "cache", "path": "../"}, {"scope": "all", "feature": ""}):
         invoke(repo, "inspect", packet, error="invalid")
     assert not root.parent.exists()
-    result = review_result(repo)
+    result = Path(invoke(repo, "begin", {"feature": FEATURE, "uses": []})["scope"])
     original = {p: p.stat().st_mtime_ns for p in root.rglob("*")}
     assert inspect(repo, feature=OTHER) == []
     (item,) = inspect(repo, feature=FEATURE)
-    assert item["kind"] == "result" and item["path"] == str(result)
-    assert item["bytes"] == sum(p.stat().st_size for p in result.iterdir())
+    assert item["kind"] == "feature-cache" and item["path"] == str(result)
+    assert item["bytes"] == sum(p.stat().st_size for p in result.rglob("*") if p.is_file())
     assert original == {p: p.stat().st_mtime_ns for p in root.rglob("*")}
-
-
-def test_s5a_distinguish_provenance_from_name(repo):
-    root = cache_root(repo)
-    mirror = root / "prepare-2026-1214-abcd" / "workspace"
-    mirror.parent.mkdir(parents=True)
-    git(repo, "clone", "--no-local", str(repo), str(mirror))
-    unknown = root / "work" / "mirror"
-    unknown.mkdir(parents=True)
-    (unknown / "assets").write_bytes(b"a" * 12)
-    outside = repo.parent / "foreign"
-    outside.mkdir()
-    link(outside, root / "replacement")
-    assert inspect(repo, feature=FEATURE) == []
-    rows = {item["path"]: item for item in inspect(repo)}
-    assert rows[str(mirror)]["operation"] == "remove-copy"
-    assert all(not item["operation"] for key, item in rows.items() if key != str(mirror))
-    invoke(repo, "apply", approval(rows[str(mirror)]))
-    assert not mirror.exists() and (unknown / "assets").read_bytes() == b"a" * 12
-    assert outside.is_dir()
-
-
-def test_s5a_merged_result_ignores_unrelated_round_and_pending_ledger(repo):
-    result = review_result(repo)
-    start = invoke(repo, "begin", {"feature": OTHER})
-    (item,) = inspect(repo, feature=FEATURE)
-    assert item["kind"] == "result" and item["operation"] == "remove-result" and item["merged"] is True
-    grant = approval(item, delete_result=item["fingerprint"])
-    del grant["dependencies_clear"]
-    (active,) = inspect(repo, feature=OTHER)
-    assert not active["operation"] and active["state"] == "active" and "token" not in str(active)
-    invoke(repo, "finish", complete(start))
-    ledger = cache_root(repo) / "loops" / "ledger.json"
-    ledger.parent.mkdir()
-    ledger.write_text(json.dumps({"rounds": [{"fingerprint": result.name.replace("-", ":")}]}))
-    (item,) = inspect(repo, feature=FEATURE)
-    assert item["operation"] == "remove-result"
-    assert invoke(repo, "apply", grant)["status"] == "removed"
-    assert not result.exists() and ledger.is_file()
-
-
-@pytest.mark.parametrize("feature", [FEATURE, None], ids=["merged", "standalone"])
-def test_s5b_specific_express_approval_and_use_checks(repo, feature):
-    result = review_result(repo, feature)
-    (item,) = inspect(repo)
-    assert item["operation"] == "remove-result"
-    invoke(repo, "apply", approval(item), error="result")
-    approved = approval(item, delete_result=item["fingerprint"])
-    invoke(repo, "apply", {**approved, "authorized": 1}, error="authorization")
-    if feature is None:
-        invoke(repo, "apply", {**approved, "dependencies_clear": False}, error="dependenc")
-    else:
-        approved["dependencies_clear"] = False
-    invoke(repo, "apply", {**approved, "delete_result": "yes"}, error="result")
-    assert result.is_dir()
-    before = item["bytes"]
-    done = invoke(repo, "apply", approved)
-    assert done["bytes_before"] == before and done["bytes_after"] == 0
-    assert inspect(repo) == []
-
-
-def test_s13a_observation_and_partial_release_retry(repo, monkeypatch):
-    from codexspec import cleanup_runtime as runtime
-
-    start = invoke(repo, "begin", {"feature": FEATURE})
-    work = Path(start["work"])
-    (work / "mirror").mkdir()
-    (work / "mirror/copy").write_text("copy")
-    other = invoke(repo, "begin", {"feature": OTHER})
-    with monkeypatch.context() as patch:
-        patch.chdir(repo)
-        patch.setattr(runtime.shutil, "rmtree", lambda *a, **k: (_ for _ in ()).throw(PermissionError()))
-        with pytest.raises(ValueError, match="partial"):
-            runtime.finish(runtime.Repository(), complete(start))
-    (old,) = inspect(repo, feature=FEATURE)
-    assert old["state"] == "released" and old["operation"] == "remove-copy"
-    (work / "mirror/copy").write_text("edit")
-    invoke(repo, "apply", approval(old), error="changed")
-    assert (work / "mirror/copy").read_text() == "edit"
-    (new,) = inspect(repo, feature=FEATURE)
-    invoke(repo, "apply", approval(new))
-    assert not work.parent.exists() and Path(other["work"]).is_dir()
 
 
 def test_s3_no_release_while_in_use_and_acknowledge_hold(repo):
@@ -290,46 +237,6 @@ def test_s3_no_release_while_in_use_and_acknowledge_hold(repo):
     invoke(repo, "apply", approval(row), error="hold")
     invoke(repo, "apply", approval(row, release_hold=start["round"]))
     assert not Path(start["work"]).exists()
-
-
-def test_s14a_invalid_result_and_alias_are_protected(repo):
-    result = review_result(repo)
-    (result / "envelope.json").write_text('{"target":{"fingerprint":123}}')
-    link(result, result.with_name("alias"))
-    assert all(not row["operation"] for row in inspect(repo))
-    assert result.exists()
-
-
-def test_s5a_retain_when_legacy_origin_has_gone(repo):
-    other, _ = workspace(repo)
-    mirror = cache_root(repo) / "work" / "trial"
-    mirror.parent.mkdir(parents=True)
-    git(repo, "clone", "--no-local", str(other), str(mirror))
-    git(repo, "worktree", "remove", str(other))
-    other.mkdir()
-    (item,) = inspect(repo)
-    assert not item["operation"]
-
-
-@pytest.mark.parametrize("name", ["results", "rounds", "loops"])
-def test_s5a_control_containers_are_never_deletion_targets(repo, name):
-    container = cache_root(repo) / name
-    container.parent.mkdir(parents=True)
-    git(repo, "clone", "--no-local", str(repo), str(container))
-    result = review_result(repo)
-    entries = inspect(repo)
-    assert all(not row["operation"] for row in entries if row["path"] == str(container))
-    assert result.exists()
-    if name == "results":
-        assert any(row["path"] == str(result) and row["operation"] == "remove-result" for row in entries)
-
-
-def test_s5b_unrecognized_result_schema_is_retained(repo):
-    result = review_result(repo)
-    metadata = result / "envelope.json"
-    metadata.write_text(json.dumps(json.loads(metadata.read_text()) | {"schema_version": "future"}))
-    (item,) = inspect(repo)
-    assert not item["operation"] and result.exists()
 
 
 @pytest.mark.parametrize("unsafe", [False, True], ids=["regular", "externally-linked"])
@@ -425,31 +332,12 @@ def test_s14a_review_tree_and_ledgers_on_python311_windows(repo, monkeypatch):
     def unavailable(*args):
         raise NotImplementedError("WindowsPath.is_mount on Python 3.11")
 
-    root = cache_root(repo)
-    (root / "loops").mkdir(parents=True)
-    (root / "loops" / "current.json").write_bytes(b"{}")
+    root = Path(invoke(repo, "begin", {"uses": [], "feature": FEATURE})["scope"])
+    (root / "loop.json").write_bytes(b"{}")
+    monkeypatch.chdir(repo)
     monkeypatch.setattr(Path, "is_mount", unavailable)
-    assert runtime.tree(root)[0] == 2
-    assert runtime.ledger_evidence(root) == {root / "loops" / "current.json": {}}
-
-
-def test_s5a_incomplete_clone_is_not_proof_of_disposable_contents(repo):
-    incomplete = cache_root(repo) / "work/partial"
-    admin = incomplete / ".git"
-    admin.mkdir(parents=True)
-    git(repo, "config", "--file", str(admin / "config"), "remote.origin.url", str(repo))
-    (admin / "HEAD").write_bytes(b"ref: refs/heads/main\n")
-    (incomplete / "test").write_text("only copy")
-    (item,) = inspect(repo)
-    assert not item["operation"] and (incomplete / "test").exists()
-
-
-def test_s8_wrong_approval_fields_do_not_authorize_cache_removal(repo):
-    result = review_result(repo)
-    (item,) = inspect(repo)
-    packet = approval(item, delete_result=item["fingerprint"], discard_tip=True)
-    invoke(repo, "apply", packet, error="request")
-    assert result.exists()
+    (item,) = runtime.cache_inventory(runtime.Repository(), FEATURE)
+    assert item["operation"] == "remove-feature-cache" and item["bytes"] == runtime.tree(root)[0]
 
 
 def test_s14a_recycled_directory_identity_cannot_take_over_a_round(repo, monkeypatch):
@@ -525,22 +413,13 @@ def test_s1_simultaneous_rounds_serialize_ownership_and_handoff(repo, monkeypatc
         assert all(Path(item["work"]).is_dir() for item in rounds)
         outcomes = list(pool.map(handoff, rounds))
         assert all(item["status"] == "removed" for item in outcomes)
-    assert not list((cache_root(repo) / "rounds").iterdir())
-
-
-def test_s5a_pending_ledger_can_refer_to_a_result_by_directory(repo):
-    result = review_result(repo, None)
-    ledger = cache_root(repo) / "loops/pending.json"
-    ledger.parent.mkdir()
-    ledger.write_text(json.dumps({"status": "pending", "record": str(result)}))
-    item = standalone_result(inspect(repo))
-    assert not item["operation"] and "ledger" in item["reason"]
+    assert not list((cache_root(repo) / "features" / FEATURE / "rounds").iterdir())
 
 
 def test_s8_manual_removal_stops_at_a_busy_lock(repo, monkeypatch):
     from codexspec import cleanup_runtime as runtime
 
-    result = review_result(repo)
+    result = standalone_review(repo)
     monkeypatch.chdir(repo)
     selected = runtime.Repository()
     (item,) = runtime.inspect(selected, {"scope": "cache"})["cache"]
@@ -550,15 +429,14 @@ def test_s8_manual_removal_stops_at_a_busy_lock(repo, monkeypatch):
     assert result.is_dir()
 
 
-@pytest.mark.parametrize("level", ("base", "codexspec", "review", "repository", "rounds"))
+@pytest.mark.parametrize("level", ("base", "codexspec", "review", "repository"))
 def test_s14a_cache_mounts_block_read_and_write_before_the_lock(repo, monkeypatch, level):
     from codexspec import cleanup_runtime as runtime
 
-    result = review_result(repo)
+    result = standalone_review(repo)
     root = cache_root(repo)
-    mounts = dict(
-        base=root.parents[2], codexspec=root.parents[1], review=root.parent, repository=root, rounds=root / "rounds"
-    )
+    (root / "cleanup.lock").unlink()
+    mounts = dict(base=root.parents[2], codexspec=root.parents[1], review=root.parent, repository=root)
     mounts[level].mkdir(parents=True, exist_ok=True)
     monkeypatch.chdir(repo)
     selected = runtime.Repository()
@@ -579,10 +457,10 @@ def test_s14a_cache_mounts_block_read_and_write_before_the_lock(repo, monkeypatc
 def test_s1_s3_release_quiescent_private_fifos_without_opening_streams(repo, monkeypatch, hold):
     from codexspec import cleanup_runtime as runtime
 
-    start = invoke(repo, "begin", {"feature": FEATURE})
+    start = invoke(repo, "begin", {"uses": []})
     private = Path(start["work"]) / "test.fifo"
     os.mkfifo(private)
-    foreign = review_result(repo)
+    foreign = standalone_review(repo)
     os.mkfifo(foreign / "unknown")
     monkeypatch.chdir(repo)
     repository = runtime.Repository()
@@ -596,7 +474,7 @@ def test_s1_s3_release_quiescent_private_fifos_without_opening_streams(repo, mon
     if hold:
         runtime.finish(repository, {k: start[k] for k in ("round", "token")} | {"hold": "reproduction"})
         items = runtime.inspect(repository, {"scope": "cache"})["cache"]
-        item = next(i for i in items if i["kind"] == "round")
+        item = next(i for i in items if i.get("round") == start["round"])
         assert item["operation"] == "release-hold"
         done = runtime.apply(repository, approval(item, release_hold=start["round"]))
     else:
@@ -604,108 +482,6 @@ def test_s1_s3_release_quiescent_private_fifos_without_opening_streams(repo, mon
     assert done["status"] == "removed" and not private.parent.exists()
     (row,) = runtime.inspect(repository, {"scope": "cache"})["cache"]
     assert row["operation"] is None and (foreign / "unknown").is_fifo()
-
-
-@pytest.mark.parametrize("legacy", [False, True])
-def test_s13a_history_retry_preserves_identity_until_payload_is_gone(repo, monkeypatch, legacy):
-    from codexspec import cleanup_runtime as runtime
-
-    if legacy:
-        folder = cache_root(repo) / "mirrors/old"
-        folder.parent.mkdir(parents=True)
-        git(repo, "clone", "--no-local", str(repo), str(folder))
-        proof = folder / ".git/config"
-        payload = folder / ".git/objects/pack/locked"
-    else:
-        folder = review_result(repo)
-        proof = folder / "envelope.json"
-        payload = folder / "verified/data/locked"
-    payload.parent.mkdir(parents=True, exist_ok=True)
-    payload.write_bytes(b"occupied")
-    original = proof.read_bytes()
-    monkeypatch.chdir(repo)
-    selected = runtime.Repository()
-    (item,) = inspect(repo)
-
-    def approve(row):
-        return approval(row) if legacy else approval(row, delete_result=row["fingerprint"])
-
-    real_unlink, real_scan = os.unlink, os.scandir
-
-    def fail_payload(name, *args, **kwargs):
-        if Path(name).name == "locked":
-            raise PermissionError("fixture in use")
-        return real_unlink(name, *args, **kwargs)
-
-    # Force the unlucky ordering in the original unsorted recursive traversal.
-    class ProofFirst:
-        def __init__(self, path):
-            with real_scan(path) as entries:
-                self.entries = iter(
-                    sorted(
-                        entries,
-                        key=lambda e: (e.name not in {".git", "config", "HEAD", "envelope.json", "report.md"}, e.name),
-                    )
-                )
-
-        def __iter__(self):
-            return self
-
-        def __next__(self):
-            return next(self.entries)
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            pass
-
-    with monkeypatch.context() as patch:
-        patch.setattr(os, "scandir", ProofFirst)
-        patch.setattr(os, "unlink", fail_payload)
-        with pytest.raises(ValueError, match="partial"):
-            runtime.apply(selected, approve(item))
-    assert payload.read_bytes() == b"occupied" and proof.read_bytes() == original
-    (next_item,) = inspect(repo)
-    assert next_item["operation"] == item["operation"]
-    payload.write_bytes(b"changed")
-    invoke(repo, "apply", approve(next_item), error="changed")
-    assert payload.read_bytes() == b"changed"
-    (fresh,) = inspect(repo)
-    if not legacy:
-        invoke(repo, "apply", approval(fresh), error="result")
-    assert invoke(repo, "apply", approve(fresh))["status"] == "removed"
-    assert not folder.exists()
-
-
-def test_s5a_ledger_needs_explicit_completed_use_and_empty_queues(repo):
-    result = review_result(repo, None)
-    fp = result.name.replace("-", ":")
-    ledger = cache_root(repo) / "loops/feature.json"
-    ledger.parent.mkdir()
-    closed = {
-        "status": "complete",
-        "rounds": [{"fingerprint": fp, "review_scope": {"kind": "complete", "since": None}, "verdict": "PASS"}],
-        "pending": [],
-        "obligations": [],
-        "pending_maintenance": [],
-    }
-    for update in (
-        {"status": "active"},
-        {"obligations": [{}]},
-        {"pending": None},
-        {"pending_maintenance": [{"id": "M-1"}]},
-        {"rounds": [{"fingerprint": fp, "verdict": "FAIL"}]},
-    ):
-        ledger.write_text(json.dumps(closed | update))
-        item = standalone_result(inspect(repo))
-        assert not item["operation"] and "ledger" in item["reason"], update
-    ledger.write_text(json.dumps(closed))
-    item = standalone_result(inspect(repo))
-    assert item["operation"] == "remove-result" and item["fingerprint"] == fp
-    ledger.write_text(json.dumps(closed | {"status": "active"}))
-    invoke(repo, "apply", approval(item, delete_result=fp), error="changed")
-    assert result.is_dir()
 
 
 def test_s5b_results_accept_resolver_paths_only_in_verified_worktrees(repo):
@@ -717,7 +493,14 @@ def test_s5b_results_accept_resolver_paths_only_in_verified_worktrees(repo):
     def rows(feature):
         data = original | {"requirements_coverage": {"feature": str(feature)}}
         report.write_text(json.dumps(data))
-        return inspect(repo, feature=FEATURE)
+        from codexspec import cleanup_runtime as rt
+
+        with pytest.MonkeyPatch.context() as patch:
+            patch.chdir(repo)
+            try:
+                return [rt.result_facts(rt.HistorySources(rt.Repository()), result, [])]
+            except rt.BlockedError:
+                return []
 
     relative = Path(".codexspec/specs") / FEATURE
     primary = repo / relative
@@ -726,7 +509,7 @@ def test_s5b_results_accept_resolver_paths_only_in_verified_worktrees(repo):
     foreign.mkdir(parents=True)
     for feature in (primary, secondary, relative, FEATURE):
         (item,) = rows(feature)
-        assert item["operation"] == "remove-result" and item["feature"] == FEATURE
+        assert item["feature"] == FEATURE and item["fingerprint"] == original["target"]["fingerprint"]
     for invalid in (foreign, repo / "different" / relative, repo / ".." / repo.name / relative):
         assert rows(invalid) == []
     secondary.rename(secondary.with_name("original"))
@@ -734,17 +517,12 @@ def test_s5b_results_accept_resolver_paths_only_in_verified_worktrees(repo):
     assert rows(secondary) == [] and foreign.is_dir()
 
 
-@pytest.mark.parametrize("kind", ["legacy", "result", "round"])
+@pytest.mark.parametrize("kind", ["result", "round"])
 def test_s13a_retry_even_if_last_control_file_or_directory_is_busy(repo, monkeypatch, kind):
     from codexspec import cleanup_runtime as runtime
 
-    if kind == "legacy":
-        folder = cache_root(repo) / "mirrors/interrupted"
-        folder.parent.mkdir(parents=True)
-        git(repo, "clone", "--no-local", str(repo), str(folder))
-        blocked = folder / ".git/config"
-    elif kind == "result":
-        folder = review_result(repo)
+    if kind == "result":
+        folder = standalone_review(repo)
         blocked = folder / "envelope.json"
     else:
         start = invoke(repo, "begin")
@@ -776,38 +554,13 @@ def test_s13a_retry_even_if_last_control_file_or_directory_is_busy(repo, monkeyp
     assert not folder.exists()
 
 
-@pytest.mark.parametrize("proof", ["report.md", ".git/config", ".git/HEAD"])
-def test_s13a_oversized_proof_is_rejected_before_any_deletion(repo, proof):
-    from codexspec import cleanup_runtime as runtime
-
-    if proof == "report.md":
-        folder = review_result(repo)
-        proofs = runtime.RESULT_PROOF
-    else:
-        folder = cache_root(repo) / "mirrors/clone"
-        folder.parent.mkdir(parents=True)
-        git(repo, "clone", "--no-local", str(repo), str(folder))
-        proofs = runtime.LEGACY_PROOF
-    marker = folder / proof
-    with marker.open("ab") as stream:
-        stream.write(b" " * (32 * 1024**2 + 1 - marker.stat().st_size))
-    other = folder / "verification.log"
-    other.write_bytes(b"must survive")
-    (item,) = inspect(repo)
-    assert item["operation"] is None and "oversized" in item["reason"]
-    assert item["bytes"] >= marker.stat().st_size
-    with pytest.raises(ValueError, match="oversized"):
-        runtime.remove_tree(folder, item["bytes"], proof_paths=proofs)
-    assert other.read_bytes() == b"must survive" and marker.stat().st_size == 32 * 1024**2 + 1
-
-
 def test_s5a_new_round_via_aliased_directory_blocks_old_grant(repo):
-    result = review_result(repo, None)
-    root = cache_root(repo)
+    result = standalone_review(repo)
+    root = cache_root(repo) / "standalone"
     (item,) = inspect(repo)
     grant = approval(item, delete_result=item["fingerprint"])
     alternate = root / "Rounds"
-    alternate.mkdir()
+    alternate.mkdir(exist_ok=True)
     started = invoke(repo, "begin")
     if alternate.samefile(root / "rounds"):
         assert (alternate / started["round"]).exists()
@@ -835,7 +588,7 @@ def test_s1_s3_retry_failed_owner_publication(repo, monkeypatch, stage):
 
     monkeypatch.chdir(repo)
     selected = runtime.Repository()
-    review_result(repo, None)
+    idle = standalone_review(repo)
     root = selected.store()
     if stage in {"finish", "hold"}:
         start = runtime.begin(selected, {})
@@ -868,7 +621,7 @@ def test_s1_s3_retry_failed_owner_publication(repo, monkeypatch, stage):
         else:
             runtime.finish(selected, request)
     if stage in {"begin", "marker"}:
-        assert not list((root / "rounds").iterdir())
+        assert list((root / "standalone/rounds").iterdir()) == [idle]
         start = runtime.begin(selected, {})
         request = complete(start)
     else:
@@ -898,35 +651,13 @@ def test_s3_failed_publication_preserves_an_unexpected_replacement(repo, monkeyp
         path.write_bytes(b"foreign")
         raise PermissionError("interrupted")
 
-    monkeypatch.setattr(Path, "replace", replace_with_foreign)
-    with pytest.raises((PermissionError, runtime.BlockedError)):
+    with monkeypatch.context() as fault, pytest.raises((PermissionError, runtime.BlockedError)):
+        fault.setattr(Path, "replace", replace_with_foreign)
         runtime.finish(selected, complete(start))
     assert unexpected[0].read_bytes() == b"foreign"
     assert (folder / "owner.json").read_bytes() == original
-    with pytest.raises(runtime.BlockedError, match="unexpected"):
-        runtime.finish(selected, complete(start))
-
-
-@pytest.mark.parametrize("style", ["prefix", "digest", "both", "fingerprint"])
-def test_s5a_pending_ledger_spelling_invalidates_result_approval(repo, style):
-    result = review_result(repo, None)
-    item = standalone_result(inspect(repo))
-    grant = approval(item, delete_result=item["fingerprint"])
-    prefix, value = result.name.split("-")
-    name = (prefix if style == "digest" else prefix.upper()) + "-" + (value if style == "prefix" else value.upper())
-    target = result.with_name(name)
-    if style != "fingerprint" and not target.exists():
-        pytest.skip("requires equivalent result paths")
-    if style != "fingerprint":
-        assert target.samefile(result)
-    ledger = cache_root(repo) / "loops/pending.json"
-    ledger.parent.mkdir()
-    record = item["fingerprint"].upper() if style == "fingerprint" else str(target)
-    ledger.write_text(json.dumps({"status": "pending", "record": record}))
-    invoke(repo, "apply", grant, error="changed")
-    protected = standalone_result(inspect(repo))
-    assert not protected["operation"] and "ledger" in protected["reason"]
-    assert (result / "verification.log").read_text() == "original"
+    assert runtime.finish(selected, complete(start))["evidence_retained"]
+    assert unexpected[0].read_bytes() == b"foreign" and (folder / "moved").exists()
 
 
 def test_s14a_cache_must_be_outside_bare_git_alias(repo, monkeypatch):
@@ -940,27 +671,6 @@ def test_s14a_cache_must_be_outside_bare_git_alias(repo, monkeypatch):
     invoke(bare, "inspect", {"scope": "cache"}, error="unsafe")
     invoke(bare, "begin", error="unsafe")
     assert not (bare / "cache").exists()
-
-
-@pytest.mark.parametrize("name", ["report.md", ".git/config", ".git/objects"])
-def test_s13a_removal_uses_verified_proof_entry_spelling(repo, name):
-    if name == "report.md":
-        folder = review_result(repo)
-    else:
-        folder = cache_root(repo) / "mirrors/local"
-        folder.parent.mkdir(parents=True)
-        git(repo, "clone", "--no-local", str(repo), str(folder))
-    marker = folder / name
-    alternate = marker.with_name(marker.name.title())
-    if not alternate.exists() or not alternate.samefile(marker):
-        pytest.skip("requires equivalent proof spellings")
-    marker.rename(marker.with_name("transition")).rename(alternate)
-    assert marker.samefile(alternate)
-    (item,) = inspect(repo)
-    assert item["operation"] == ("remove-result" if name == "report.md" else "remove-copy")
-    packet = approval(item, delete_result=item["fingerprint"]) if name == "report.md" else approval(item)
-    assert invoke(repo, "apply", packet)["status"] == "removed"
-    assert not folder.exists()
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Linux mountinfo uses POSIX paths")
@@ -1001,7 +711,7 @@ def test_s14a_mount_above_cache_base_uses_underlying_location(repo, monkeypatch,
 def test_s13a_busy_result_restores_verified_report_spelling(repo, monkeypatch):
     from codexspec import cleanup_runtime as runtime
 
-    result = review_result(repo)
+    result = standalone_review(repo)
     expected = result / "report.md"
     actual = result / "Report.MD"
     expected.rename(result / "transition").rename(actual)
@@ -1064,8 +774,8 @@ def test_s1_s3_first_metadata_failure_keeps_handoff_retryable(repo, monkeypatch,
 
     monkeypatch.chdir(repo)
     current = runtime.Repository()
-    review_result(repo, None)
-    rounds = current.store() / "rounds"
+    idle = standalone_review(repo)
+    rounds = current.store() / "standalone/rounds"
     update = stage in {"finish", "hold"}
     if update:
         start = runtime.begin(current, {})
@@ -1098,7 +808,7 @@ def test_s1_s3_first_metadata_failure_keeps_handoff_retryable(repo, monkeypatch,
             runtime.begin(current, {})
     assert len(seen) == 1 and not seen[0].exists()
     if not update:
-        assert not list(rounds.iterdir())
+        assert list(rounds.iterdir()) == [idle]
         packet = complete(runtime.begin(current, {}))
     assert runtime.finish(current, packet)["status"] == ("retained" if stage == "hold" else "removed")
     if stage == "hold":
@@ -1129,131 +839,12 @@ def test_s1_first_descriptor_failure_reclaims_unpublished_file(repo, monkeypatch
     assert failures and not target.exists()
 
 
-def legacy_clone(repo, origin):
-    mirror = cache_root(repo) / "mirrors" / "old"
-    mirror.parent.mkdir(parents=True)
-    git(repo, "clone", "--no-local", str(origin), str(mirror))
-    return mirror
-
-
-def test_s5a_unlisted_origin_never_touches_foreign_filesystem(repo, monkeypatch):
-    from codexspec import cleanup_runtime as runtime
-    from tests.automation_test_support import make_repo
-
-    foreign = make_repo(repo.parent / "foreign")
-    copy = legacy_clone(repo, foreign)
-    monkeypatch.chdir(repo)
-    current = runtime.Repository()
-    accesses = []
-    original = Path.lstat
-
-    def record(path, *args, **kwargs):
-        if path == foreign or path.is_relative_to(foreign):
-            accesses.append(path)
-        return original(path, *args, **kwargs)
-
-    with monkeypatch.context() as watch:
-        watch.setattr(Path, "lstat", record)
-        (row,) = runtime.cache_inventory(current, None)
-        assert not runtime.cache_inventory(current, FEATURE)
-    assert not row["operation"] and copy.is_dir()
-    assert not accesses
-
-
-@pytest.mark.parametrize("replacement", ["previous", "late", "same-repository", "other-pointer"])
-def test_s5a_live_origin_identity_required_for_legacy_copy(repo, replacement):
-    from tests.automation_test_support import make_repo
-
-    source, _ = workspace(repo)
-
-    def reuse():
-        moved = source.with_name("moved")
-        source.rename(moved)
-        if replacement == "same-repository":
-            source.mkdir()
-            (source / ".git").write_bytes((moved / ".git").read_bytes())
-        elif replacement == "other-pointer":
-            other, _ = workspace(repo, OTHER)
-            source.mkdir()
-            (source / ".git").write_bytes((other / ".git").read_bytes())
-        else:
-            make_repo(source)
-
-    if replacement == "previous":
-        reuse()
-    mirror = legacy_clone(repo, source)
-    saved = (mirror / ".git/config").read_bytes()
-    (row,) = inspect(repo)
-    if replacement != "previous":
-        assert row["operation"] == "remove-copy"
-        reuse()
-        invoke(repo, "apply", approval(row), error="changed")
-    (fresh,) = inspect(repo)
-    if replacement == "same-repository":
-        assert fresh["operation"] == "remove-copy" and fresh["snapshot"] != row["snapshot"]
-    else:
-        assert not fresh["operation"]
-    assert (mirror / ".git/config").read_bytes() == saved
-
-
-@pytest.mark.parametrize("kind", ["primary", "common", "linked", "detached", "bare"])
-def test_s5a_accept_live_legacy_clone_origins(repo, kind):
-    source = repo
-    if kind == "common":
-        source = repo / ".git"
-    elif kind == "linked":
-        source, _ = workspace(repo)
-    elif kind == "detached":
-        source = repo.parent / "linked"
-        git(repo, "worktree", "add", "--detach", str(source))
-    elif kind == "bare":
-        source = repo.parent / "source.git"
-        git(repo, "clone", "--bare", "--no-local", str(repo), str(source))
-        repo = source
-    if kind == "bare":
-        mirror = repo.parent / "cache/codexspec/review" / hashlib.sha256(str(repo).encode()).hexdigest() / "work/old"
-        mirror.parent.mkdir(parents=True)
-        git(repo, "clone", "--no-local", str(source), str(mirror))
-    else:
-        mirror = legacy_clone(repo, source)
-    (row,) = inspect(repo)
-    assert row["operation"] == "remove-copy"
-    assert invoke(repo, "apply", approval(row))["status"] == "removed"
-    assert source.is_dir() and not mirror.exists()
-
-
-@pytest.mark.parametrize("same_admin", [True, False])
-def test_s5b_bind_absolute_result_evidence_to_the_verified_checkout(repo, same_admin):
-    source, _ = workspace(repo)
-    relative = Path(".codexspec/specs") / FEATURE
-    folder = review_result(repo)
-    report = folder / "envelope.json"
-    result = json.loads(report.read_bytes())
-    result["requirements_coverage"]["feature"] = str(source / relative)
-    report.write_text(json.dumps(result))
-    (original,) = inspect(repo, feature=FEATURE)
-    assert original["operation"] == "remove-result"
-    moved = source.with_name("moved")
-    source.rename(moved)
-    (source / relative).mkdir(parents=True)
-    other = moved if same_admin else workspace(repo, OTHER)[0]
-    (source / ".git").write_bytes((other / ".git").read_bytes())
-    packet = approval(original, delete_result=original["fingerprint"])
-    invoke(repo, "apply", packet, error="changed")
-    assert report.is_file()
-    fresh = inspect(repo, feature=FEATURE)
-    if same_admin:
-        assert fresh[0]["operation"] == "remove-result" and fresh[0]["snapshot"] != original["snapshot"]
-    else:
-        assert not fresh
-
-
 def test_s1_rollback_after_first_directory_identity_read_fails(repo, monkeypatch):
     from codexspec import cleanup_runtime as runtime
 
     monkeypatch.chdir(repo)
     current = runtime.Repository()
-    rounds = current.store() / "rounds"
+    rounds = current.store() / "standalone/rounds"
     original = Path.stat
     failures = []
 
@@ -1272,64 +863,16 @@ def test_s1_rollback_after_first_directory_identity_read_fails(repo, monkeypatch
     assert runtime.finish(current, complete(start))["status"] == "removed"
 
 
-@pytest.mark.parametrize("concealed", ["unrelated", "closed", "visible", "ordinary"])
-def test_s5a_mounted_ledger_file_does_not_release_a_result(repo, monkeypatch, concealed):
-    from codexspec import cleanup_runtime as runtime
-
-    monkeypatch.chdir(repo)
-    result = review_result(repo, None)
-    current = runtime.Repository()
-    item = standalone_result(runtime.cache_inventory(current, None))
-    fp = item["fingerprint"]
-    packet = approval(item, delete_result=fp)
-    ledger = cache_root(repo) / "loops/feature.json"
-    ledger.parent.mkdir()
-    closed = {
-        "status": "complete",
-        "rounds": [{"fingerprint": fp, "review_scope": {"kind": "complete", "since": None}, "verdict": "PASS"}],
-        "pending": [],
-        "obligations": [],
-        "pending_maintenance": [],
-    }
-    ledger.write_text(json.dumps(closed | {"status": "active"}))
-    assert not standalone_result(runtime.cache_inventory(current, None))["operation"]
-    if concealed != "visible":
-        ledger.write_text(json.dumps({} if concealed == "unrelated" else closed))
-    reads = []
-    original = Path.open
-
-    def observe(path, *args, **kwargs):
-        if path == ledger:
-            reads.append(path)
-        return original(path, *args, **kwargs)
-
-    if concealed in {"unrelated", "closed"}:
-        # A file bind mount can have the same device and a single hard link.
-        monkeypatch.setattr(runtime, "mounts", lambda: {ledger})
-    monkeypatch.setattr(Path, "open", observe)
-    fresh = standalone_result(runtime.cache_inventory(current, None))
-    if concealed == "ordinary":
-        assert fresh["operation"] == "remove-result" and reads
-        assert runtime.apply(current, packet)["status"] == "removed"
-    else:
-        assert not fresh["operation"] and "ledger" in fresh["reason"]
-        with pytest.raises(runtime.BlockedError, match="changed"):
-            runtime.apply(current, packet)
-        assert result.is_dir()
-        assert bool(reads) == (concealed == "visible")
-
-
-@pytest.mark.parametrize("relative", ["envelope.json", "report.md", ".git", ".git/config", ".git/HEAD"])
+@pytest.mark.parametrize("relative", ["envelope.json", "report.md", "owner.json", "review-origin.json"])
 def test_s4a_no_mounted_proof_reads_during_cache_inspection_or_retry(repo, monkeypatch, relative):
     from codexspec import cleanup_runtime as runtime
 
     monkeypatch.chdir(repo)
-    clone = relative.startswith(".git")
-    folder = legacy_clone(repo, workspace(repo)[0]) if clone else review_result(repo)
+    folder = standalone_review(repo)
     current = runtime.Repository()
     (item,) = runtime.cache_inventory(current, None)
-    assert item["operation"] == ("remove-copy" if clone else "remove-result")
-    request = approval(item) if clone else approval(item, delete_result=item["fingerprint"])
+    assert item["operation"] == "remove-result"
+    request = approval(item, delete_result=item["fingerprint"])
     mounted = folder / relative
     assert mounted.exists()
     accesses = []
@@ -1357,7 +900,7 @@ def test_s4a_no_mounted_proof_reads_during_cache_inspection_or_retry(repo, monke
     with pytest.raises(runtime.BlockedError, match="changed"):
         runtime.apply(current, request)
     assert not accesses
-    assert not filtered and not row["operation"] and "origin" not in row and "feature" not in row
+    assert not filtered and not row["operation"] and row.get("feature") is None
     assert folder.is_dir()
 
 
@@ -1369,8 +912,6 @@ def test_s5a_s7_relative_git_pointers_preserve_verified_identity(repo, monkeypat
     source, record = workspace(repo)
     admin = Path(git(source, "rev-parse", "--absolute-git-dir").stdout.strip())
     marker = source / ".git"
-    mirror = legacy_clone(repo, source)
-    assert Path(git(mirror, "config", "remote.origin.url").stdout.strip()).as_posix() == source.as_posix()
     result = review_result(repo)
     envelope = result / "envelope.json"
     data = json.loads(envelope.read_bytes())
@@ -1379,8 +920,7 @@ def test_s5a_s7_relative_git_pointers_preserve_verified_identity(repo, monkeypat
 
     monkeypatch.chdir(repo)
     initial = runtime.Repository()
-    original = runtime.cache_inventory(initial, None)
-    assert {row["operation"] for row in original} == {"remove-copy", "remove-result"}
+    assert runtime.result_facts(runtime.HistorySources(initial), result, [])["feature"] == FEATURE
     (before,) = runtime.branch_inventory(initial, FEATURE)
     assert before["operation"] == "remove-worktree"
     target = admin
@@ -1401,165 +941,23 @@ def test_s5a_s7_relative_git_pointers_preserve_verified_identity(repo, monkeypat
         ).stdout
         assert [Path(line) for line in facts.splitlines()] == [source, admin, repo / ".git"]
     current = runtime.Repository()
-    rows = runtime.cache_inventory(current, None)
     (after,) = runtime.branch_inventory(current, FEATURE)
     with pytest.raises(runtime.BlockedError, match="changed"):
         runtime.apply(current, approval(before))
     if valid:
-        assert {row["operation"] for row in rows} == {"remove-copy", "remove-result"}
+        assert runtime.result_facts(runtime.HistorySources(current), result, [])["feature"] == FEATURE
         assert after["operation"] == "remove-worktree"
         assert runtime.apply(current, approval(after))["status"] == "removed"
         assert not source.exists() and record.is_file()
     else:
-        assert not any(row["operation"] for row in rows) and not after["operation"]
+        with pytest.raises(runtime.BlockedError):
+            runtime.result_facts(runtime.HistorySources(current), result, [])
+        assert not after["operation"]
         assert source.exists()
-    assert envelope.is_file() and mirror.is_dir()
+    assert envelope.is_file()
 
 
-@pytest.mark.parametrize("kind", ["relative", "short", "none", "hold", "residue"])
-@pytest.mark.parametrize("replacement", [True, False], ids=["replacement", "linked"])
-def test_s4a_s8_manual_grant_requires_the_same_repository(repo, monkeypatch, kind, replacement):
-    from codexspec import cleanup_runtime as runtime
-    from tests.automation_test_support import make_repo
-
-    linked, _ = workspace(repo)
-    extra = {}
-    if kind in {"hold", "residue"}:
-        start = invoke(repo, "begin", {"feature": FEATURE})
-        if kind == "hold":
-            invoke(repo, "finish", {"round": start["round"], "token": start["token"], "hold": "reproduction"})
-            extra["release_hold"] = start["round"]
-        else:
-            with monkeypatch.context() as patch:
-                patch.chdir(repo)
-                # The release handoff has succeeded but the data is still on disk.
-                patch.setattr(runtime, "release", lambda *_: {"status": "pending"})
-                runtime.finish(runtime.Repository(), complete(start))
-    else:
-        result = review_result(repo)
-        envelope = result / "envelope.json"
-        content = json.loads(envelope.read_bytes())
-        if kind != "relative":
-            content["requirements_coverage"]["feature"] = FEATURE if kind == "short" else None
-            envelope.write_text(json.dumps(content))
-        extra["delete_result"] = content["target"]["fingerprint"]
-
-    (item,) = inspect(repo)
-    request = approval(item, **extra)
-    path = Path(item["path"])
-    if replacement:
-        repo.rename(repo.parent / "original")
-        delivered_repo(make_repo(repo))
-        invoke(repo, "apply", request, error="changed")
-        assert path.is_dir()
-    else:
-        assert invoke(linked, "apply", request)["status"] == "removed"
-        assert not path.exists()
-
-
-@pytest.mark.parametrize("point", ["clone", "namespace", "specs", "feature", "registration", "ordinary"])
-def test_s4a_s14a_proofs_without_a_mount_table(repo, monkeypatch, point):
-    from codexspec import cleanup_runtime as runtime
-
-    linked, _ = workspace(repo)
-    admin = Path(git(linked, "rev-parse", "--absolute-git-dir").stdout.strip())
-    feature = linked / ".codexspec" / "specs" / FEATURE
-    if point == "clone":
-        target = legacy_clone(repo, linked)
-    else:
-        target = review_result(repo)
-        envelope = target / "envelope.json"
-        data = json.loads(envelope.read_bytes())
-        data["requirements_coverage"]["feature"] = str(feature)
-        envelope.write_text(json.dumps(data))
-    monkeypatch.chdir(repo)
-    current = runtime.Repository()
-    (item,) = runtime.cache_inventory(current, FEATURE)
-    packet = approval(item) if point == "clone" else approval(item, delete_result=item["fingerprint"])
-    mounted = {
-        "clone": target / ".git",
-        "namespace": feature.parent.parent,
-        "specs": feature.parent,
-        "feature": feature,
-        "registration": admin,
-        "ordinary": repo.parent / "unrelated",
-    }[point]
-    ismount, opening, command = os.path.ismount, Path.open, runtime.git
-    reads = []
-
-    def track(path, *args, **kwargs):
-        if path.is_relative_to(mounted):
-            reads.append(path)
-        return opening(path, *args, **kwargs)
-
-    def track_git(cwd, *args, **kwargs):
-        if "--file" in args:
-            config = Path(args[args.index("--file") + 1])
-            if config.is_relative_to(mounted):
-                reads.append(config)
-        return command(cwd, *args, **kwargs)
-
-    monkeypatch.setattr(runtime, "mounts", set)
-    monkeypatch.setattr(os.path, "ismount", lambda path: Path(path) == mounted or ismount(path))
-    monkeypatch.setattr(Path, "open", track)
-    monkeypatch.setattr(runtime, "git", track_git)
-    (row,) = runtime.cache_inventory(current, None)
-    filtered = runtime.cache_inventory(current, FEATURE)
-    if point == "ordinary":
-        assert filtered == [row] and runtime.apply(current, packet)["status"] == "removed"
-    else:
-        assert not row["operation"] and "feature" not in row and not filtered
-        with pytest.raises(runtime.BlockedError, match="changed"):
-            runtime.apply(current, packet)
-        assert target.is_dir()
-    assert not reads
-
-
-@pytest.mark.parametrize("state", ["active", "retained", "released", "marker-only"])
-@pytest.mark.parametrize("caller", ["replacement", "linked"])
-def test_s3_s4a_s8_new_grant_requires_the_original_round_owner(repo, monkeypatch, state, caller):
-    from codexspec import cleanup_runtime as runtime
-    from tests.automation_test_support import make_repo
-
-    linked, _ = workspace(repo)
-    start = invoke(repo, "begin", {"feature": FEATURE})
-    work = Path(start["work"])
-    marker = work.parent / "owner.json"
-    (work / "evidence").write_bytes(b"still needed")
-    if state == "retained":
-        invoke(repo, "finish", {"round": start["round"], "token": start["token"], "hold": "requested"})
-    elif state != "active":
-        with monkeypatch.context() as patch:
-            patch.chdir(repo)
-            patch.setattr(runtime, "release", lambda *_: {"status": "pending"})
-            runtime.finish(runtime.Repository(), complete(start))
-        if state == "marker-only":
-            import shutil
-
-            shutil.rmtree(work)
-    original = marker.read_bytes()
-    if caller == "replacement":
-        repo.rename(repo.parent / "original")
-        make_repo(repo)
-        if state == "active":
-            invoke(repo, "finish", complete(start), error="ownership")
-        (item,) = inspect(repo)
-        assert not item["operation"] and not item.get("snapshot")
-        assert not inspect(repo, feature=FEATURE)
-        assert marker.read_bytes() == original
-        if state != "marker-only":
-            assert (work / "evidence").read_bytes() == b"still needed"
-    else:
-        if state == "active":
-            result = invoke(linked, "finish", complete(start))
-        else:
-            (item,) = inspect(linked, feature=FEATURE)
-            extra = {"release_hold": start["round"]} if state == "retained" else {}
-            result = invoke(linked, "apply", approval(item, **extra))
-        assert result["status"] == "removed" and not marker.parent.exists()
-
-
-@pytest.mark.parametrize("kind", ["primary", "common", "bare", "linked", "result"])
+@pytest.mark.parametrize("kind", ["primary", "common", "bare", "linked"])
 @pytest.mark.parametrize("signal", ["portable", "table", "unrelated"])
 def test_s5a_s14a_recheck_live_git_origin_mounts(repo, monkeypatch, kind, signal):
     from codexspec import cleanup_runtime as runtime
@@ -1575,36 +973,18 @@ def test_s5a_s14a_recheck_live_git_origin_mounts(repo, monkeypatch, kind, signal
         source = repo / ".git" if kind == "common" else caller
     monkeypatch.chdir(caller)
     current = runtime.Repository()
-    if kind == "result":
-        feature = repo / ".codexspec/specs" / FEATURE
-        target = review_result(repo)
-        envelope = target / "envelope.json"
-        data = json.loads(envelope.read_bytes())
-        data["requirements_coverage"]["feature"] = str(feature)
-        envelope.write_bytes(runtime.encode(data))
-    else:
-        target = current.store() / "mirrors/old"
-        target.parent.mkdir(parents=True)
-        git(repo, "clone", "--no-local", "--branch", FEATURE, str(source), str(target))
-    (item,) = runtime.cache_inventory(current, FEATURE)
-    assert item["operation"] == ("remove-result" if kind == "result" else "remove-copy")
-    packet = approval(item, **({"delete_result": item["fingerprint"]} if kind == "result" else {}))
-
-    mounted = repo if kind in {"primary", "result"} else current.common
+    assert runtime.live_origin(current, source)
+    mounted = repo if kind == "primary" else current.common
     if signal == "unrelated":
         mounted = repo.parent / "independent"
     real = os.path.ismount
     monkeypatch.setattr(runtime, "mounts", lambda: {mounted} if signal == "table" else set())
     monkeypatch.setattr(os.path, "ismount", lambda p: (signal != "table" and Path(p) == mounted) or real(p))
     if signal == "unrelated":
-        assert runtime.apply(current, packet)["status"] == "removed" and not target.exists()
-        return
-    (item,) = runtime.cache_inventory(current, None)
-    assert not item["operation"] and not item.get("snapshot")
-    assert not runtime.cache_inventory(current, FEATURE)
-    with pytest.raises(runtime.BlockedError, match="changed"):
-        runtime.apply(current, packet)
-    assert target.is_dir()
+        assert runtime.live_origin(current, source)
+    else:
+        with pytest.raises(runtime.BlockedError, match="mount"):
+            runtime.live_origin(current, source)
 
 
 @pytest.mark.parametrize("action", ["begin", "hold", "finish"])
@@ -1648,7 +1028,7 @@ def test_s1_s3_repository_is_checked_after_waiting_for_lifecycle_lock(repo, monk
         else:
             result = run()
     assert observed == [True]
-    root = initial.store() / "rounds"
+    root = initial.store() / "features" / FEATURE / "rounds"
     if changed:
         assert runtime.Repository().owner_id != initial.owner_id
         if job is None:
@@ -1667,75 +1047,6 @@ def test_s1_s3_repository_is_checked_after_waiting_for_lifecycle_lock(repo, monk
         assert result["status"] == "removed" and not Path(job["work"]).parent.exists()
     else:
         assert result["status"] == "retained" and Path(job["work"]).is_dir()
-
-
-@pytest.mark.parametrize("replaced", [True, False], ids=["new-repository", "linked"])
-@pytest.mark.parametrize(
-    "kind", ["relative", "short", "none", "absolute", "commit", "checkout", "common", "detached", "packed"]
-)
-def test_s4a_s5b_fresh_inspection_needs_historical_provenance(repo, monkeypatch, kind, replaced):
-    from codexspec import cleanup_runtime as runtime
-    from tests.automation_test_support import make_repo
-
-    git(repo, "commit", "--allow-empty", "-m", "distinct original repository")
-    oid = git(repo, "rev-parse", "HEAD").stdout.strip()
-    monkeypatch.chdir(repo)
-    original = runtime.Repository()
-    approval_extra = {}
-    feature = repo / ".codexspec/specs" / FEATURE
-    if kind in {"checkout", "common", "detached", "packed"}:
-        folder = legacy_clone(repo, original.common if kind == "common" else repo)
-        if kind == "detached":
-            git(folder, "checkout", "--detach", oid)
-        if kind == "packed":
-            git(folder, "pack-refs", "--all", "--prune")
-        assert git(folder, "rev-parse", "HEAD").stdout.strip() == oid
-    else:
-        folder = review_result(repo)
-        path = folder / "envelope.json"
-        data = json.loads(path.read_bytes())
-        target = data["target"]
-        data["requirements_coverage"]["feature"] = {"none": None, "absolute": str(feature), "short": FEATURE}.get(
-            kind, f".codexspec/specs/{FEATURE}"
-        )
-        if kind == "commit":
-            target.update(
-                selector="commit",
-                base_ref=None,
-                merge_base_sha=None,
-                commit_sha=oid,
-                parent_sha=git(repo, "rev-parse", "HEAD^").stdout.strip(),
-            )
-        else:
-            target.update(selector="default", base_ref="main", merge_base_sha=oid, commit_sha=None, parent_sha=None)
-        path.write_text(json.dumps(data))
-        approval_extra["delete_result"] = target["fingerprint"]
-    (before,) = runtime.cache_inventory(original, None)
-    assert before["operation"]
-    if replaced:
-        monkeypatch.chdir(repo.parent)
-        repo.rename(repo.parent / "original")
-        make_repo(repo)
-        if kind == "absolute":
-            feature.mkdir(parents=True)
-        assert git(repo, "cat-file", "-e", oid + "^{commit}", check=False).returncode
-        monkeypatch.chdir(repo)
-    else:
-        # Change the caller without changing the reviewed feature's branch evidence.
-        linked, _ = workspace(repo, OTHER)
-        monkeypatch.chdir(linked)
-    current = runtime.Repository()
-    (row,) = runtime.cache_inventory(current, None)
-    if replaced:
-        assert not row["operation"] and not row.get("snapshot")
-        assert not runtime.cache_inventory(current, FEATURE)
-        with pytest.raises(runtime.BlockedError, match="changed"):
-            runtime.apply(current, approval(before, **approval_extra))
-        assert folder.is_dir()
-    else:
-        assert row == before
-        assert runtime.apply(current, approval(row, **approval_extra))["status"] == "removed"
-        assert not folder.exists()
 
 
 @pytest.mark.parametrize("case", ["missing", "uncommitted", "no-anchor", "old-head", "blob", "invalid", "parent"])
@@ -1780,134 +1091,12 @@ def test_s5b_require_local_commit_evidence_for_the_recorded_target(repo, monkeyp
             )
         )
     path.write_text(json.dumps(data))
-    (row,) = runtime.cache_inventory(current, None)
     if case == "uncommitted":
-        assert row["operation"] == "remove-result"
-        assert runtime.apply(current, approval(row, delete_result=row["fingerprint"]))["status"] == "removed"
+        assert runtime.result_facts(runtime.HistorySources(current), folder, [])["feature"] == FEATURE
     else:
-        assert row["operation"] is None and folder.is_dir()
-        assert not runtime.cache_inventory(current, FEATURE)
-
-
-@pytest.mark.parametrize("case", ["unknown", "missing", "malformed", "packed", "loose", "hidden", "aliased"])
-def test_s5a_s13a_copy_identity_is_checked_before_use_and_preserved_on_retry(repo, monkeypatch, case):
-    from codexspec import cleanup_runtime as runtime
-
-    monkeypatch.chdir(repo)
-    current = runtime.Repository()
-    folder = legacy_clone(repo, repo)
-    marker = folder / ".git/refs/heads/main"
-    if case == "packed":
-        git(folder, "pack-refs", "--all", "--prune")
-        marker = folder / ".git/packed-refs"
-    (before,) = runtime.cache_inventory(current, None)
-    assert before["operation"] == "remove-copy" and marker.is_file()
-    if case in {"packed", "loose"}:
-        locked = folder / ".git/config"
-        unlink = os.unlink
-
-        def deny(name, *args, **kwargs):
-            if Path(name) == locked:
-                raise PermissionError("busy proof")
-            return unlink(name, *args, **kwargs)
-
-        saved = marker.read_bytes()
-        with monkeypatch.context() as patch:
-            patch.setattr(os, "unlink", deny)
-            with pytest.raises(runtime.BlockedError, match="partial"):
-                runtime.apply(current, approval(before))
-        assert marker.read_bytes() == saved
-        (retry,) = runtime.cache_inventory(current, None)
-        assert runtime.apply(current, approval(retry))["status"] == "removed"
-        return
-    if case == "missing":
-        marker.unlink()
-    elif case == "hidden":
-        monkeypatch.setattr(runtime, "mounts", lambda: {marker.parent})
-    elif case == "aliased":
-        marker.unlink()
-        link(repo / ".git/refs/heads/main", marker)
-    elif case == "unknown":
-        marker.write_text("1" * 40 + "\n")
-    else:
-        marker.write_text("ref: refs/other/alias\n")
-    (row,) = runtime.cache_inventory(current, None)
-    assert row["operation"] is None
-    with pytest.raises(runtime.BlockedError, match="changed"):
-        runtime.apply(current, approval(before))
-    assert folder.is_dir()
-
-
-@pytest.mark.parametrize("count", [1, 6])
-@pytest.mark.parametrize("source", ["single", "both", "foreign"])
-def test_s4a_s5b_origin_probes_are_shared_only_within_one_inventory(repo, monkeypatch, source, count):
-    from codexspec import cleanup_runtime as runtime
-
-    linked, _ = workspace(repo)
-    relative = Path(".codexspec/specs") / FEATURE
-    for base in (repo, linked):
-        (base / relative).mkdir(parents=True, exist_ok=True)
-    monkeypatch.chdir(repo)
-    current = runtime.Repository()
-    for i in range(count):
-        base = (linked if source == "both" else repo.parent / "foreign") if i % 2 and source != "single" else repo
-        path = review_result(repo)
-        fingerprint = f"{i + 1:064x}"
-        envelope = path / "envelope.json"
-        data = json.loads(envelope.read_bytes())
-        data["target"]["fingerprint"] = "sha256:" + fingerprint
-        data["requirements_coverage"]["feature"] = str(base / relative)
-        envelope.write_text(json.dumps(data))
-        (path / "manifest.json").write_text(
-            json.dumps(
-                {
-                    "schema_version": "1",
-                    "selector": "default",
-                    "mode": "defect",
-                    "status": "ok",
-                    "target": {
-                        "merge_base_sha": data["target"]["merge_base_sha"],
-                        "commit_sha": None,
-                        "parent_sha": None,
-                    },
-                    "repository": {"head_sha": data["target"]["merge_base_sha"], "root": str(base)},
-                }
-            )
-        )
-        path.rename(path.with_name("sha256-" + fingerprint))
-
-    scans = []
-    origins = []
-    original = runtime.check_git_mounts
-    original_line = runtime.line
-
-    def scan(*args, **kwargs):
-        scans.append(args[0])
-        return original(*args, **kwargs)
-
-    def observe(where, *args, **kwargs):
-        if "--show-toplevel" in args:
-            origins.append(where)
-        return original_line(where, *args, **kwargs)
-
-    monkeypatch.setattr(runtime, "line", observe)
-    monkeypatch.setattr(runtime, "check_git_mounts", scan)
-    rows = runtime.cache_inventory(current, None)
-    available = [row for row in rows if row["operation"]]
-    assert len(rows) == count
-    assert len(available) == ((count + 1) // 2 if source == "foreign" else count)
-    assert scans == [current.common]
-    assert len(origins) == (2 if source == "both" and count > 1 else 1)
-    assert set(origins) <= {repo, linked}
-    origins.clear()
-    scans.clear()
-    first = available[0]
-    assert runtime.cache_inventory(current, None, target=first["id"]) == [first]
-    assert origins == [repo] and scans == [current.common]
-    monkeypatch.setattr(runtime, "mounts", lambda: {current.common})
-    with pytest.raises(runtime.BlockedError, match="changed"):
-        runtime.apply(current, approval(first, delete_result=first["fingerprint"]))
-    assert Path(first["path"]).is_dir()
+        with pytest.raises((runtime.BlockedError, KeyError)):
+            runtime.result_facts(runtime.HistorySources(current), folder, [])
+    assert (folder / "report.md").read_text() == "report"
 
 
 @pytest.mark.parametrize(
@@ -1936,15 +1125,17 @@ def test_s4a_s5b_origin_probes_are_shared_only_within_one_inventory(repo, monkey
 def test_s5b_s8_result_records_must_agree_on_ownership(repo, case):
     linked, _ = workspace(repo)
     foreign = repo.parent / "another"
-    git(repo, "clone", "--no-local", str(repo), str(foreign))
     head = git(repo, "rev-parse", "HEAD").stdout.strip()
-    assert all(git(path, "rev-parse", "HEAD").stdout.strip() == head for path in (linked, foreign))
+    assert git(linked, "rev-parse", "HEAD").stdout.strip() == head
+    if case in {"foreign-checkout", "foreign-feature"}:
+        git(repo, "clone", "--no-local", str(repo), str(foreign))
+        assert git(foreign, "rev-parse", "HEAD").stdout.strip() == head
     checkout = {"linked": linked, "foreign-checkout": foreign}.get(case, repo)
     feature_root = {"foreign-feature": foreign, "linked-feature": linked}.get(case, checkout)
     feature = feature_root / ".codexspec/specs" / (OTHER if case == "different-feature" else FEATURE)
     feature.mkdir(parents=True, exist_ok=True)
     folder = review_result(repo)
-    fingerprint = folder.name.replace("-", ":")
+    fingerprint = "sha256:" + "a" * 64
     manifest = {
         "schema_version": "9" if case == "schema" else "1",
         "mode": "audit" if case == "mode" else "defect",
@@ -1971,19 +1162,24 @@ def test_s5b_s8_result_records_must_agree_on_ownership(repo, case):
     if case != "no-companion":
         (folder / "maintenance.json").write_text(json.dumps(companion))
     before = {path.name: path.read_bytes() for path in folder.iterdir()}
-    (row,) = inspect(linked)
-    if case in ("primary", "linked", "linked-feature", "no-manifest", "no-companion"):
-        assert row["operation"] == "remove-result"
-        response = invoke(repo, "apply", approval(row, delete_result=fingerprint))
-        assert response["status"] == "removed" and not folder.exists()
-        return
-    if case == "replaced-feature":
-        assert row["operation"] == "remove-result"
-        feature.rename(feature.with_name("previous"))
-        feature.mkdir()
-        invoke(repo, "apply", approval(row, delete_result=fingerprint), error="changed")
-    else:
-        assert not row["operation"] and not inspect(repo, "cache", FEATURE)
+    from codexspec import cleanup_runtime as rt
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.chdir(linked)
+
+        def facts():
+            return rt.result_facts(rt.HistorySources(rt.Repository()), folder, [])
+
+        if case in ("primary", "linked", "linked-feature", "no-manifest", "no-companion"):
+            assert facts()["feature"] == FEATURE
+        elif case == "replaced-feature":
+            identity = facts()["origin_identity"]
+            feature.rename(feature.with_name("previous"))
+            feature.mkdir()
+            assert facts()["origin_identity"] != identity
+        else:
+            with pytest.raises((rt.BlockedError, TypeError)):
+                facts()
     assert before == {path.name: path.read_bytes() for path in folder.iterdir()}
 
 
@@ -2020,43 +1216,20 @@ def _comparison_cases(cases):
 
 
 def _assert_comparison(repo, folder, *, blocked_by):
-    (item,) = inspect(repo)
-    assert item["path"] == str(folder)
-    if blocked_by is None:
-        assert item["operation"] == "remove-result"
-        assert inspect(repo, feature=FEATURE) == [item]
-        assert invoke(repo, "apply", approval(item, delete_result=item["fingerprint"]))["status"] == "removed"
-        assert not folder.exists()
-        return
+    """Exercise the exact checks run before a defect publication is bound."""
+    from codexspec import cleanup_runtime as rt
 
-    # The CLI intentionally hides the cause. Observe it during the second,
-    # feature-scoped inspection so an unrelated error cannot satisfy the test.
-    from codexspec import cleanup_runtime as runtime
-
-    assert not item["operation"] and not item.get("snapshot")
-    assert item["reason"] == "unverified identity or use"
-    original = runtime.result_facts
-    failures = []
-
-    def observe(sources, path, proof):
-        assert path == folder
-        try:
-            return original(sources, path, proof)
-        except (runtime.BlockedError, TypeError) as exc:
-            failures.append(exc)
-            raise
-
+    before = snapshot(folder)
     with pytest.MonkeyPatch.context() as patch:
         patch.chdir(repo)
-        patch.setattr(runtime, "result_facts", observe)
-        response = runtime.inspect(runtime.Repository(), {"scope": "cache", "feature": FEATURE})
-    assert response["status"] == "inspected" and "branches" not in response and response["cache"] == []
-    (failure,) = failures
-    if blocked_by is TypeError:
-        assert isinstance(failure, TypeError)
-    else:
-        assert isinstance(failure, runtime.BlockedError) and str(failure).startswith(blocked_by)
-    assert (folder / "report.md").read_text() == "report"
+        sources = rt.HistorySources(rt.Repository())
+        if blocked_by is None:
+            assert rt.result_facts(sources, folder, [])["fingerprint"] == "sha256:" + "a" * 64
+        else:
+            with pytest.raises(TypeError if blocked_by is TypeError else rt.BlockedError) as failure:
+                rt.result_facts(sources, folder, [])
+            assert blocked_by is TypeError or str(failure.value).startswith(blocked_by)
+    assert snapshot(folder) == before
 
 
 @pytest.fixture(scope="module")
@@ -2121,14 +1294,12 @@ def test_s5b_result_depends_on_the_recorded_divergent_base(history, selector, ca
     )
     caller = repo
     if case == "missing":
-        (original,) = inspect(repo)
-        assert original["operation"] == "remove-result"
+        _assert_comparison(repo, folder, blocked_by=None)
         previous = repo.rename(repo.parent / "previous")
         git(previous, "clone", "--no-local", "--no-tags", "--single-branch", "-b", "topic", str(previous), str(repo))
         git(repo, "branch", "main", merge)
         assert git(repo, "cat-file", "-e", base, check=False).returncode
         assert git(repo, "rev-parse", "HEAD").stdout.strip() == tip
-        invoke(repo, "apply", approval(original, delete_result=original["fingerprint"]), error="changed")
     if case == "advanced":
         git(repo, "switch", "main")
         _empty_commit(repo, "later default")
@@ -2225,40 +1396,15 @@ def test_s5b_verify_the_commit_graph_in_the_repository_object_format(history, al
     _assert_comparison(where, folder, blocked_by=blocked_by)
 
 
-@pytest.mark.parametrize("resource", ["result", "loose", "packed", "detached", "retry"])
 @pytest.mark.parametrize("source", ["alternate", "unreferenced", "ref", "reflog", "linked"])
-def test_s5a_s5b_s13a_visible_objects_need_local_history(repo, monkeypatch, resource, source):
-    from codexspec import cleanup_runtime as runtime
+def test_s5a_s5b_s13a_visible_objects_need_local_history(repo, monkeypatch, source):
     from tests.automation_test_support import make_repo
 
     original = git(repo, "rev-parse", "HEAD").stdout.strip()
     tip = _empty_commit(repo, "unique historical tip")
-    folder = review_result(repo) if resource == "result" else legacy_clone(repo, repo)
-    if resource == "packed":
-        git(folder, "pack-refs", "--all", "--prune")
-    if resource == "detached":
-        git(folder, "checkout", "--detach", tip)
+    folder = review_result(repo)
     monkeypatch.chdir(repo)
-    (before,) = runtime.cache_inventory(runtime.Repository(), None)
-    assert before["operation"]
-
-    def grant(item):
-        return approval(item, delete_result=item["fingerprint"]) if resource == "result" else approval(item)
-
-    if resource == "retry":
-        unlink = os.unlink
-
-        def busy(path, *args, **kwargs):
-            if Path(path) == folder / ".git/config":
-                raise PermissionError("occupied")
-            return unlink(path, *args, **kwargs)
-
-        with monkeypatch.context() as hold:
-            hold.setattr(os, "unlink", busy)
-            with pytest.raises(runtime.BlockedError, match="partial"):
-                runtime.apply(runtime.Repository(), grant(before))
-        assert (folder / ".git/config").is_file()
-
+    _assert_comparison(repo, folder, blocked_by=None)
     if source in {"linked", "reflog"}:
         if source == "linked":
             git(repo, "worktree", "add", "--detach", str(repo.parent / "viewer"), tip)
@@ -2282,22 +1428,7 @@ def test_s5a_s5b_s13a_visible_objects_need_local_history(repo, monkeypatch, reso
     live = source in {"ref", "reflog", "linked"}
     assert git(repo, "cat-file", "-t", tip).stdout.strip() == "commit"
     assert (tip in git(repo, "rev-list", "--all", "--reflog").stdout.splitlines()) == live
-    owner = runtime.Repository()
-    (fresh,) = runtime.cache_inventory(owner, None)
-    if live:
-        assert fresh["operation"] == before["operation"]
-        assert runtime.apply(owner, grant(fresh))["status"] == "removed"
-        assert not folder.exists()
-    else:
-        assert not fresh["operation"] and not fresh.get("snapshot")
-        assert not runtime.cache_inventory(owner, FEATURE)
-        with pytest.raises(runtime.BlockedError, match="changed"):
-            runtime.apply(owner, grant(before))
-        assert folder.is_dir()
-
-
-def _store_contents(root):
-    return {p.relative_to(root): p.read_bytes() if p.is_file() else None for p in root.rglob("*")}
+    _assert_comparison(repo, folder, blocked_by=None if live else "historical commit unavailable")
 
 
 @pytest.mark.parametrize("kind", ["bare", "objects", "separate", "linked", "ordinary", "text", "external"])
@@ -2325,27 +1456,27 @@ def test_s14a_store_must_be_external_to_git_metadata(repo, monkeypatch, kind):
         base = foreign
     for key in ("XDG_CACHE_HOME", "LOCALAPPDATA"):
         monkeypatch.setenv(key, str(base))
-    before = _store_contents(foreign)
+    before = snapshot(foreign)
     if kind in {"external", "text"}:
         assert not inspect(repo)
-        assert _store_contents(foreign) == before
+        assert snapshot(foreign) == before
         job = invoke(repo, "begin")
         assert invoke(repo, "finish", complete(job))["status"] == "removed"
     else:
         invoke(repo, "inspect", {"scope": "cache"}, error="unsafe cache")
         invoke(repo, "begin", error="unsafe cache")
-        assert _store_contents(foreign) == before
+        assert snapshot(foreign) == before
 
 
 @pytest.mark.parametrize("operation", ["hold", "release", "result", "copy"])
 def test_s1_s3_s8_renew_external_cache_boundary_before_handoff_or_removal(repo, operation):
     cache = repo.parent / "cache"
     if operation == "result":
-        review_result(repo)
+        standalone_review(repo)
         (item,) = inspect(repo)
         data = approval(item, delete_result=item["fingerprint"])
     elif operation == "copy":
-        legacy_clone(repo, repo)
+        invoke(repo, "begin", {"feature": FEATURE})
         (item,) = inspect(repo)
         data = approval(item)
     else:
@@ -2354,10 +1485,10 @@ def test_s1_s3_s8_renew_external_cache_boundary_before_handoff_or_removal(repo, 
         if operation == "hold":
             data = {"round": job["round"], "token": job["token"], "hold": "reproduction"}
     git(repo, "init", "--bare", str(cache))
-    saved = _store_contents(cache)
+    saved = snapshot(cache)
     command = "apply" if operation in {"result", "copy"} else "finish"
     invoke(repo, command, data, error="unsafe cache")
-    assert _store_contents(cache) == saved
+    assert snapshot(cache) == saved
 
 
 @pytest.mark.parametrize("action", ["begin", "hold", "release"])
@@ -2367,7 +1498,7 @@ def test_s1_s3_check_for_a_foreign_cache_owner_after_waiting(repo, monkeypatch, 
     monkeypatch.chdir(repo)
     owner = runtime.Repository()
     job = None if action == "begin" else runtime.begin(owner, {})
-    before = _store_contents(owner.store() / "rounds")
+    before = snapshot(owner.store() / "standalone/rounds")
     acquire = runtime.acquire_lock
 
     def change_parent(handle, wait):
@@ -2383,7 +1514,7 @@ def test_s1_s3_check_for_a_foreign_cache_owner_after_waiting(repo, monkeypatch, 
             runtime.finish(owner, {"round": job["round"], "token": job["token"], "hold": "uncertain"})
         else:
             runtime.finish(owner, complete(job))
-    assert _store_contents(cache_root(repo) / "rounds") == before
+    assert snapshot(cache_root(repo) / "standalone/rounds") == before
 
 
 @_comparison_cases(
@@ -2641,12 +1772,11 @@ def test_s5b_other_recorded_arguments_agree_with_selector(repo, case, blocked_by
             recorded["selector"] = "commit"
         folder = _resolver_inputs(repo, "committed", args, base_ref=spelled, merge_base_sha=head, recorded=recorded)
     if case == "rechecked":
-        (item,) = inspect(repo)
+        _assert_comparison(repo, folder, blocked_by=None)
         record = folder / "manifest.json"
         data = json.loads(record.read_bytes())
         data["arguments"]["commit"] = head
         record.write_text(json.dumps(data))
-        invoke(repo, "apply", approval(item, delete_result=item["fingerprint"]), error="changed")
     _assert_comparison(repo, folder, blocked_by=blocked_by)
 
 
@@ -2763,93 +1893,11 @@ def test_s4a_s5b_explicit_scope_and_resolver_source_agree(repo, case, blocked_by
         data.pop("arguments")
     manifest.write_text(json.dumps(data))
     if case == "rechecked":
-        (row,) = inspect(repo)
+        _assert_comparison(repo, folder, blocked_by=None)
         data["feature"] = {"status": "not_resolved", "source": "none", "path": None}
         args["feature_override"] = None
         manifest.write_text(json.dumps(data))
-        invoke(repo, "apply", approval(row, delete_result=row["fingerprint"]), error="changed")
-    if unscoped and blocked_by is None:
-        (item,) = inspect(repo)
-        assert not inspect(repo, feature=FEATURE)
-        assert invoke(repo, "apply", approval(item, delete_result=item["fingerprint"]))["status"] == "removed"
-    else:
-        _assert_comparison(repo, folder, blocked_by=blocked_by)
-
-
-@pytest.mark.parametrize("kind", ["full", "manifest", "maintenance", "plain", "loose", "packed", "detached", "nested"])
-@pytest.mark.parametrize("siblings", [0, 64])
-def test_s4a_s5a_one_identity_enumeration_per_parent_and_observation(repo, monkeypatch, kind, siblings):
-    from collections import Counter
-
-    from codexspec import cleanup_runtime as runtime
-
-    monkeypatch.chdir(repo)
-    owner = runtime.Repository()
-    clone = kind in {"loose", "packed", "detached", "nested"}
-    if clone:
-        folder = legacy_clone(repo, repo)
-        where = folder / ".git"
-        if kind == "detached":
-            git(folder, "switch", "--detach")
-        if kind == "packed":
-            git(folder, "pack-refs", "--all", "--prune")
-        if kind == "nested":
-            git(folder, "switch", "-c", "release/test/main")
-    else:
-        folder = _historical_comparison(repo, "default", manifest=kind in {"manifest", "full"})
-        if kind in {"maintenance", "full"}:
-            (folder / "maintenance.json").write_text(
-                json.dumps(
-                    {"schema_version": "1", "target_fingerprint": folder.name.replace("-", ":"), "suggestions": []}
-                )
-            )
-        where = folder
-    for i in range(siblings):
-        (where / f"extra-{i}").write_bytes(b"unrelated")
-    raw = runtime.proof_entries
-    original = Path.iterdir
-    counts = Counter()
-    in_proof = False
-
-    def scan(*args, **kwargs):
-        nonlocal in_proof
-        in_proof = True
-        try:
-            return raw(*args, **kwargs)
-        finally:
-            in_proof = False
-
-    def count(path):
-        if in_proof:
-            counts[path] += 1
-        yield from original(path)
-
-    monkeypatch.setattr(runtime, "proof_entries", scan)
-    monkeypatch.setattr(Path, "iterdir", count)
-    (row,) = runtime.cache_inventory(owner, None)
-    assert row["operation"] == ("remove-copy" if clone else "remove-result")
-    assert counts[where] == 1 and set(counts.values()) == {1}
-    original_counts = counts.copy()
-    counts.clear()
-    assert runtime.cache_inventory(owner, None, target=row["id"]) == [row]
-    assert counts == original_counts
-    counts.clear()
-    if clone:
-        packet = approval(row)
-        marker = where / "config"
-    else:
-        packet = approval(row, delete_result=row["fingerprint"])
-        marker = where / "report.md"
-    marker.write_bytes(marker.read_bytes() + b"\n")
-    with pytest.raises(runtime.BlockedError, match="changed"):
-        runtime.apply(owner, packet)
-    assert counts == original_counts and marker.exists()
-    (again,) = runtime.cache_inventory(owner, None)
-    assert again["operation"] == row["operation"]
-    counts.clear()
-    extra = {} if clone else {"delete_result": again["fingerprint"]}
-    assert runtime.apply(owner, approval(again, **extra))["status"] == "removed"
-    assert counts == original_counts + original_counts and not folder.exists()
+    _assert_comparison(repo, folder, blocked_by=blocked_by)
 
 
 def _own_rounds(repo, rounds, kind):
@@ -2874,7 +1922,7 @@ def test_s1_s3_s14a_shared_rounds_owner(repo, monkeypatch, kind, action):
     monkeypatch.chdir(repo)
     owner = runtime.Repository()
     root = owner.store()
-    rounds = root / "rounds"
+    rounds = root / "features" / FEATURE / "rounds"
     job = None if action == "begin" else runtime.begin(owner, {"feature": FEATURE})
     if kind == "private" and job:
         git(repo, "init", str(Path(job["work"]) / "verification"))
@@ -2882,11 +1930,11 @@ def test_s1_s3_s14a_shared_rounds_owner(repo, monkeypatch, kind, action):
     if action == "apply":
         runtime.finish(owner, hold)
         (item,) = runtime.cache_inventory(owner, FEATURE)
-        packet = approval(item, release_hold=job["round"])
+        packet = approval(item)
     external = kind in {"ordinary", "private"}
     if not external:
         _own_rounds(repo, rounds, kind)
-    before = _store_contents(root)
+    before = snapshot(root)
 
     def act():
         if action == "apply":
@@ -2906,7 +1954,7 @@ def test_s1_s3_s14a_shared_rounds_owner(repo, monkeypatch, kind, action):
     assert not any(row["operation"] for row in runtime.cache_inventory(owner, FEATURE))
     with pytest.raises(runtime.BlockedError):
         act()
-    assert _store_contents(root) == before
+    assert snapshot(root) == before
 
 
 @pytest.mark.parametrize("action", ["begin", "finish", "hold", "apply"])
@@ -2915,32 +1963,32 @@ def test_s1_s3_s14a_shared_rounds_owner_after_wait(repo, monkeypatch, action):
 
     monkeypatch.chdir(repo)
     owner = runtime.Repository()
-    rounds = owner.store() / "rounds"
+    rounds = owner.store() / "features" / FEATURE / "rounds"
     if action != "begin":
         job = runtime.begin(owner, {"feature": FEATURE})
         hold = {k: job[k] for k in ("round", "token")} | {"hold": "uncertain"}
         if action == "apply":
             runtime.finish(owner, hold)
             (item,) = runtime.cache_inventory(owner, FEATURE)
-            packet = approval(item, release_hold=job["round"])
+            packet = approval(item)
     original = runtime.acquire_lock
     seen = []
 
     def change(handle, wait):
         assert wait == (action != "apply")
         _own_rounds(repo, rounds, "bare")
-        seen.append(_store_contents(rounds))
+        seen.append(snapshot(rounds))
         original(handle, wait)
 
     monkeypatch.setattr(runtime, "acquire_lock", change)
     with pytest.raises(runtime.BlockedError):
         if action == "begin":
-            runtime.begin(owner, {})
+            runtime.begin(owner, {"feature": FEATURE})
         elif action == "apply":
             runtime.apply(owner, packet)
         else:
             runtime.finish(owner, hold if action == "hold" else complete(job))
-    assert seen == [_store_contents(rounds)]
+    assert seen == [snapshot(rounds)]
 
 
 @pytest.mark.parametrize(
@@ -3047,11 +2095,7 @@ def test_s14a_late_backing_view_protects_prior_grants(repo, monkeypatch, action)
     monkeypatch.chdir(repo)
     owner = runtime.Repository()
     if action == "result":
-        saved = review_result(repo)
-        moved = saved.rename(repo.parent / "saved")
-        dest = owner.store() / "results" / saved.name
-        dest.parent.mkdir(parents=True)
-        moved.rename(dest)
+        standalone_review(repo)
         (item,) = runtime.cache_inventory(owner, None)
         packet = approval(item, delete_result=item["fingerprint"])
     else:
@@ -3060,58 +2104,16 @@ def test_s14a_late_backing_view_protects_prior_grants(repo, monkeypatch, action)
         if action == "apply":
             runtime.finish(owner, hold)
             (item,) = runtime.cache_inventory(owner, FEATURE)
-            packet = approval(item, release_hold=job["round"])
+            packet = approval(item)
     root = Path(repo.anchor)
-    before = _store_contents(alias)
+    before = snapshot(alias)
     monkeypatch.setattr(runtime, "mount_origins", lambda: {root: (b"8:7", root), alias: (b"8:7", foreign / "objects")})
     with pytest.raises(runtime.BlockedError, match="unsafe"):
         if action in {"result", "apply"}:
             runtime.apply(owner, packet)
         else:
             runtime.finish(owner, complete(job) if action == "finish" else hold)
-    assert _store_contents(alias) == before
-
-
-def test_s5a_foreign_origin_rejected_before_branch_scan(repo, monkeypatch):
-    from codexspec import cleanup_runtime as runtime
-
-    monkeypatch.chdir(repo)
-    owner = runtime.Repository()
-    folder = legacy_clone(repo, repo)
-    git(folder, "config", "remote.origin.url", str(repo.parent / "absent"))
-    observed = []
-    branch = runtime.clone_branch
-
-    def trace(*args):
-        observed.append(args[0])
-        return branch(*args)
-
-    monkeypatch.setattr(runtime, "clone_branch", trace)
-    (row,) = runtime.cache_inventory(owner, None)
-    assert row["operation"] is None and not observed
-    git(folder, "config", "remote.origin.url", str(repo))
-    (restored,) = runtime.cache_inventory(owner, None)
-    assert restored["operation"] == "remove-copy" and observed == [folder]
-
-
-@pytest.mark.parametrize("kind", ["tracked", "bare", "legacy", "result"])
-def test_s5a_s5b_storage_container(repo, kind):
-    folder = legacy_clone(repo, repo) if kind == "legacy" else review_result(repo)
-    (item,) = inspect(repo)
-    grant = approval(item) if kind == "legacy" else approval(item, delete_result=item["fingerprint"])
-    if kind == "result":
-        git(folder, "init")
-        git(folder, "add", "report.md")
-    elif kind == "tracked":
-        git(folder.parent, "init")
-        git(folder.parent, "add", folder.name)
-    else:
-        git(folder.parent, "init", "--bare")
-    assert not any(row["operation"] for row in inspect(repo) if row["path"] == str(folder))
-    invoke(repo, "apply", grant, error="changed")
-    assert folder.is_dir()
-    if kind == "result":
-        assert git(folder, "ls-files").stdout.strip() == "report.md"
+    assert snapshot(alias) == before
 
 
 @pytest.mark.parametrize("status,named", [("not_evaluated", True), ("complete", False), ("partial", False)])
@@ -3154,7 +2156,7 @@ def test_s5b_fixed_base_without_manifest(repo):
     base = _empty_commit(repo, "original base")
     git(repo, "switch", "main")
     folder = _historical_comparison(repo, "default", base_ref=base, merge_base_sha=head, manifest=False)
-    assert inspect(repo)[0]["operation"] == "remove-result"
+    _assert_comparison(repo, folder, blocked_by=None)
     previous = repo.rename(repo.parent / "previous")
     git(previous, "clone", "--no-local", "--single-branch", "-b", "main", str(previous), str(repo))
     assert git(repo, "cat-file", "-e", base, check=False).returncode
@@ -3171,9 +2173,10 @@ def test_s5b_mounted_primary_log(repo, monkeypatch):
     assert tip not in git(repo, "rev-list", "--all").stdout.splitlines()
     monkeypatch.chdir(repo)
     current = runtime.Repository()
-    assert runtime.cache_inventory(current, None)[0]["operation"]
+    assert runtime.result_facts(runtime.HistorySources(current), folder, [])["feature"] == FEATURE
     monkeypatch.setattr(runtime, "mounts", lambda: {repo / ".git/logs"})
-    assert not runtime.cache_inventory(current, None)[0]["operation"]
+    with pytest.raises(runtime.BlockedError, match="mount"):
+        runtime.result_facts(runtime.HistorySources(current), folder, [])
     assert folder.exists()
 
 
@@ -3190,3 +2193,471 @@ def test_s5b_limited_selector_coverage(repo, selector, whole):
     data["requirements_coverage"]["status"] = "complete" if whole else "partial"
     path.write_text(json.dumps(data))
     _assert_comparison(repo, folder, blocked_by="conflicting review scope" if whole else None)
+
+
+def test_s6_oversized_publication_proof_keeps_standalone_result(repo):
+    folder = standalone_review(repo)
+    (row,) = inspect(repo)
+    report = folder / "report.md"
+    with report.open("r+b") as stream:
+        stream.truncate(32 * 1024**2 + 1)
+    (fresh,) = inspect(repo)
+    assert fresh["operation"] is None and "oversized" in fresh["reason"]
+    invoke(repo, "apply", approval(row, delete_result=row["fingerprint"]), error="changed")
+    assert report.stat().st_size == 32 * 1024**2 + 1
+
+
+@pytest.mark.parametrize(
+    "placement,kind",
+    [
+        ("round", "bare"),
+        ("round", "checkout"),
+        ("round", "separate"),
+        ("round", "linked"),
+        ("archive", "checkout"),
+        ("misplaced", "bare"),
+        ("private", "checkout"),
+    ],
+)
+def test_feature_nested_git_boundaries(repo, monkeypatch, placement, kind):
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    job = rt.begin(current, {"feature": FEATURE})
+    work = Path(job["work"])
+    scope = Path(job["scope"])
+    target = {
+        "round": work.parent,
+        "archive": work.parent / "archive" / "foreign",
+        "misplaced": scope / "rounds" / "not-a-round" / "work" / "copy",
+        "private": work / "mirror",
+    }[placement]
+    _own_rounds(repo, target, kind)
+    original = snapshot(scope)
+    (item,) = rt.cache_inventory(current, FEATURE)
+    if placement == "private":
+        assert rt.apply(current, approval(item))["status"] == "removed"
+        assert not scope.exists()
+    else:
+        assert item["operation"] is None and "snapshot" not in item
+        assert snapshot(scope) == original
+
+
+@pytest.mark.parametrize("change", ["ledger", "report", "delivery", "standalone"])
+def test_cache_changes_during_scan_require_fresh_approval(repo, monkeypatch, change):
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    if change == "standalone":
+        scope = standalone_review(repo)
+        trigger = scope / "verification.log"
+    else:
+        job = rt.begin(current, {"feature": FEATURE})
+        scope = Path(job["scope"])
+        (scope / "report.md").write_bytes(b"first")
+        trigger = Path(job["work"]) / "payload"
+        trigger.write_bytes(b"work")
+    (row,) = rt.cache_inventory(current, None)
+    grant = approval(row)
+    if change == "standalone":
+        grant["delete_result"] = row["fingerprint"]
+    original_digest = rt.hashlib.file_digest
+    observed = []
+
+    def change_after_read(stream, algorithm):
+        result = original_digest(stream, algorithm)
+        if Path(stream.name) == trigger and not observed:
+            if change == "delivery":
+                git(repo, "switch", "-c", FEATURE)
+                (repo / "pending").write_bytes(b"later change")
+                git(repo, "add", "pending")
+                git(repo, "commit", "-m", "undelivered follow-up")
+            elif change == "report":
+                (scope / "report.md").write_bytes(b"later")
+            else:
+                (scope / "loop.json").write_bytes(b"new evidence")
+            observed.append(snapshot(scope))
+        return result
+
+    monkeypatch.setattr(rt.hashlib, "file_digest", change_after_read)
+    with pytest.raises(rt.BlockedError, match="changed"):
+        rt.apply(current, grant)
+    assert observed == [snapshot(scope)]
+
+
+@pytest.mark.parametrize("late", ["new-file", "nested", "edit"])
+def test_feature_late_payload_never_swept(repo, monkeypatch, late):
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    job = rt.begin(current, {"feature": FEATURE})
+    scope = Path(job["scope"])
+    work = Path(job["work"])
+    report = scope / "report.md"
+    report.write_bytes(b"first")
+    (work / "payload").write_bytes(b"work")
+    (row,) = rt.cache_inventory(current, FEATURE)
+    target = {"new-file": scope / "loop.json", "nested": work / "added", "edit": report}[late]
+    original = rt.clear_payload
+
+    def publish_at_removal(*args, **kwargs):
+        target.write_bytes(b"later")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(rt, "clear_payload", publish_at_removal)
+    with pytest.raises(rt.BlockedError, match="changed|partial"):
+        rt.apply(current, approval(row))
+    assert target.read_bytes() == b"later"
+    (fresh,) = rt.cache_inventory(current, FEATURE)
+    assert fresh["operation"] == "remove-feature-cache" and fresh["snapshot"] != row["snapshot"]
+
+
+def test_lone_ledger_replaced_during_final_digest(tmp_path, monkeypatch):
+    from codexspec import cleanup_runtime as rt
+
+    scope = tmp_path.resolve() / FEATURE
+    scope.mkdir()
+    ledger = scope / "loop.json"
+    ledger.write_bytes(b"approved")
+    replacement = scope.parent / "new"
+    replacement.write_bytes(b"new data")
+    entries = {}
+    size, _ = rt.tree(scope, contents=True, entries=entries)
+    rt.verify_entries(scope, entries)
+    digest = hashlib.file_digest
+
+    def publish(stream, algorithm):
+        assert Path(stream.name) == ledger
+        result = digest(stream, algorithm)
+        if os.name == "nt":
+            stream.close()  # Windows disallows replacing an open file.
+        replacement.replace(ledger)
+        return result
+
+    monkeypatch.setattr(hashlib, "file_digest", publish)
+    with pytest.raises(rt.BlockedError, match="changed cache file"):
+        rt.remove_tree(scope, size, proof_paths=[], entries=entries)
+    assert ledger.read_bytes() == b"new data"
+
+
+def test_replaced_proof_survives_while_previous_proof_is_restored(tmp_path, monkeypatch):
+    from codexspec import cleanup_runtime as rt
+
+    folder = tmp_path.resolve()
+    report, envelope = (folder / name for name in rt.RESULT_PROOF)
+    report.write_bytes(b"report")
+    envelope.write_bytes(b"approved")
+    replacement = folder / "new"
+    replacement.write_bytes(b"new data")
+    read = Path.read_bytes
+
+    def publish(path):
+        data = read(path)
+        if path == envelope:
+            replacement.replace(envelope)
+        return data
+
+    with monkeypatch.context() as patch, pytest.raises(rt.BlockedError, match="changed identity"):
+        patch.setattr(Path, "read_bytes", publish)
+        rt.remove_proof(folder, rt.proof_entries(folder, rt.RESULT_PROOF))
+    assert report.read_bytes() == b"report" and envelope.read_bytes() == b"new data"
+
+
+def test_manual_selection_never_interprets_publication_or_ledger_claims(repo, monkeypatch):
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    job = rt.begin(current, {"feature": FEATURE})
+    scope = Path(job["scope"])
+    (before,) = rt.cache_inventory(current, FEATURE)
+    other = rt.begin(current, {"feature": OTHER})
+    source = Path(other["work"]).parent
+    (source / "report.md").write_text("cached report from another feature")
+    moved = source.rename(scope / "rounds" / source.name)
+    # A valid claim in the selected directory cannot authorize automatic
+    # handoff on behalf of a different feature.
+    with pytest.raises(rt.BlockedError, match="conflicting round scope"):
+        rt.finish(current, complete(other))
+    saved = snapshot(scope)
+    with pytest.raises(rt.BlockedError, match="changed"):
+        rt.apply(current, approval(before))
+    assert snapshot(scope) == saved
+    linked = repo.parent / "backup"
+    os.link(moved / "owner.json", linked)
+    backup = linked.read_bytes()
+    published = rt.begin(current, {"feature": OTHER})
+    result = review_result(repo, OTHER, folder=Path(published["work"]).parent)
+    binding = {"round": published["round"], "token": published["token"], "fingerprint": "sha256:" + "a" * 64}
+    rt.bind_result(current, binding)
+    rt.finish(current, complete(published))
+    restored = result.rename(scope / "rounds" / (result.name + "-restored"))
+    (restored / "owner.json").unlink()
+    assert json.loads((restored / rt.ORIGIN).read_bytes())["feature"] == OTHER
+    (scope / "loop.json").write_text(json.dumps({"feature": OTHER, "repository": "f" * 64}))
+    sibling = Path(other["scope"])
+    (sibling / "loop.json").write_bytes(b"keep")
+    kept = snapshot(sibling)
+    read = rt.read_object
+
+    def forbid_claim_reads(path):
+        assert not path.is_relative_to(scope), path
+        return read(path)
+
+    monkeypatch.setattr(rt, "read_object", forbid_claim_reads)
+    (row,) = rt.cache_inventory(current, FEATURE)
+    assert row["operation"] == "remove-feature-cache" and row["snapshot"] != before["snapshot"]
+    assert rt.apply(current, approval(row))["status"] == "removed"
+    assert not scope.exists() and snapshot(sibling) == kept and linked.read_bytes() == backup
+
+
+def test_removal_proof_is_a_direct_file(tmp_path):
+    from codexspec import cleanup_runtime as rt
+
+    folder = tmp_path.resolve()
+    nested = folder / "nested"
+    nested.mkdir()
+    (nested / "owner").write_bytes(b"proof")
+    with pytest.raises(rt.BlockedError):
+        rt.proof_entries(folder, ["nested/owner"])
+
+
+def test_approved_payload_with_hardlinks_keeps_external_name(repo, monkeypatch):
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    job = rt.begin(current, {"feature": FEATURE})
+    work = Path(job["work"])
+    source = repo.parent / "kept"
+    source.write_bytes(b"shared payload")
+    os.link(source, work / "first")
+    os.link(source, work / "second")
+    (item,) = rt.cache_inventory(current, FEATURE)
+    assert rt.apply(current, approval(item))["status"] == "removed"
+    assert source.read_bytes() == b"shared payload" and not work.exists()
+
+
+def test_private_local_clones_release_shared_git_objects(repo, monkeypatch, short_git_root):
+    from codexspec import cleanup_runtime as rt
+
+    if os.name == "nt":
+        # Keep both full hashes and the complete checkout on the repository volume.
+        monkeypatch.setenv("LOCALAPPDATA", str(short_git_root))
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    job = rt.begin(current, {"feature": FEATURE})
+    work = Path(job["work"])
+    head = git(repo, "rev-parse", "HEAD").stdout.strip()
+    relative = Path(".git/objects") / head[:2] / head[2:]
+    source = repo / relative
+    original = source.read_bytes()
+    if os.name == "nt":
+        # Windows disallows deleting a read-only shared object. Create the
+        # disposable fixture with writable objects before making any links.
+        import stat
+
+        for entry in (repo / ".git/objects").rglob("*"):
+            if entry.is_file():
+                entry.chmod(entry.stat().st_mode | stat.S_IWRITE)
+    for name in ("first", "second"):
+        mirror = work / name
+        cloned = git(repo, "clone", "--local", str(repo), str(mirror), check=False)
+        assert cloned.returncode == 0, cloned.stderr
+        assert (mirror / relative).read_bytes() == original
+        if not source.samefile(mirror / relative):
+            # Git can fall back to copying. Exercise two links regardless.
+            os.link(source, mirror / "shared-object")
+    assert rt.finish(current, complete(job))["status"] == "removed"
+    assert not work.exists() and source.read_bytes() == original
+    assert git(repo, "cat-file", "-t", head).stdout.strip() == "commit"
+
+
+def test_feature_selection_does_not_validate_or_adopt_a_stale_binding(repo, monkeypatch):
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    job = rt.begin(current, {"feature": FEATURE})
+    folder = review_result(repo, FEATURE, folder=Path(job["work"]).parent)
+    rt.bind_result(current, {"round": job["round"], "token": job["token"], "fingerprint": "sha256:" + "a" * 64})
+    owner = folder / "owner.json"
+    origin = folder / rt.ORIGIN
+    # Existing receipts that include a Git device still authenticate only
+    # the actual caller. Their contents cannot grant a new handoff.
+    for path in (owner, origin):
+        data = json.loads(path.read_bytes())
+        assert "git_device" not in data
+        data["git_device"] = current.common_id[0]
+        path.write_text(json.dumps(data))
+    assert rt.result_facts(rt.HistorySources(current), folder, [])["feature"] == FEATURE
+    assert rt.finish(current, complete(job))["status"] == "removed"
+    data = json.loads(origin.read_bytes())
+    data["git_device"] += 1
+    origin.write_text(json.dumps(data))
+    with pytest.raises(rt.BlockedError, match="changed result origin"):
+        rt.result_facts(rt.HistorySources(current), folder, [])
+    (row,) = rt.cache_inventory(current, FEATURE)
+    assert row["operation"] == "remove-feature-cache"
+    assert rt.apply(current, approval(row))["status"] == "removed"
+    assert not folder.exists()
+
+
+@pytest.mark.parametrize("hold", [False, True])
+@pytest.mark.parametrize("report", [False, True])
+def test_release_observed_work_directory_spelling(repo, monkeypatch, hold, report):
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    job = rt.begin(current, {})
+    work = Path(job["work"])
+    (work / "copy").write_bytes(b"x" * 100)
+    alternate = work.rename(work.with_name("temporary")).rename(work.with_name("Work"))
+    alias = work.exists() and work.samefile(alternate)
+    if not alias:
+        alternate.rename(work)
+        alternate.mkdir()
+        (alternate / "note").write_bytes(b"independent")
+    evidence = work.parent / "report.md"
+    if report:
+        evidence.write_bytes(b"evidence")
+    expected = rt.tree(work if report or not alias else work.parent)[0]
+    if hold:
+        rt.finish(current, {"round": job["round"], "token": job["token"], "hold": "requested"})
+        (row,) = rt.cache_inventory(current, None)
+        if not report and alias:
+            expected = row["bytes"]
+        result = rt.apply(current, approval(row, release_hold=job["round"]))
+    else:
+        result = rt.finish(current, complete(job))
+    assert result["status"] == "removed" and result["bytes_before"] == expected > 100
+    assert not work.exists()
+    if report:
+        assert evidence.read_bytes() == b"evidence"
+    if not alias:
+        assert (alternate / "note").read_bytes() == b"independent"
+
+
+def test_remounted_separate_cache_preserves_feature_publication(repo, monkeypatch):
+    from types import SimpleNamespace
+
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    lstat = Path.lstat
+
+    def former_git_volume(entry):
+        info = lstat(entry)
+        if entry.is_relative_to(current.common):
+            fields = {key: getattr(info, key) for key in dir(info) if key.startswith("st_")}
+            return SimpleNamespace(**(fields | {"st_dev": info.st_dev + 1}))
+        return info
+
+    # Only the Git device changes, with all cache identities untouched.
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "lstat", former_git_volume)
+        old = rt.Repository()
+        assert old.owner_id != current.owner_id
+        job = rt.begin(old, {"feature": FEATURE})
+        independent = rt.begin(old, {})
+        assert job["repository"] == independent["repository"] == old.owner_id
+        folder = review_result(repo, FEATURE, folder=Path(job["work"]).parent)
+        rt.bind_result(old, {"round": job["round"], "token": job["token"], "fingerprint": "sha256:" + "a" * 64})
+        rt.finish(old, complete(job))
+    scope = Path(job["scope"])
+    (scope / "loop.json").write_text(json.dumps({"feature": FEATURE, "repository": job["repository"]}))
+    (row,) = rt.cache_inventory(current, FEATURE)
+    assert row["operation"] == "remove-feature-cache"
+    assert "git_device" not in json.loads((Path(independent["work"]).parent / "owner.json").read_bytes())
+    with pytest.raises(rt.BlockedError, match="ownership"):
+        rt.finish(current, complete(independent))
+    next_job = rt.begin(current, {"feature": FEATURE})
+    assert next_job["repository"] == current.owner_id
+    rt.finish(current, complete(next_job))
+
+    # The cache device can also change independently of Git.
+    for name, location in (("owner.json", "folder"), (rt.ORIGIN, "directory")):
+        path = folder / name
+        record = json.loads(path.read_bytes())
+        assert record["repository"] == old.owner_id
+        record[location][0] += 2
+        path.write_text(json.dumps(record))
+    (renewed,) = rt.cache_inventory(current, FEATURE)
+    assert renewed["operation"] == "remove-feature-cache"
+
+    assert rt.apply(current, approval(renewed))["status"] == "removed"
+    assert not scope.exists() and Path(independent["work"]).exists()
+
+
+def test_private_git_under_work_spelling_requires_same_directory(repo, monkeypatch):
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    job = rt.begin(current, {"feature": FEATURE})
+    work = Path(job["work"])
+    alternate = work.rename(work.with_name("temporary")).rename(work.with_name("Work"))
+    alias = work.exists() and work.samefile(alternate)
+    if not alias:
+        alternate.rename(work)
+        alternate.mkdir()
+    mirror = alternate / "mirror"
+    git(repo, "init", str(mirror))
+    (row,) = rt.cache_inventory(current, FEATURE)
+    if alias:
+        assert row["operation"] == "remove-feature-cache"
+        assert rt.apply(current, approval(row))["status"] == "removed"
+    else:
+        assert row["operation"] is None and (mirror / ".git").is_dir()
+
+
+@pytest.mark.parametrize("point", ["selection", "removal"])
+def test_refresh_payload_bytes_when_times_do_not_change(repo, monkeypatch, point):
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    job = rt.begin(current, {"feature": FEATURE})
+    report = Path(job["scope"]) / "report.md"
+    report.write_bytes(b"first")
+    # On Windows 3.11 the observable ctime can remain the creation time.
+    metadata = rt.metadata
+    monkeypatch.setattr(rt, "metadata", lambda info: (*metadata(info)[:-1], 0))
+    (row,) = rt.cache_inventory(current, FEATURE)
+    original = report.stat()
+    check = rt.verify_entries if point == "selection" else rt.clear_payload
+
+    def rewrite(*args, **kwargs):
+        report.write_bytes(b"later")
+        os.utime(report, ns=(original.st_atime_ns, original.st_mtime_ns))
+        assert rt.metadata(original) == rt.metadata(report.stat())
+        return check(*args, **kwargs)
+
+    monkeypatch.setattr(rt, check.__name__, rewrite)
+    with pytest.raises(rt.BlockedError, match="changed|partial"):
+        rt.apply(current, approval(row))
+    assert report.read_bytes() == b"later"
+
+
+@pytest.mark.parametrize("component", ["rounds", "id"])
+def test_review_ancestor_spelling_respects_physical_identity(repo, monkeypatch, component):
+    from codexspec import cleanup_runtime as rt
+
+    monkeypatch.chdir(repo)
+    current = rt.Repository()
+    job = rt.begin(current, {"feature": FEATURE})
+    work = Path(job["work"])
+    folder = work.parent if component == "id" else work.parent.parent
+    alternate = folder.rename(folder.with_name("temporary")).rename(folder.with_name(folder.name.upper()))
+    mirror = alternate / work.relative_to(folder) / "mirror"
+    git(repo, "init", str(mirror))
+    (row,) = rt.cache_inventory(current, FEATURE)
+    if folder.exists() and folder.samefile(alternate):
+        assert rt.apply(current, approval(row))["status"] == "removed"
+    else:
+        assert not row["operation"] and (mirror / ".git").is_dir()

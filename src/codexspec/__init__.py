@@ -415,13 +415,13 @@ def _analysis_request(body: dict[str, Any], *, token: bool = False) -> None:
 @app.command("_commit-staged-helper", hidden=True)
 def commit_staged_helper(action: str = typer.Argument(...)) -> None:
     """Guard original-index commits and explicitly owned automatic profile deltas."""
-    from .commit_runtime import dispatch
+    from .commit_runtime import JSON_ACTIONS, dispatch
 
     try:
         _machine_json(
             dispatch(
                 action,
-                _stdin_json() if action in {"commit", "distill-prepare", "distill-commit", "distill-close"} else None,
+                _stdin_json() if action in JSON_ACTIONS else None,
             )
         )
     except (AutomationError, OSError, ValueError) as exc:
@@ -2379,7 +2379,7 @@ The following slash commands are available in this project:
 |---------|-------------|
 | `/codexspec:commit-staged` | Generate a Conventional Commits message from staged changes |
 | `/codexspec:pr` | Generate a Pull Request / Merge Request description |
-| `/codexspec:cleanup` | Inspect review caches and feature worktrees, then carry out approved cleanup steps |
+| `/codexspec:cleanup` | Review and approve local cleanup of review caches, worktrees and branches after delivery |
 
 ### Code Review Commands
 

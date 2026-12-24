@@ -78,7 +78,7 @@ Der besseren Lesbarkeit halber verwenden die folgenden Tabellen Claudes Schreibw
 |---------|---------|
 | `/codexspec:commit-staged` | Nachrichten aus Änderungen im Staging-Bereich erstellen; Vorschau oder Ausführung eines autorisierten Commits |
 | `/codexspec:pr` | Eine strukturierte PR/MR-Beschreibung erstellen |
-| `/codexspec:cleanup` | Review-Cache und Feature-Worktrees prüfen und auswählen, was erhalten bleiben oder entfernt werden soll |
+| `/codexspec:cleanup` | Nach der Auslieferung die lokale Bereinigung von Review-Cache, Worktrees und Branches prüfen und freigeben |
 | `/codexspec:release-notes` | Einen Changelog-Eintrag pflegen und einen Veröffentlichungstext aus dem Git-Verlauf erstellen |
 | `/codexspec:review-code` | Ausgewählte Änderungen als Defekt-Gate prüfen; mit `--audit` die Codequalität in angegebenen Pfaden bewerten |
 
@@ -1212,7 +1212,7 @@ bei; Baum und Eltern-Commits werden dennoch validiert. Fast-Forwards erstellen k
 
 ### `/codexspec:cleanup`
 
-`/codexspec:cleanup` erfasst zunächst den lokalen Review-Cache, die Feature-Branches und die Worktrees, ohne etwas zu ändern. Sie entscheiden, was erhalten, integriert oder entfernt werden soll. Nach jedem Review löscht CodexSpec automatisch nur die temporären Kopien dieser Runde. Voraussetzung ist, dass kein Prozess mehr darauf zugreift und die Übergabe der Nachweise geprüft wurde. Nach Abschluss eines Features bleiben Branch und Worktree erhalten.
+Führen Sie `/codexspec:cleanup` nach der Auslieferung aus. Nach Abschluss der Entwicklung bleiben Branch und Worktree erhalten. Der Assistent zeigt zunächst eine nach Features gruppierte Bestandsaufnahme des aktuellen Repositorys an, ohne etwas zu ändern. Prüfen Sie die Nachweise, die vorgeschlagenen Schritte, die Risiken und den voraussichtlich frei werdenden Speicherplatz. Sie können alle empfohlenen Schritte oder eine Auswahl davon auf einmal freigeben.
 
 ```text
 /codexspec:cleanup
@@ -1220,13 +1220,23 @@ bei; Baum und Eltern-Commits werden dennoch validiert. Fast-Forwards erstellen k
 $codexspec:cleanup --branches --feature 2026-0714-1030ab-payment
 ```
 
-Mit `--cache` oder `--branches` schränken Sie die Bestandsaufnahme ein. Beide Optionen lassen sich mit `--feature` und dem vollständigen Feature-Namen kombinieren. Ohne Optionen prüft der Assistent beide Kategorien im aktuellen Repository. Das Hilfsprogramm wird bei der Projektinitialisierung installiert und ist auch im Claude-Plugin enthalten. Es benötigt Python ab Version 3.11 und Git.
+Standardmäßig prüft der Assistent die Review-Daten, lokalen Branches und Worktrees. Mit `--cache` beschränken Sie die Auswahl auf Review-Daten, mit `--branches` auf lokale Branches, Worktrees, deren Registrierung in Git und die Arbeitsbereichseinträge von CodexSpec. Mit `--feature` und dem genauen, vollständigen Feature-Namen können Sie eine oder beide Kategorien auf ein Feature beschränken. Diese Auswahl gilt für die Bestandsaufnahme und die Bereinigung. Das Hilfsprogramm wird bei der Projektinitialisierung installiert und ist auch im Claude-Plugin enthalten. Es benötigt Python ab Version 3.11 und Git.
 
-Prüfen Sie die vorgeschlagenen Schritte, die Risiken und den voraussichtlich frei werdenden Speicherplatz. Auch nach dem Merge kann ein Worktree noch die einzige Kopie von Dateien enthalten, die Git ignoriert. Möglicherweise greift auch eine laufende Aufgabe darauf zu. Sie können einzelne Dateiübertragungen, Commits oder die lokale Integration genehmigen und den Worktree entfernen, ohne den Branch zu löschen. Der Assistent prüft vor jedem Schritt die Voraussetzungen erneut und hält bei Änderungen die betroffenen Vorgänge an.
+Der Assistent empfiehlt die Bereinigung **aller regulären Features, deren aktueller Commit gemergt wurde**. Er prüft die Abstammung der Git-Commits oder bei Squash und Rebase die übernommenen Änderungen und spätere Commits. Ein Zurücksetzen des Standardbranches ändert nichts am erfolgten Merge. Neue Feature-Commits erfordern einen neuen Nachweis. Reichen die Belege nicht aus, können Sie den Merge genau dieser Version ausdrücklich bestätigen. Andernfalls bleibt das Feature erhalten.
 
-Geben Sie ausdrücklich an, welche nur hier vorhandenen Inhalte verworfen, welche früheren Ergebnisse gelöscht und welche Dienste oder Aufgaben geändert werden dürfen. Gehen Nachweise verloren, kann ein vollständiges Review erforderlich werden. Die lokale Bereinigung ist schon vor dem Push möglich. Enthält der lokale Standardbranch den letzten Commit des Feature-Branches noch nicht, bleibt der Feature-Branch erhalten, sofern Sie dem Verlust des angezeigten Verlaufs nicht ausdrücklich zustimmen. Zum Löschen eines Remote-Branches sind ein gesonderter Auftrag und eine eigene Freigabe nötig. Unmittelbar zuvor muss erneut nachgewiesen werden, dass der Standardbranch des Remote-Repositorys genau den letzten Commit des Zielbranches enthält.
+Sie wählen **den gesamten Review-Cache eines Features** als einen Eintrag aus. Wenn Sie im gemeinsamen Cache `features/<full-feature-name>/` löschen, werden damit die Berichte, Nachweise, Protokolle und privaten Kopien aller Runden sowie die Aufzeichnung des Review-Verlaufs gelöscht. Die formalen Projektunterlagen bleiben erhalten. Ein erneutes vollständiges Review kann erforderlich werden. Auch wenn Branch und Worktree bereits gelöscht wurden, können die in den Standardbranch übernommenen Feature-Unterlagen die Integration belegen. Ohne Feature-Filter erscheinen eigenständige Reviews separat. Nur abgeschlossene Reviews, die nicht mehr verwendet werden, können Sie ausdrücklich zum Löschen auswählen.
 
-Erfassen Sie nach einem teilweise fehlgeschlagenen Vorgang vor dem nächsten Versuch erneut den Bestand. Wenn ein Verzeichnis kleiner wird, muss der freie Speicherplatz nicht im gleichen Umfang zunehmen.
+Der Pfad des gemeinsamen Git-Verzeichnisses bestimmt das Stammverzeichnis des Caches. Über den vollständigen Namen des Feature-Verzeichnisses wählen Sie alle darin gespeicherten Review-Daten aus, auch die eines früheren Klons am selben Pfad. Die Zuordnung wird nicht für jede Runde einzeln geprüft.
+
+Vor dem Entfernen eines Worktrees prüft der Assistent **Änderungen innerhalb und außerhalb des Staging-Bereichs sowie nicht versionierte und ignorierte Dateien**. Vor dem Löschen vergewissert er sich, dass Duplikate identisch sind und sich generierte Dateien erneut erzeugen lassen. Dateien, die Sie lokal behalten möchten, verschiebt er in das Arbeitsverzeichnis des Standardbranches. Bisher ignorierte Dateien werden auch dort von Git ignoriert. Wenn unklar ist, ob sich das Aufbewahren lohnt, verschiebt er die Dateien ebenfalls dorthin und empfiehlt anschließend das weitere Vorgehen. Bei unterschiedlichen Versionen im Index und im Arbeitsverzeichnis oder bei Konflikten am Ziel zeigt er die Unterschiede an und wartet mit dem Verschieben der betroffenen Dateien auf Ihre Entscheidung. Erst wenn er geprüft hat, dass die Dateien am Ziel sicher aufbewahrt sind, entfernt er den ausgewählten Worktree, den lokalen Branch und die zugehörigen Einträge.
+
+Wenn ein anderer Worktree direkt vom ausgewählten Eintrag abhängt, verhindert das Hilfsprogramm das Entfernen. Bei komplexer Git-Konfiguration prüft der Assistent den betroffenen Worktree offline mit rein lesenden Git-Befehlen. Besteht eine Abhängigkeit oder lässt sie sich nicht ausschließen, behält er den Eintrag bei und erklärt den Grund.
+
+**Fordern Sie einen Commit gesondert an**, wenn Sie ausgewählte Dateien in die Versionsverwaltung aufnehmen möchten. Erst dann übernimmt der Assistent auf einem separaten Branch nur diese Dateien in den Staging-Bereich und erstellt daraus einen Commit. Er hält die Prüf- und Freigabeverfahren des Projekts ein, führt den Merge standardmäßig lokal aus, prüft das Ergebnis und entfernt den temporären Branch und Arbeitsbereich. Für die Übertragung in ein Remote-Repository benötigt er Ihre Zustimmung und die entsprechenden Projektberechtigungen.
+
+Der Assistent prüft vor jedem Schritt die Voraussetzungen erneut. Hat sich das Ziel geändert oder ist ein Worktree in Gebrauch, setzt er die betroffenen Vorgänge aus. Er nennt entfernte, verschobene und beibehaltene Einträge, die Ziele der verschobenen Dateien, fehlgeschlagene Schritte und offene Entscheidungen. Gemessene Änderungen der Verzeichnisgröße und freien Speicherplatz weist er getrennt aus. Wenn einzelne Schritte fehlschlagen, können Sie nach einer erneuten Bestandsaufnahme die noch ausstehenden Schritte fortsetzen.
+
+Nach jedem Review löscht CodexSpec automatisch nur die temporären Kopien dieser Runde. Voraussetzung ist, dass kein Prozess mehr darauf zugreift und die Übergabe der Nachweise geprüft wurde.
 
 ---
 

@@ -78,7 +78,7 @@ Las tablas siguientes muestran la sintaxis de Claude para facilitar la lectura.
 |---------|---------|
 | `/codexspec:commit-staged` | Generar mensajes a partir de los cambios preparados; previsualizar o ejecutar un commit autorizado |
 | `/codexspec:pr` | Generar una descripción estructurada de PR/MR |
-| `/codexspec:cleanup` | Revisar la caché de revisiones y los árboles de trabajo de las ramas de funcionalidad para elegir qué conservar o eliminar |
+| `/codexspec:cleanup` | Revisar y aprobar la limpieza local de la caché de revisiones, los árboles de trabajo y las ramas tras la entrega |
 | `/codexspec:release-notes` | Mantener una entrada del registro de cambios y obtener el texto de una publicación del historial de Git |
 | `/codexspec:review-code` | Revisar los cambios seleccionados como puerta de defectos; utilizar `--audit` para evaluar la calidad en las rutas indicadas |
 
@@ -1163,7 +1163,7 @@ los avances rápidos no crean commits.
 
 ### `/codexspec:cleanup`
 
-`/codexspec:cleanup` empieza con un inventario de solo lectura de la caché de revisiones, las ramas de funcionalidad y los árboles de trabajo locales. Tú eliges qué conservar, integrar o eliminar. Al terminar cada revisión, CodexSpec borra automáticamente solo las copias temporales de esa ronda cuando todos los procesos han dejado de usarlas y se ha verificado la entrega de las evidencias. La rama y el árbol de trabajo se conservan al terminar la funcionalidad.
+Ejecuta `/codexspec:cleanup` después de la entrega. Al terminar el desarrollo, la rama y el árbol de trabajo se conservan. El asistente primero muestra un inventario de solo lectura del repositorio actual, agrupado por funcionalidad. Revisa las evidencias, las acciones propuestas, los riesgos y la estimación del espacio recuperable. Puedes aprobar todas las acciones recomendadas o solo algunas en un mismo paso.
 
 ```text
 /codexspec:cleanup
@@ -1171,13 +1171,23 @@ los avances rápidos no crean commits.
 $codexspec:cleanup --branches --feature 2026-0714-1030ab-payment
 ```
 
-Usa `--cache` o `--branches` para limitar el inventario. Puedes combinar cualquiera de las dos opciones con `--feature` y el nombre completo de la funcionalidad. Sin opciones, el asistente examina ambas categorías en el repositorio actual. Tanto la inicialización del proyecto como el plugin de Claude incluyen la herramienta auxiliar, que requiere Python 3.11 o posterior y Git.
+Por defecto, el asistente comprueba los datos de las revisiones, las ramas locales y los árboles de trabajo. Usa `--cache` para limitarte a los datos de las revisiones o `--branches` para tratar solo las ramas locales, los árboles de trabajo, sus registros en Git y los registros de los espacios de trabajo de CodexSpec. Con `--feature` y el nombre completo y exacto de una funcionalidad, puedes limitar una o ambas categorías a esa funcionalidad. Estos límites se aplican tanto al inventario como a la limpieza. La inicialización del proyecto y el plugin de Claude incluyen la herramienta auxiliar, que requiere Python 3.11 o posterior y Git.
 
-Revisa los pasos propuestos, los riesgos y el espacio que se calcula que podrás recuperar. Aunque la rama ya se haya fusionado, su árbol de trabajo podría contener la única copia de un recurso ignorado por Git o estar en uso por una tarea. Puedes autorizar traslados concretos, commits o la integración local y retirar el árbol de trabajo sin borrar la rama. El asistente comprueba de nuevo cada paso y suspende las operaciones afectadas si cambian las circunstancias.
+El asistente recomienda limpiar **todas las funcionalidades estándar cuyo commit actual se haya integrado**. Comprueba la ascendencia de los commits de Git o, tras un squash o un rebase, los cambios integrados y los commits posteriores. Restaurar la rama predeterminada a un estado anterior no invalida la integración. Los nuevos commits de la funcionalidad requieren otra comprobación. Si faltan pruebas, puedes confirmar expresamente que se integró esa versión exacta. Si no se confirma, el asistente conserva la funcionalidad.
 
-Indica expresamente qué contenido sin otra copia quieres descartar, qué resultados anteriores quieres eliminar y qué servicios o tareas quieres modificar. Si se pierden las evidencias, puede hacer falta una revisión completa. Puedes hacer la limpieza local antes del push. Si la rama predeterminada local no contiene el último commit de la rama de funcionalidad, esta se conserva salvo que autorices expresamente descartar el historial que se te ha mostrado. Para eliminar una rama remota debes solicitarlo y autorizarlo por separado. Además, hay que volver a comprobar que la rama predeterminada del remoto contiene exactamente el commit que encabeza la rama seleccionada.
+Selecciona **toda la caché de revisiones de una funcionalidad** como un solo elemento. Al eliminar `features/<full-feature-name>/` de la caché compartida, se borran los informes, las evidencias, los registros de actividad y las copias privadas de todas las rondas, junto con el historial de la revisión. Los registros formales del proyecto se mantienen intactos. Puede que debas repetir la revisión completa. Si la rama y el árbol de trabajo ya no existen, los registros de la funcionalidad integrados en la rama predeterminada aún pueden acreditar la entrega. Si no filtras por funcionalidad, las revisiones independientes aparecen por separado. De esas revisiones, solo las que hayan terminado y ya no estén en uso se pueden eliminar, y debes seleccionarlas expresamente.
 
-Si falla parte del proceso, vuelve a comprobar el inventario antes de reintentar la operación. La reducción del tamaño de un directorio puede diferir del espacio que se libera en disco.
+La ruta del directorio común de Git determina la raíz de la caché. El nombre completo del directorio de la funcionalidad selecciona todos los datos de revisión que contiene, incluidos los de un clon anterior en la misma ruta. No se comprueba a qué funcionalidad pertenece cada ronda por separado.
+
+Antes de eliminar un árbol de trabajo, el asistente comprueba **los cambios preparados y sin preparar, los archivos sin seguimiento y los que Git ignora**. Antes de borrar duplicados o archivos generados, verifica que sean idénticos o que se puedan volver a generar, según corresponda. Traslada los archivos que quieres conservar en local al directorio de trabajo de la rama predeterminada. Git sigue ignorando los que ya ignoraba. Si no está claro si conviene conservar un archivo, también lo traslada allí antes de recomendarte qué hacer con él. Si las versiones del área de preparación y el directorio de trabajo difieren o hay un conflicto en el destino, te muestra las diferencias y espera tu decisión antes de mover los archivos afectados. Una vez que comprueba que los archivos están a salvo, elimina el árbol de trabajo, la rama local y los registros asociados que hayas seleccionado.
+
+Si otro árbol de trabajo depende directamente del elemento seleccionado, la herramienta auxiliar impide eliminarlo. Cuando la configuración de Git es compleja, el asistente comprueba el árbol de trabajo afectado sin conexión mediante comandos de Git de solo lectura. Si hay una dependencia o no se puede descartar, conserva el elemento y explica por qué.
+
+**Pide el commit por separado** si quieres incluir los archivos seleccionados en el control de versiones. Solo entonces el asistente prepara esos archivos y crea un commit en una rama aparte sin incluir otros archivos. Sigue los controles y las aprobaciones del proyecto, realiza la fusión en local de forma predeterminada, comprueba el resultado y elimina la rama y el espacio de trabajo temporales. La entrega en remoto requiere tu autorización y los permisos del proyecto.
+
+El asistente vuelve a comprobar cada paso y suspende las operaciones afectadas si cambia el destino de una acción o si hay un árbol de trabajo en uso. Indica qué ha eliminado, qué ha trasladado y adónde, qué ha conservado, qué operaciones han fallado y qué decisiones quedan pendientes. Muestra por separado los cambios medidos en el tamaño de los directorios y el espacio libre en disco. En caso de fallo parcial, vuelve a hacer el inventario para retomar los pasos pendientes.
+
+Tras cada revisión, CodexSpec borra automáticamente solo las copias temporales de esa ronda cuando todos los procesos han dejado de usarlas y se ha verificado la entrega de las evidencias.
 
 ---
 

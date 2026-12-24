@@ -123,15 +123,15 @@ reviewed fingerprint, outcome and unfinished work. Reuse only compatible
 rounds of the same feature. After an upgrade, recheck unfinished work from
 code and formal documents and run a fresh complete review.
 
-Inspect older layouts in place for cleanup only. A verified merge into the
-local default branch makes all attributable cache entries eligible, including
-direct reviews and incomplete rounds or ledgers. Skip use checks and report
-comparisons for features. Keep unmerged or unverified caches intact.
-Show standalone reviews only without a feature filter and check their use
-separately. Retain running, held or uncertain work. Recheck each approved
-location, its contents and ownership, and any required merge evidence.
-Remove selected results before the ledger. Keep formal records independent
-of runtime files.
+Manual cleanup uses the path of the Git common directory to locate the
+cache root and the exact feature name to select a directory. Its review
+data includes incomplete rounds, private work and the ledger, even after a
+new clone at that path. Verify the merge of the current feature version,
+directory boundaries and the approved live snapshot. The directory is
+the unit of removal. Per-round records still govern handoff and reuse.
+Formal project records remain independent.
+List standalone reviews separately without a feature filter and offer only
+completed idle reviews for explicit selection.
 
 The distribution gate checks both upcoming helpers
 and the command menu of the published tag. Only releases that include the
