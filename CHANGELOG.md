@@ -5,6 +5,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.37] - 2026-12-24
+
+### Changed
+
+- Review local cleanup by feature and select its review cache and local
+  Git components independently, in either order.
+- Cleanup checks whether the current feature commit was merged. A later
+  revert or rollback on the default branch preserves established merge
+  evidence. New commits on the feature branch require fresh evidence.
+- When the history is inconclusive, you can confirm the merge of a specific
+  commit. Removing local data still requires separate approval.
+- Cleanup lists ignored files and independent repository roots, checks
+  local Git dependencies offline and preserves uncertain work. You can
+  deliver selected follow-up changes in a separate commit.
+- **Breaking change:** Removing a feature cache deletes its entire review
+  directory, including reports, evidence and the ledger. You may need a
+  fresh review later. Routine review handoff still removes only disposable
+  work after verification.
+
+### Removed
+
+- **Breaking change:** Cleanup no longer deletes remote branches or
+  discards unmerged local feature branches.
+
+### Fixed
+
+- On Windows, cleanup can inspect file-based Git remote definitions
+  without failing on backslashes in paths.
+
+### For contributors
+
+- The command sources, generated templates, installed helpers and eight
+  language editions now describe the same local cleanup workflow.
+- Regression tests cover both cleanup orders, nested repositories and
+  Windows Git fixtures. The marketplace reference for v0.7.36 is included
+  in this release range.
+
 ## [0.7.36] - 2026-12-22
 
 ### Added
